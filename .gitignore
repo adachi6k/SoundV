@@ -1,0 +1,6 @@
+/build/
+
+__pycache__/
+*.py[cod]
+/core
+/core.[0-9]*

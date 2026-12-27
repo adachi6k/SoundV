@@ -1,0 +1,161 @@
+CROSS ?= riscv64-unknown-elf-
+CFLAGS = -std=c11 -O2 -Wall -Wextra -Werror -Isrc
+RV = -march=rv32im -mabi=ilp32 -mno-relax -msmall-data-limit=0 -ffreestanding -fstack-usage
+.PHONY: all test sim bench synth
+all: $(foreach n,4 8 16 32,build/$(n).elf build/$(n).hex build/$(n).host)
+build:
+	mkdir -p build
+build/%.elf build/%.hex build/%.host &: Makefile bench/fixture.h src/mixer.c bench/main.c src/mixer.h bench/link.ld bench/start.S | build
+	$(CROSS)gcc $(CFLAGS) $(RV) -DCHANNELS=$* -nostdlib -T bench/link.ld bench/start.S bench/main.c src/mixer.c -o build/$*.elf
+	$(CROSS)objcopy -O verilog --verilog-data-width=4 build/$*.elf build/$*.hex
+	sed -i 's/^@20000000/@00000000/' build/$*.hex
+	$(CC) $(CFLAGS) -DCHANNELS=$* bench/main.c src/mixer.c -o build/$*.host
+test: build/screen/tables.h | build
+	$(CC) $(CFLAGS) tests/test_mixer.c src/mixer.c -o build/test
+	build/test
+	$(CC) $(CFLAGS) -Ibuild/screen tests/test_synth.c src/mixer.c src/synth.c -o build/test-synth
+	build/test-synth
+sim:
+	bash bench/rtl.sh sim
+bench: all sim build/vectors
+	python3 bench/profile.py $(CROSS)
+synth:
+	bash bench/rtl.sh synth
+
+.PHONY: area compare
+VARIANTS = raw direct zmmul hier
+.PHONY: $(VARIANTS)
+$(VARIANTS):
+	bash bench/rtl.sh synth $@
+area: synth $(VARIANTS)
+	python3 bench/area.py
+build/trap.hex: tests/zmmul.S bench/link.ld | build
+	$(CROSS)gcc -march=rv32im_zicsr -mabi=ilp32 -mno-relax -nostdlib -T bench/link.ld $< -o build/trap.elf
+	$(CROSS)objcopy -O verilog --verilog-data-width=4 build/trap.elf $@
+	sed -i 's/^@20000000/@00000000/' $@
+compare: bench build/trap.hex
+	set -e; for v in direct zmmul; do \
+		bash bench/rtl.sh sim $$v; \
+		python3 bench/profile.py $(CROSS) build/$$v/obj/Vtb; \
+	done
+	build/zmmul/obj/Vtb +hex=build/trap.hex >build/zmmul/trap.log
+	grep -qx 'result 00000001' build/zmmul/trap.log
+
+.PHONY: pcm
+build/vectors: bench/pcm/vectors.c bench/fixture.h src/mixer.c src/mixer.h | build
+	$(CC) $(CFLAGS) bench/pcm/vectors.c src/mixer.c -o $@
+pcm: build/vectors
+	bash bench/pcm/run.sh
+	python3 bench/area.py pcm
+
+COMPACT = zmmul wb fetch fetch4 minimalcsr small dual4 small4
+.PHONY: compact-area compact-test $(COMPACT) $(addprefix test-,$(COMPACT))
+$(filter-out zmmul,$(COMPACT)):
+	bash bench/rtl.sh synth $@
+compact-area: $(COMPACT)
+	python3 bench/area.py compact
+
+build/minimal.hex: CPPFLAGS += -DMINIMAL
+build/compact.hex build/minimal.hex: tests/compact.S bench/link.ld | build
+	$(CROSS)gcc $(CPPFLAGS) -march=rv32im_zicsr -mabi=ilp32 -mno-relax -nostdlib -T bench/link.ld $< -o $(@:.hex=.elf)
+	$(CROSS)objcopy -O verilog --verilog-data-width=4 $(@:.hex=.elf) $@
+	sed -i 's/^@20000000/@00000000/' $@
+compact-test: $(addprefix test-,$(COMPACT))
+$(addprefix test-,$(COMPACT)): test-%: all build/vectors build/trap.hex build/compact.hex build/minimal.hex
+	bash bench/rtl.sh sim $*
+	python3 bench/profile.py $(CROSS) build/$*/obj/Vtb >build/$*/profile.txt
+	grep -E '^[0-9]+ [0-9]+\.' build/$*/profile.txt
+	python3 tests/wb_stress.py $(CROSS) build/$*/obj/Vtb
+	set -e; for t in trap $(if $(filter minimalcsr small dual4 small4,$*),minimal,compact); do \
+		build/$*/obj/Vtb +hex=build/$$t.hex >build/$*/$$t.log; \
+		grep -qx 'result 00000001' build/$*/$$t.log; \
+	done
+
+.PHONY: embedded-area embedded-test small4e
+small4e:
+	bash bench/rtl.sh synth small4e
+embedded-area: small4 small4e
+	python3 bench/area.py embedded
+
+ERFLAGS = -march=rv32e_zmmul -mabi=ilp32e $(filter-out -march=% -mabi=%,$(RV))
+build/rv32e/%.elf build/rv32e/%.hex &: Makefile bench/fixture.h src/mixer.c bench/main.c src/mixer.h bench/link.ld bench/start.S | build
+	mkdir -p build/rv32e
+	$(CROSS)gcc $(CFLAGS) $(ERFLAGS) -DCHANNELS=$* -nostdlib -T bench/link.ld bench/start.S bench/main.c src/mixer.c -o build/rv32e/$*.elf
+	$(CROSS)objcopy -O verilog --verilog-data-width=4 build/rv32e/$*.elf build/rv32e/$*.hex
+	sed -i 's/^@20000000/@00000000/' build/rv32e/$*.hex
+
+build/rv32e-trap.hex: tests/rv32e.S bench/link.ld | build
+	$(CROSS)gcc -march=rv32im_zicsr -mabi=ilp32 -mno-relax -nostdlib -T bench/link.ld $< -o build/rv32e-trap.elf
+	$(CROSS)objcopy -O verilog --verilog-data-width=4 build/rv32e-trap.elf $@
+	sed -i 's/^@20000000/@00000000/' $@
+embedded-test: test-small4 build/rv32e-trap.hex $(foreach n,4 8 16 32,build/rv32e/$(n).hex)
+	bash bench/rtl.sh sim small4e
+	python3 bench/profile.py $(CROSS) build/small4e/obj/Vtb build/rv32e >build/small4e/profile.txt
+	grep -E '^[0-9]+ [0-9]+\.' build/small4e/profile.txt
+	python3 tests/wb_stress.py $(CROSS) build/small4e/obj/Vtb rv32e
+	build/small4e/obj/Vtb +hex=build/rv32e-trap.hex >build/small4e/trap.log
+	grep -qx 'result 00000001' build/small4e/trap.log
+
+include bench/screenv/build.mk
+
+.PHONY: hdmi hdmi-test
+hdmi hdmi-test: build/screen/combo.bin build/screen/combo.ref
+	SCREENV=$(SCREENV) bash bench/hdmi/build.sh $(if $(filter hdmi-test,$@),test,board)
+
+.PHONY: console138k
+console138k: build/screen/combo.bin
+	SCREENV=$(SCREENV) bash bench/hdmi/build.sh console138k
+
+.PHONY: console138k-test
+console138k-test: build/screen/combo.bin build/screen/combo.ref
+	SCREENV=$(SCREENV) bash bench/hdmi/build.sh console138k-test
+
+.PHONY: console138k-sram
+console138k-sram:
+	python3 bench/hdmi/console138k/program.py
+
+# Music player and HDMI board demo. Keep the original oscillator tests separate.
+.PHONY: recital recital-inputs recital-test recital-138k
+recital:
+	CROSS=$(CROSS) bash bench/music/build.sh
+recital-inputs: recital console138k-test
+	bash bench/hdmi/console138k/diagnostic/build.sh "$(CONSOLE_BOARD)" show --generate-only
+	python3 bench/music/board.py
+recital-test: recital-inputs
+	CROSS=$(CROSS) bash bench/music/sim.sh
+recital-138k: recital-inputs
+	bash bench/music/route.sh
+
+.PHONY: loader-test loader-inputs loader-138k
+loader-test:
+	mkdir -p build/loader
+	iverilog -g2012 -s tb -o build/loader/test bench/loader/loader.sv bench/loader/test.sv
+	vvp build/loader/test
+	python3 -m unittest discover -s bench/loader
+loader-inputs: recital-inputs
+	python3 bench/loader/board.py
+loader-138k: loader-test loader-inputs
+	bash bench/music/route.sh loader
+
+.PHONY: ridge ridge-test
+ridge:
+	CROSS=$(CROSS) bash bench/ridge/build.sh
+ridge-test: ridge audio-model
+	CROSS=$(CROSS) python3 bench/ridge/profile.py
+include bench/game/game.mk
+
+.PHONY: quest-138k quest-test quest-inputs
+CONSOLE_BOARD ?= $(CONSOLE_ROOT)/fpga/console138k
+quest-inputs: game loader-inputs
+	CONSOLE_ROOT="$(CONSOLE_ROOT)" CROSS="$(CROSS)" bash bench/quest/build.sh --inputs-only
+
+quest-138k: game
+	CONSOLE_ROOT="$(CONSOLE_ROOT)" CROSS="$(CROSS)" bash bench/quest/build.sh
+	python3 bench/hdmi/console138k/package.py build/quest/run-out --quest
+
+quest-test: game
+	bash bench/quest/test.sh
+
+.PHONY: check
+check: test game-host
+	python3 -m unittest discover -s tests

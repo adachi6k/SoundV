@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SoundV · FM Recital</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#07101e;color:#ebf6fa;font:16px system-ui,sans-serif;min-height:100vh;display:grid;place-items:center}
+main{width:min(93vw,820px);padding:4vh 0}header,footer,.line{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer,small{font:13px ui-monospace,monospace;letter-spacing:.08em;color:#93b5cc}header b{font-size:22px;color:#53efc8;letter-spacing:.18em}
+h1{font-size:clamp(31px,6vw,58px);letter-spacing:-.04em;margin:.6em 0 .08em}p{color:#a2bfd1;margin:0 0 1.5em}
+section{margin:26px 0;border-top:1px solid #224057;padding-top:12px}
+button{color:#b4cde1;background:#102036;border:1px solid #26435b;border-radius:8px;padding:12px 14px;text-align:left;font:inherit;cursor:pointer;flex:1}
+button[aria-pressed=true]{border-color:#53efc8;color:#53efc8;background:#0f3238}button:hover{border-color:white}
+canvas{display:block;width:100%;margin:16px 0}audio{width:100%;margin:8px 0 22px}
+footer{font:13px system-ui;letter-spacing:0}
+</style>
+<main>
+<header><b>SOUNDV</b><span>FM RECITAL &nbsp; / &nbsp; 48 kHz · 16 BIT</span></header>
+<h1 id="title">Minuet in G</h1>
+<p id="credit">Christian Petzold</p>
+<div class="line"><button id="one" aria-pressed="true">01　メヌエット</button><button id="two" aria-pressed="false">02　メイプル・リーフ・ラグ</button></div>
+<section>
+<div class="line"><small id="mode">2 FM</small><small id="beat"></small></div>
+<canvas width="1260" height="250" id="piano" aria-label="演奏中の鍵盤と左右の音量"></canvas>
+<audio id="music" controls loop preload="auto" src="data:audio/wav;base64,__AUDIO__"></audio>
+<footer><span>SoundV ファームウェアのホスト試聴版</span><span>冒頭各16小節の編曲　·　42秒ループ</span></footer>
+</section>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const audio=el("music"),ctx=el("piano").getContext('2d');
+const score=__KEYS__.map(x=>BigInt("0x"+x)),peak=__PEAKS__;
+el("one").onclick=()=>{audio.currentTime=0;audio.play()};
+el("two").onclick=()=>{audio.currentTime=25;audio.play()};
+let previous=-1;
+function draw(){
+  requestAnimationFrame(draw);
+  const ix=Math.floor(audio.currentTime*25);
+  if(previous===ix)return;
+  previous=ix;
+  const row=Math.floor(audio.currentTime*8)%336, rag=row>=200, pos=rag?row-200:row;
+  el('title').textContent=rag?'Maple Leaf Rag':'Minuet in G';
+  el('credit').textContent=rag?'Scott Joplin  ·  1899':'Christian Petzold  ·  BWV Anh. 114';
+  el('mode').textContent=rag?'2 FM + 3 PSG + NOISE + PCM':'2 FM  ·  DUET';
+  el('beat').textContent=pos>=(rag?128:192)?'REST':'BAR  '+String(1+Math.floor(pos/(rag?8:12))).padStart(2,'0')+' / 16';
+  el('one').setAttribute('aria-pressed',String(!rag));
+  el('two').setAttribute('aria-pressed',String(rag));
+  ctx.clearRect(0,0,1260,250);
+  for(const layer of [false,true]){
+    let x=0;
+    for(let k=0;k<72;k++){
+      const black=[1,3,6,8,10].includes(k%12);
+      if(black===layer){
+        const on=Boolean((score[row]>>BigInt(k))&1n);
+        ctx.fillStyle=black?(on?'#ffba64':'#07101e'):(on?'#50efc9':'#dfeaf2');
+        ctx.fillRect(x-(black?10:0),0,black?18:28,black?94:156);
+      }
+      if(!black)x+=30;
+    }
+  }
+  for(let i=0;i<2;i++){
+    ctx.font='22px monospace';ctx.fillStyle='#91afc9';ctx.fillText('LR'[i],0,201+34*i);
+    for(let j=0;j<61;j++){
+      ctx.fillStyle=j*256<(peak[ix]?.[i]||0)?(j>50?'#ffba64':'#50efc9'):'#19364b';
+      ctx.fillRect(40+j*20,186+34*i,16,17);
+    }
+  }
+}
+draw();
+</script>
+</html>

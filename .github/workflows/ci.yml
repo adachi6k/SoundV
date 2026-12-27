@@ -1,0 +1,20 @@
+name: SoundV
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  standalone:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test host audio without an FPGA or external repositories
+        run: make check game-demo
+      - name: Install firmware and loader test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf iverilog
+      - name: Build RV32 firmware and test the loader
+        run: make game loader-test

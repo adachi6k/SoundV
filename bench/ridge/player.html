@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>蒼天の稜線 ・ SoundV</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#060f20;color:#edf8ff;font:16px system-ui,sans-serif;min-height:100vh;display:grid;place-items:center}
+main{width:min(94vw,920px);padding:4vh 0}
+header,footer,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header,footer,.row{font:13px ui-monospace,monospace;letter-spacing:.09em;color:#95b9da}
+header b{color:#75f3de;font-size:19px;letter-spacing:.16em}
+h1{margin:22px 0 4px;letter-spacing:.12em;font:700 clamp(32px,6vw,54px) serif}
+p{margin:0 0 24px;letter-spacing:.36em;font:13px monospace;color:#88d7fc}
+canvas{display:block;width:100%;image-rendering:pixelated;border-radius:9px}
+.row{margin:16px 0}strong{color:#ffce82}
+audio{width:100%;height:46px}
+nav{margin:15px 0 25px;gap:5px}
+button{flex:1;background:#10213b;color:#bad4eb;border:1px solid #234264;padding:10px 6px;border-radius:5px;cursor:pointer;white-space:nowrap}
+button:hover,button[aria-current=true]{background:#194457;color:#96ffec;border-color:#5fe9dc}
+footer{font-size:12px;letter-spacing:.02em}
+</style>
+<main>
+<header><b>SOUNDV</b><span>ORIGINAL SCORE　 /　 160 BPM　·　E MINOR</span></header>
+<h1>蒼天の稜線</h1><p>SKYLINE RIDGE</p>
+<canvas id="view" width="480" height="182" aria-label="夜明けの山並みと演奏に同期する音符"></canvas>
+<div class="row"><strong id="section"></strong><span id="bar"></span></div>
+<audio controls loop preload="auto" id="song" src="data:audio/wav;base64,@WAV@"></audio>
+<nav id="nav"></nav>
+<footer><span>SoundV　·　ホスト演奏版</span><span>48 kHz　/　PCM 16　/　STEREO</span></footer>
+</main>
+<script>
+const el=id=>document.getElementById(id),music=el("song"),ctx=el("view").getContext("2d");
+const score=@SCORE@,levels=@LEVELS@;
+const marks=[0,6,24,36,60,72,84],titles=["序奏","夜明け","上昇","サビ","間奏","ソロ","最終章"];
+const buttons=marks.map((t,i)=>{
+ let b=document.createElement("button");b.textContent=titles[i];b.onclick=()=>{music.currentTime=t;music.play()};el("nav").append(b);return b
+});
+const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.ceil(w),Math.ceil(h))};
+let seed=613;
+function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+const stars=Array.from({length:95},()=>[random()*480,random()*78,random()*7]);
+const hills=[[],[],[]];
+for(let i=0;i<3;i++){
+ let f=0;
+ for(let x=0;x<1024;x++){
+  f=f*.91+random()*3-1.5;
+  hills[i].push(86+18*i+Math.sin(x*.027+i*5)*14+Math.sin(x*.085+i)*5+f)
+ }
+}
+const notes=[];
+for(const ch of [2,4,1,0]){
+ let n;
+ score.forEach((row,i)=>{
+  if(row[ch]===255){if(n)n.end++;return}
+  n=null;if(row[ch]){n={start:i,end:i+1,key:row[ch],ch};notes.push(n)}
+ })
+}
+let prev=-1;
+function draw(){
+ requestAnimationFrame(draw);
+ const t=music.currentTime%96,k=Math.floor(t*30);if(prev===k)return;prev=k;
+ const pos=t*32/3,part=marks.reduce((a,v,i)=>t>=v?i:a,0);
+ buttons.forEach((b,i)=>b.setAttribute("aria-current",String(i===part)));
+ el("section").textContent=titles[part]+"　·　"+["SIGNAL","DAYBREAK","ASCENT","SKYLINE","AFTERGLOW","FLIGHT","SUMMIT"][part];
+ el("bar").textContent="BAR "+String(1+Math.floor(pos/16)).padStart(2,"0")+" / 64";
+ const sky=ctx.createLinearGradient(0,0,0,114);
+ sky.addColorStop(0,"#0a1946");sky.addColorStop(.5,"#315991");sky.addColorStop(.84,"#ef897d");sky.addColorStop(1,"#ffd589");rect(0,0,480,182,sky);
+ stars.forEach(([x,y,u])=>rect(x,y,1,1,Math.sin(t*3+u)>.25?"#90d7ff":"#517fb1"));
+ const sun=79-17*Math.sin(Math.PI*t/96);
+ for(let i=-18;i<=18;i++){const w=Math.sqrt(324-i*i);if(i<5||i%3)rect(342-w,sun+i,w*2,1,"#ffe3ac")}
+ hills.forEach((h,i)=>{for(let x=0;x<480;x++){
+  let j=x+Math.floor(t*(i+1)*1.8),y=h[j];
+  if(i===0&&y<82)rect(x,y-2,1,6,"#edcdcd");
+  rect(x,y,1,182-y,["#3d487c","#1d3156","#0a172f"][i])
+ }});
+ rect(0,128,480,54,"#09162c");
+ for(let i=0;i<24;i++)rect(100+i*16-(pos%4)*4,130,1,48,"#172e47");
+ for(const n of notes){
+  const x=100+(n.start-pos)*4,end=100+(n.end-pos)*4;
+  if(x>=480||end<0)continue;
+  rect(x,176-(n.key-32)*.77,Math.max(1,end-x-1),2,["#ffdc91","#7ff9e5","#7596db","","#c295ff"][n.ch])
+ }
+ rect(99,128,1,52,"#fff");
+ for(let j=0;j<2;j++)for(let i=0;i<24;i++)rect(10+i*4,9+j*5,3,3,levels[k][j]>i*1050?"#92ffe7":"#263c64");
+}
+draw();
+</script>
+</html>
