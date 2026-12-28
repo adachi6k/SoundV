@@ -7,10 +7,70 @@ running on a Goma LM RISC-V core mixes PCM, synthesizes PSG and FM voices,
 decodes ADPCM, and applies effects. The host can load new firmware into
 16 KiB of RAM while keeping the same FPGA bitstream.
 
+## Audio specifications
+
+| Feature | SoundV |
+|---|---|
+| Output | 48 kHz stereo, signed 16-bit PCM per channel |
+| Processor | Goma LM RV32I_Zmmul, compact `small4` configuration |
+| Memory | 16 KiB shared by firmware, sample data, state, and stack |
+| PCM | 8 voices using a shared sine table in the benchmark |
+| PSG and FM | 3 square-wave voices, 1 noise generator, 2 two-operator FM voices |
+| ADPCM and effects | Custom 4-bit decoder, first-order low-pass filter, gain modulation |
+
+The [benchmark firmware](src/synth.c) runs all of these voices and effects
+together. Voice counts depend on the firmware, data, and clock frequency.
+
+## Block diagram
+
+```mermaid
+flowchart LR
+    host["Host CPU / loader"]
+    subgraph sv["SoundV"]
+        ram["16 KiB RAM"]
+        cmd["Command FIFO<br/>4 words"]
+        cpu["Goma LM<br/>RV32I_Zmmul"]
+        pcm["Stereo PCM FIFO<br/>8 frames"]
+        timer["48 kHz timer"]
+        ram <--> cpu
+        cmd --> cpu
+        cpu --> pcm
+        timer --> pcm
+    end
+    host -->|Firmware| ram
+    host -->|Commands| cmd
+    pcm -->|PCM + valid| out["External HDMI / I²S"]
+```
+
+The host uploads firmware while the CPU is stopped. During playback, the
+CPU reads commands, synthesizes and mixes each frame in software, and
+writes it to the PCM FIFO. The timer controls when frames leave the FIFO.
+See the [RTL guide](rtl/README.md) for ports and registers.
+
+## Measured rendering cost
+
+| Firmware workload | Mean cycles/frame | Peak observed | Mean load at 50 MHz |
+|---|---:|---:|---:|
+| 8 PCM voices | 323.00 | 323 | 31.0% |
+| PCM + PSG + FM | 495.62 | 505 | 47.6% |
+| All sources + effects | 585.33 | 597 | 56.2% |
+
+`make audio-test` measures 1,023 frame intervals per workload in Verilator
+with no timer wait. Load is calculated for 48,000 frames/s at 50 MHz.
+At 27 MHz the budget is **562.5 cycles/frame**, below the full mix average.
+The [game demo](src/game_audio.c) uses different firmware. Its 27 MHz RTL
+test matched the C reference for 35,552 frames.
+
+## Hardware demo
+
 [![A swordsman collecting crystals in Starfall Pass on the TangConsole 138K C](docs/images/starfall-pass.png)](docs/quest.md)
 
 HDMI capture from [Starfall Pass](docs/quest.md). ScreenV runs the game and
 renders the scene. SoundV plays the music and sound effects.
+
+**Known issue** — Audible noise has been reported repeatedly during HDMI
+capture. The source is still unknown. Captured audio is also nearly mono.
+See [capture measurements and isolation steps](docs/hdmi-capture.md).
 
 ## Listen on your computer
 

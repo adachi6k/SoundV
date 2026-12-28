@@ -6,9 +6,68 @@
 PCM、PSG、FM、ADPCMやエフェクトを処理します。ホストから16 KiBのRAMへ
 ファームウェアを転送すれば、FPGAを再合成せずに音源を交換できます。
 
+## 音源仕様
+
+| 項目 | SoundV |
+|---|---|
+| 出力 | 48 kHz ステレオ、左右各16ビット符号付きPCM |
+| プロセッサ | Goma LM RV32I_Zmmul、小面積構成 `small4` |
+| メモリ | 16 KiBをファームウェア、波形データ、状態、スタックで共有 |
+| PCM | 8声。評価時は正弦波テーブルを共有 |
+| PSG・FM | 矩形波3声、ノイズ1系統、2オペレータFM 2声 |
+| ADPCM・エフェクト | 独自4ビット復号、1次ローパス、ゲイン変調 |
+
+[評価用ファームウェア](src/synth.c) では上記の音源とエフェクトを同時に処理します。
+発音数はファームウェア、データ、動作クロックによって変わります。
+
+## ブロック図
+
+```mermaid
+flowchart LR
+    host["Host CPU / loader"]
+    subgraph sv["SoundV"]
+        ram["16 KiB RAM"]
+        cmd["Command FIFO<br/>4 words"]
+        cpu["Goma LM<br/>RV32I_Zmmul"]
+        pcm["Stereo PCM FIFO<br/>8 frames"]
+        timer["48 kHz timer"]
+        ram <--> cpu
+        cmd --> cpu
+        cpu --> pcm
+        timer --> pcm
+    end
+    host -->|Firmware| ram
+    host -->|Commands| cmd
+    pcm -->|PCM + valid| out["External HDMI / I²S"]
+```
+
+ホストはCPU停止中にファームウェアを転送します。再生中はCPUがコマンドを読み、
+ソフトウェアで合成・ミックスした音声をPCM FIFOに書き込みます。
+タイマーが出力タイミングを制御します。端子とレジスタは [RTLガイド](rtl/README.ja.md) を参照してください。
+
+## レンダリング性能
+
+| 処理内容 | 平均サイクル/フレーム | 観測最大値 | 50 MHz換算の平均負荷 |
+|---|---:|---:|---:|
+| PCM 8声 | 323.00 | 323 | 31.0% |
+| PCM＋PSG＋FM | 495.62 | 505 | 47.6% |
+| 全音源＋エフェクト | 585.33 | 597 | 56.2% |
+
+`make audio-test` でタイマー待ちを除き、Verilator上で各構成1,023区間を計測しました。
+負荷は48 kHz、50 MHzを仮定した計算値です。27 MHzでの予算は
+**562.5サイクル/フレーム**で、全音源同時処理の平均を下回ります。
+実機デモは [ゲーム用ファームウェア](src/game_audio.c) を使い、
+27 MHzのRTL試験で35,552フレームがC参照版と一致しました。
+
+## 実機デモ
+
 [![TangConsole 138K C のHDMI出力。Starfall Pass の峠で剣士が結晶を集める画面](docs/images/starfall-pass.png)](docs/quest.md)
 
 [Starfall Pass](docs/quest.md) の実機キャプチャ。ScreenV が描画とゲーム進行、SoundV がBGMと効果音を担当します。
+
+**既知の問題**　HDMIキャプチャ時にノイズが繰り返し報告されています。
+発生箇所は未特定です。また、録音はほぼモノラルです。
+[測定結果と切り分け手順（英語）](docs/hdmi-capture.md) を参照してください。
 
 ## PCで試聴する
 
