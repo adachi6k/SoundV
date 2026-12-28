@@ -7,7 +7,7 @@ $(GAME)/bank.bin: bench/game/bank.c $(GAME)/song.h src/game_audio.h
 	$(CC) $(CFLAGS) -I$(GAME) $< -o $(GAME)/bank
 	$(GAME)/bank >$@
 $(GAME)/engine.bin: src/game_audio.c src/game_audio.h bench/start.S bench/game/engine.ld bench/game/game.mk | $(GAME)
-	$(CROSS)gcc $(CFLAGS) $(filter-out -march=%,$(RV)) -march=rv32i_zmmul -nostdlib -T bench/game/engine.ld bench/start.S $< -o $(GAME)/engine.elf
+	$(CROSS)gcc $(CFLAGS) $(filter-out -march=%,$(RV)) -march=rv32i_zmmul -DSV_CLEAR_BSS -nostdlib -T bench/game/engine.ld bench/start.S $< -o $(GAME)/engine.elf
 	$(CROSS)size $(GAME)/engine.elf
 	$(CROSS)objcopy -O binary $(GAME)/engine.elf $@
 $(GAME)/game.bin: $(GAME)/engine.bin $(GAME)/bank.bin bench/game/pack.py
@@ -27,3 +27,8 @@ game-demo: $(GAME)/bank.bin
 	$(CC) $(CFLAGS) -DHOST src/game_audio.c bench/game/demo.c -o $(GAME)/demo
 	$(GAME)/demo <$(GAME)/bank.bin >$(GAME)/demo.raw
 	python3 -c 'import wave,pathlib; w=wave.open("build/game/demo.wav","wb"); w.setparams((2,2,48000,0,"NONE","")); w.writeframes(pathlib.Path("build/game/demo.raw").read_bytes()); w.close()'
+
+.PHONY: boot-test
+boot-test: game rtl
+	verilator --cc --exe --build -j 4 --top soundv -GCLOCK_KHZ=27000 --Mdir build/rtl/boot -f build/rtl/soundv.f $(CURDIR)/tests/boot.cpp
+	build/rtl/boot/Vsoundv

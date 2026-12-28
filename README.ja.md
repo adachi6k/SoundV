@@ -111,6 +111,11 @@ make loader-test
 [音源コード](src/game_audio.c) と [楽曲・音色・効果音のバンク](bench/game/bank.c) を
 別々にビルドして結合します。実機転送は自動では行いません。
 
+正常なゲームイメージがRAMにある場合、CONTROLに0、1の順で書くと、
+バンクを保持したままBSSを初期化し、音量224で無音起動します。
+PLAY（`0x01000000`）で曲の先頭から発音します。`SV_STOP` はBGMのみを停止します。
+LMとVerilatorがあれば `make boot-test` で27 MHzの公開端子を検証できます。
+
 | やりたいこと | 手順・成果 |
 |---|---|
 | ゲームからBGMや効果音を制御する | [Phase 1 のコマンド仕様](docs/game-audio.md)・[C API](src/game_audio.h) |

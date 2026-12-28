@@ -14,6 +14,7 @@ README のツールとリトルエンディアンのホストを使用する。
 ```sh
 make game
 make game-demo
+make boot-test
 make game-test
 ```
 
@@ -42,7 +43,10 @@ ScreenV用の窓は `0x10000200`。既存のアップロード手順で起動し
 [game_audio.h](../src/game_audio.h) の `sv_try_send(port, SV_PLAY | 1)` などを使う。
 成功は1。停止中、満杯、fault時は0で、送信を行わない。
 FIFOから1フレームにつき最大1件を取り出す。既に生成したPCMには反映されない。
-起動時は無音で音量224。引数は下位24 bit、範囲外と未知の命令は無視する。
+現行版は起動ごとにエンジン用4 KiB内のBSSだけをクリアし、音量224で無音を出力する。
+CONTROLの停止・起動は再転送なしでも演奏・効果音を初期化する。PLAYで曲の先頭から開始する。
+コアはRAMを保持し、バンクは変更しない。旧版で確実に無音起動するには全RAMを再転送する。
+引数は下位24 bit、範囲外と未知の命令は無視する。
 
 | 上位8 bit | 命令 | 引数と動作 |
 |---|---|---|
@@ -86,7 +90,7 @@ python3 bench/game/pack.py build/game/engine.bin build/game/bank.bin build/game/
 ## TangConsole 138K C 実機試験
 
 2026-12-28、既存ローダーの USERCODE 0x844B、STATUS 0x00026230。
-ゲーム版14,144バイトをRAMに転送し、CRC32 0x5B0C3668 を受理。
+BSS初期化追加前のゲーム版14,144バイトをRAMに転送し、CRC32 0x5B0C3668 を受理。
 表示モード0で15コマンドを送信し、試験終了時は running、flags 0x5。
 FPGA再構成、Flash書き込みなし。
 

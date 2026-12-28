@@ -126,6 +126,13 @@ The build combines the [audio engine](src/game_audio.c) and a separate
 `build/game/game.bin`. The tested RV32I_Zmmul image is 14,144 bytes.
 These commands leave the board untouched.
 
+With a valid game image already in RAM, writing 0 then 1 to CONTROL
+restarts the engine silently at volume 224. Send PLAY (`0x01000000`) to
+start the first song. The engine clears its BSS on every boot and preserves
+the bank. This restarts playback state from scratch. `SV_STOP` only stops
+background music. Run `make boot-test` with LM and Verilator to check the
+27 MHz public interface.
+
 ## Hardware results and limits
 
 On the TangConsole 138K C we verified HDMI video and audio, firmware changes

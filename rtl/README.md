@@ -115,6 +115,12 @@ The [ScreenV example](../docs/screenv-audio.md) uses base address `0x10000200`.
    is `sample[15:0]` and the right channel is `sample[31:16]`. Both carry
    signed 16-bit PCM. The receiver must accept each frame immediately.
 
+For the current game firmware, CONTROL stop/start preserves the loaded bank
+and resets all BSS state, including effects. With no commands, the engine
+emits silence at volume 224. Send `0x01000000` to play the first song.
+Playback starts from the beginning. Other firmware must
+initialize its own state. Use `make boot-test` to exercise both restart paths.
+
 Playback begins once the eight-frame PCM FIFO holds four frames. An underrun
 outputs silence and sets the fault flag. Invalid uploads and command overflow
 also set the flag. It stays set until reset or the next write to `0x00`.

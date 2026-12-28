@@ -4,5 +4,11 @@ SECTIONS {
   .text : { *(.init) *(.text*) } > ram
   .rodata : { *(.rodata*) } > ram
   .data : { *(.data*) *(.sdata*) } > ram
-  .bss : { *(.bss*) *(.sbss*) } > ram
+  .bss (NOLOAD) : {
+    . = ALIGN(4);
+    __bss_start = .;
+    *(.bss*) *(.sbss*) *(COMMON)
+    . = ALIGN(4);
+    __bss_end = .;
+  } > ram
 }
