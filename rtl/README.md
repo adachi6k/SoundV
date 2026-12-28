@@ -31,7 +31,9 @@ If that directory is absent, they can reuse an existing LM checkout under
 `../ScreenV/external/LM`. ScreenV itself is optional. For the pinned revision, [zmmul.py](lm/zmmul.py) generates
 replacement files in the output directory under `small4/` and leaves LM
 unchanged. If LM provides `target/local_zmmul/direct.sv`, the scripts use
-that configuration instead.
+that configuration instead. With [LM #486](https://github.com/adachi6k/LM/pull/486)
+at `2bd0e4c`, the top selects Zmmul via parameters and uses the standard
+9K source list. The earlier `b5e3e37` target still uses its two replacement modules.
 
 ## Check the SystemVerilog
 

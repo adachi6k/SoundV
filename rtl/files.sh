@@ -26,9 +26,13 @@ soundv_sources() {
             if [[ $variant == small4 && -f $lm/target/local_zmmul/direct.sv ]]; then
                 local_dir=$lm/target/local_zmmul
                 top=$local_dir/direct.sv
-                flags+=" -DLM_LOCAL_ZMMUL"
-                override[dvu.sv]=$local_dir/no_div.sv
-                override[rf_2r2w_multiport.sv]=$local_dir/rf_2r1w.sv
+                # Only the original LM #486 target shipped replacement modules.
+                # Parameterized targets select the hardware inside direct.sv.
+                if [[ -f $local_dir/no_div.sv || -f $local_dir/rf_2r1w.sv ]]; then
+                    flags+=" -DLM_LOCAL_ZMMUL"
+                    override[dvu.sv]=$local_dir/no_div.sv
+                    override[rf_2r2w_multiport.sv]=$local_dir/rf_2r1w.sv
+                fi
             else
                 python3 "$rtl/lm/zmmul.py" "$lm/src" "$out" > "$out/replacements.txt"
                 while read -r name file; do
