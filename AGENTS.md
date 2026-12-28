@@ -2,6 +2,8 @@
 
 ## Project Structure
 
+Keep synthesizable SoundV RTL and its build inputs in `rtl/` independent of `bench/`. Run `make rtl-test` after RTL changes.
+
 SoundV contains a C reference mixer in `src/`, host tests in `tests/`, and measurement fixtures in `bench/`.
 
 Follow the chosen toolchain’s standard layout. If it has no preferred structure, use `src/` for application code, `tests/` for automated tests, and `assets/` for runtime resources. Keep test-only data in `tests/fixtures/` so it stays separate from shipped assets.

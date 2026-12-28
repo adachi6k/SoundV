@@ -159,3 +159,13 @@ quest-test: game
 .PHONY: check
 check: test game-host
 	python3 -m unittest discover -s tests
+
+.PHONY: rtl rtl-export rtl-test
+CLOCK_KHZ ?= 50000
+rtl:
+	bash rtl/files.sh build/rtl
+rtl-export:
+	CLOCK_KHZ=$(CLOCK_KHZ) bash rtl/export.sh build/rtl
+rtl-test: rtl
+	verilator --binary -j 4 -Wno-fatal --Mdir build/rtl/obj --top tb_soundv -f build/rtl/soundv.f tests/tb_soundv.sv
+	build/rtl/obj/Vtb_soundv

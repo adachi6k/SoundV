@@ -1,0 +1,106 @@
+// Single-clock SoundV peripheral. All addresses are byte offsets.
+// The local LM adapter must grant requests and return data one cycle later.
+`include "obi_pkg.sv"
+module soundv #(
+    parameter int unsigned CLOCK_KHZ = 50000
+) (
+    input logic clk, rst, host_we,
+    input logic [4:0] host_addr,
+    input logic [31:0] host_wdata,
+    output logic [31:0] status, sample,
+    output logic sample_valid
+);
+    if (CLOCK_KHZ < 48 || CLOCK_KHZ > 65536) begin : invalid_clock
+        initial $error("CLOCK_KHZ must be between 48 and 65536");
+    end
+    obi_pkg::obi_req_t bus;
+    obi_pkg::obi_resp_t resp;
+    logic run, valid, playing, fault, ram_result;
+    logic [31:0] data, ram_data, ram [0:4095], commands [0:3], samples [0:7];
+    logic [12:0] upload;
+    logic [2:0] cr, cw;
+    logic [3:0] pr, pw;
+    logic [15:0] phase;
+    wire [2:0] queued = cw - cr;
+    wire [3:0] used = pw - pr;
+    wire control = host_we && host_addr == 0;
+    wire offer = host_we && host_addr == 8;
+    wire active = run && !rst && !control;
+    wire fire = active && bus.req;
+    wire take = fire && !bus.a.we && bus.a.addr == 'h10000004 && queued != 0;
+    wire push = fire && bus.a.we && bus.a.addr == 'h10000008;
+    wire poll = fire && !bus.a.we && bus.a.addr == 'h10000000;
+    // One accumulator step per clock. The 48 kHz strobe has <=1 clock jitter.
+    localparam logic [15:0] threshold = 16'(CLOCK_KHZ - 48);
+    wire tick = playing && phase >= threshold;
+    wire pop = tick;
+    wire local_ram = fire && bus.a.addr[31:14] == 18'h20000;
+    wire loading = !rst && !run && host_we && host_addr == 16 && upload < 4096;
+    wire [11:0] idx = loading ? upload[11:0] : bus.a.addr[13:2];
+    wire [3:0] mask = loading ? 4'hf : local_ram && bus.a.we ? bus.a.be : 0;
+    wire [31:0] wdata = loading ? host_wdata : bus.a.wdata;
+
+    assign status = {28'd0, fault, playing, queued == 4, run};
+    assign resp.gnt = active;
+    assign resp.rvalid = valid;
+    assign resp.rdata = ram_result ? ram_data : data;
+    assign resp.err = 0;
+    core dut(.clk, .rst(!active), .bus, .resp);
+
+    always_ff @(posedge clk) begin
+        ram_data <= ram[idx];
+        for (int i=0; i<4; ++i)
+            if (mask[i]) ram[idx][8*i+:8] <= wdata[8*i+:8];
+        ram_result <= local_ram;
+        valid <= fire;
+        sample_valid <= 0;
+        if (rst || control) begin
+            run <= !rst && host_wdata[0];
+            upload <= 0;
+            cr <= 0;
+            cw <= 0;
+            pr <= 0;
+            pw <= 0;
+            phase <= 0;
+            playing <= 0;
+            fault <= 0;
+            sample <= 0;
+        end else begin
+            if (host_we && host_addr == 12) begin
+                if (run || host_wdata >= 16384 || host_wdata[1:0] != 0)
+                    fault <= 1;
+                else upload <= host_wdata[14:2];
+            end
+            if (loading) upload <= upload + 1;
+            else if (host_we && host_addr == 16) fault <= 1;
+            if (offer) begin
+                if (!run || queued == 4) fault <= 1;
+                else begin
+                    commands[cw[1:0]] <= host_wdata;
+                    cw <= cw + 1;
+                end
+            end
+            if (take) cr <= cr + 1;
+            if (fire && !local_ram) begin
+                if (poll) data <= {30'b0, queued != 0, used == 8};
+                else if (take) data <= commands[cr[1:0]];
+                else if (!push) fault <= 1;
+            end
+            if (push) begin
+                if (used == 8 || bus.a.be != 15) fault <= 1;
+                else begin
+                    samples[pw[2:0]] <= bus.a.wdata;
+                    pw <= pw + 1;
+                end
+            end
+            if (used >= 4) playing <= 1;
+            if (playing) phase <= tick ? phase - threshold : phase + 16'd48;
+            if (pop) begin
+                sample_valid <= 1;
+                sample <= used == 0 ? 0 : samples[pr[2:0]];
+                if (used == 0) fault <= 1;
+                else pr <= pr + 1;
+            end
+        end
+    end
+endmodule

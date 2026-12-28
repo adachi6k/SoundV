@@ -25,6 +25,16 @@ make game-demo
 このWAVはホストCによる生成音です。制御の順序は [demo.c](bench/game/demo.c) で変更できます。
 `make check` はミキサー、複合音源、ゲーム制御、バンク形式をテストします。
 
+## FPGA に組み込む
+
+[LM とツールの準備](docs/build.md) 後、次のコマンドで [SoundV 本体](rtl/README.md) を試験し、
+27 MHz 向けの単一ファイル `build/rtl/soundv.v` を生成できます。
+
+```sh
+make rtl-test
+make rtl-export CLOCK_KHZ=27000
+```
+
 ## ファームウェアを作る
 
 ```sh
@@ -56,8 +66,9 @@ Tang Nano 9K、専用RTLとの面積効率比較、P拡張は[長期課題](docs
 
 ## リポジトリの構成
 
-- `src/` に音源本体とホストAPI、`tests/` に回帰試験を置いています。
-- `bench/` にRTL、評価環境、デモとボード用ツール、`docs/` に[仕様](docs/specification.md)と実測記録があります。
+- `rtl/` に合成用の音源本体と LM 接続部があります。
+- `src/` に音源ファームウェアとホストAPI、`tests/` に回帰試験を置いています。
+- `bench/` に評価環境、デモとボード用ツール、`docs/` に[仕様](docs/specification.md)と実測記録があります。
 - `build/` はローカルの生成物と実機収録の保存先です。Gitには含めません。
 
 SoundV のライセンスは [Apache-2.0](LICENSE) です。依存するRTLや楽譜の出典と

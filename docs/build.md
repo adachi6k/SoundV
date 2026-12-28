@@ -25,6 +25,10 @@ git -C "$LM" submodule update --init vendor/pulp-platform/riscv-dbg
 make bench
 ```
 
+[単体 RTL](../rtl/README.md) のファイル一覧は `make rtl` で生成する。
+`make rtl-test` は Verilator でホストからの転送、起動、PCM 出力、FIFO 満杯と停止を試験する。
+下記の Yosys を準備すると `make rtl-export CLOCK_KHZ=27000` で Verilog を出力できる。
+
 別の既存ツリーも `export LM=/path/to/LM` で指定可能。コンパイラを変更するときは新しい作業ツリーを使う。測定スクリプトは GCC 13.2 の命令列とスタック使用量ファイル名を想定する。
 
 合成は slang 付き Yosys 0.54+15 (cd71f190c) で RTLIL を生成し、DSP 推論付き Yosys 0.70+post (0c11ea098) でマッピングする。両方が導入済みなら `SLANG_YOSYS` に前者を指定し後者を PATH に置く。未導入の Linux x64 環境での入手例は次の通り。

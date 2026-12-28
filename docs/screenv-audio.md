@@ -27,7 +27,7 @@ LM `e6b08e2` のライセンスは [先行例の記録](prior-art.md) を参照�
 
 ## 試験用インターフェース
 
-[音源側 RTL](../bench/screenv/sound.sv) と [ホスト側 C](../bench/screenv/audio_host.h)。ホストのベースは `0x10000200`、すべて整列した 32 bit アクセス。
+[音源側 RTL](../rtl/soundv.sv) と [ホスト側 C](../bench/screenv/audio_host.h)。ホストのベースは `0x10000200`、すべて整列した 32 bit アクセス。
 
 | 相対番地 | 方向 | 内容 |
 |---|---|---|

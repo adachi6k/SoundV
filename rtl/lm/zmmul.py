@@ -119,8 +119,9 @@ for name, text in files.items():
         path.write_text(content)
 
 # Emit only explicit replacements so stale build outputs cannot enter a run.
-print("dvu.sv", "bench/no_div.sv")
+here = pathlib.Path(__file__).resolve().parent
+print("dvu.sv", here / "no_div.sv")
 if variant in ("wb", "small", "small4"):
-    print("rf_2r2w_multiport.sv", "bench/rf_2r1w.sv")
+    print("rf_2r2w_multiport.sv", here / "rf_2r1w.sv")
 for name in files:
     print(name, out / name)
