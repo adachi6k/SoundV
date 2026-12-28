@@ -9,8 +9,8 @@ HDMI、I2S、クロック境界の処理は接続先で用意する。
 ## 単独ビルド
 
 [ツールと LM の準備](../docs/build.md) に従い、Goma LM の
-`e6b08e2d8c3649cf53d6c80e40653d187ee7a7d1` とサブモジュール
-`vendor/pulp-platform/riscv-dbg` を用意する。次の手順には SoundV の
+`e6b08e2d8c3649cf53d6c80e40653d187ee7a7d1` を用意する。
+外部RTLはGoma LMだけで、サブモジュールの初期化は不要。次の手順には SoundV の
 `rtl/` ディレクトリだけをコピーして使える。パスには空白を含めない。
 
 ```sh
@@ -21,13 +21,13 @@ CLOCK_KHZ=27000 bash rtl/export.sh build/rtl
 ```
 
 - `files.sh` は Verilator 用の絶対パス一覧を生成する。作業場所を移したら再生成する。
-  LM 未指定時は SoundV の隣の `ScreenV/external/LM` を参照する。
+  LM 未指定時は `../LM` を優先し、存在しない場合は既存の `../ScreenV/external/LM` を利用できる。
   既定版の LM は [変換スクリプト](lm/zmmul.py) で出力先の `small4/` に差分を生成する。
   LM 側に `target/local_zmmul/direct.sv` がある場合はその構成を使う。
 - `export.sh` は slang 付き Yosys と Yosys を使う。生成した
   `build/rtl/soundv.v` はクロック設定済みで、この1ファイルだけをホスト側に追加できる。
   別の LM を含む設計でもモジュール名が衝突しない。生成物の扱いは
-  [外部依存とライセンス](../THIRD_PARTY.md) を参照。
+  [外部依存とライセンス](../THIRD_PARTY.ja.md) を参照。
 - SystemVerilog を直接使う場合はパラメータ `CLOCK_KHZ` に入力クロックの周波数を
   kHz 単位で設定する。既定は `50000`、TangConsole 138K のデモは `27000`。
   48 kHz に間に合うかはファームウェアの処理量にも依存する。

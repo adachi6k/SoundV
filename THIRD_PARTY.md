@@ -1,29 +1,48 @@
-# 外部依存と素材の出典
+# External dependencies and asset sources
 
-SoundV のソースは [Apache License 2.0](LICENSE) を採用する。
-以下は参照先のライセンス表示と用途の記録である。
-外部のチェックアウト、変換後の RTL、FPGA イメージ、録画は Git 管理に含めない。
+English · [日本語](THIRD_PARTY.ja.md)
 
-## RTL とボード定義
+SoundV is licensed under [Apache-2.0](LICENSE). The following notes identify
+the sources used by each build. External checkouts, transformed RTL, FPGA
+images, and recordings are excluded from Git.
 
-| 依存先 | 使用箇所 | 参照した表示 |
-|---|---|---|
-| [Goma LM](https://github.com/adachi6k/LM/tree/e6b08e2d8c3649cf53d6c80e40653d187ee7a7d1) | CPU、OBI、合成用のビルド時変換 | 既定は Apache-2.0。Gowin JTAG と multiport RAM に MIT 表示。各ファイルと `LICENSING.md` を参照 |
-| [PULP riscv-dbg](https://github.com/pulp-platform/riscv-dbg) | LM サブモジュールの `src/dm_pkg.sv` | Solderpad Hardware License 0.51、ETH Zurich and University of Bologna |
-| [ScreenV](https://github.com/adachi6k/ScreenV) | 協調シミュレーション、138K の基板定義、ゲーム用ホスト | シミュレーション版は 2d9af31。実機用配布版は別途必要で、配布版の LICENSE は Apache-2.0。THIRD_PARTY.md と個別表示も参照 |
-| [V9968_Cartridge](https://github.com/hra1129/V9968_Cartridge/tree/df8a0f1cc4d410968a1e6298f0ee2464521c9f4c) | VDP、Geo3D、HDMI | ルートに MIT 表示。Geo3D に Alex Moncks の MIT 表示。VDP は下記の例外あり |
-| J-7SYSTEM WORKS LIMITED | 上記ツリーの `hdmi_tx_gw_patched.vhd` | MIT、Copyright (c) 2022 J-7SYSTEM WORKS LIMITED。HDMI に関する権利は別途確認 |
+## Standalone SoundV
 
-実機版が参照する `vdp_command.v`、`vdp_timing_control_ssg.v`、
-`vdp_color_palette.v` には上流の個別ヘッダーがある。ScreenV 配布版の
-`docs/notices/VDP-header.txt` に記載された表示条件と商用利用時の書面許可に注意する。
-実機向け成果物を配布する際は、利用版のヘッダーと付属文書を再確認する。
+**[Goma LM](https://github.com/adachi6k/LM/tree/e6b08e2d8c3649cf53d6c80e40653d187ee7a7d1)
+is the only external RTL dependency.** The [standalone build](rtl/README.md)
+uses the CPU, bus definitions, and FPGA support files from a plain checkout.
+LM defaults to Apache-2.0. Its multiport RAM and Gowin JTAG files carry MIT
+notices. See the individual headers and [LM licensing notes](https://github.com/adachi6k/LM/blob/e6b08e2d8c3649cf53d6c80e40653d187ee7a7d1/LICENSING.md).
 
-## ソフトウェアとデータ
+| Task | External RTL needed |
+|---|---|
+| Host tests and WAV preview (`make check game-demo`) | None |
+| Core simulation and Verilog export (`make rtl-test rtl-export`) | Goma LM only |
+| Audio profiling, game simulation, and core area (`make audio-test game-test audio-area`) | Goma LM only |
+| Reference CPU comparison (`make bench synth`) | Goma LM plus the PULP debug package |
+| ScreenV co-simulation (`make screen-test`) | SoundV core plus ScreenV, its LM with PULP debug types, and V9968_Cartridge |
 
-- `make check` と `make game-demo` はリポジトリ内の C と Python だけで処理する。
-  「蒼天の稜線」と Starfall Pass の楽譜、波形、画面素材は生成コードを収録する。
-- FM Recital は1894年版のメヌエットと John Stark 版の Maple Leaf Rag の公開譜をもとにした。
-  [版・ページ・編曲範囲](docs/recital.md#楽譜の出典)を参照。外部録音は同梱しない。
-- Gowin EDA、FTDI D2XX、FFmpeg や各ツールの実行ファイルは同梱しない。
-  依存するツールの導入手順は [ビルドガイド](docs/build.md) に記載する。
+## Optional benchmarks and board demos
+
+| Source | Use and notices |
+|---|---|
+| [PULP riscv-dbg](https://github.com/pulp-platform/riscv-dbg) | LM's reference OBI wrapper and ScreenV simulation use debug types from `src/dm_pkg.sv`. Solderpad Hardware License 0.51, ETH Zurich and University of Bologna. |
+| [ScreenV](https://github.com/adachi6k/ScreenV) | Co-simulation at `2d9af31`, 138K board definitions, and the game host. The separate hardware distribution lists Apache-2.0. Check its LICENSE, THIRD_PARTY.md, and file headers. |
+| [V9968_Cartridge](https://github.com/hra1129/V9968_Cartridge/tree/df8a0f1cc4d410968a1e6298f0ee2464521c9f4c) | VDP, Geo3D, and HDMI. The root lists MIT. Geo3D includes an MIT notice from Alex Monks. See the VDP exceptions below. |
+| J-7SYSTEM WORKS LIMITED | `hdmi_tx_gw_patched.vhd` in the above tree carries an MIT notice, Copyright (c) 2022 J-7SYSTEM WORKS LIMITED. Review HDMI rights separately. |
+
+The board build uses `vdp_command.v`, `vdp_timing_control_ssg.v`, and
+`vdp_color_palette.v` with individual upstream headers. Before distributing
+board artifacts, review those headers and the ScreenV distribution's
+`docs/notices/VDP-header.txt` for attribution and written permission
+conditions for commercial use.
+
+## Software and assets
+
+- The repository includes generation code for the music, waveforms, and
+  artwork used in 蒼天の稜線 and Starfall Pass.
+- FM Recital uses the 1894 Minuet edition and the John Stark edition of
+  Maple Leaf Rag. See the [score sources and arrangement notes](docs/recital.md#楽譜の出典).
+  External recordings are excluded.
+- Gowin EDA, FTDI D2XX, FFmpeg, and other tool binaries are installed separately.
+  See the [build guide](docs/build.md).

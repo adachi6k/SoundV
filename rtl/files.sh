@@ -2,7 +2,12 @@
 # Populate files, flags and top for the fixed-latency LM target.
 set -eu
 rtl=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-lm=$(realpath "${LM:-$rtl/../../ScreenV/external/LM}")
+lm=${LM:-$rtl/../../LM}
+if [[ -z ${LM:-} && ! -d $lm && -d $rtl/../../ScreenV/external/LM ]]; then
+    # Reuse an existing checkout in older demo workspaces.
+    lm=$rtl/../../ScreenV/external/LM
+fi
+lm=$(realpath -m "$lm")
 board=$lm/target/tangnano9k
 flags="-DSYNTHESIS -I$lm/src"
 top=$rtl/lm/direct.sv
@@ -32,7 +37,7 @@ soundv_sources() {
             fi
             ;;
     esac
-    files=("$lm/vendor/pulp-platform/riscv-dbg/src/dm_pkg.sv")
+    files=()
     while read -r path; do
         name=${path##*/}
         files+=("${override[$name]:-$board/$path}")
@@ -40,7 +45,7 @@ soundv_sources() {
     done < <(grep -E '^[^/ ].*\.sv$' "$board/rtl.f")
     for path in "${files[@]}" "$top" "$rtl/soundv.sv"; do
         if [[ ! -r $path ]]; then
-            echo "Missing RTL source: $path. Check LM and its submodules." >&2
+            echo "Missing RTL source: $path. Check the LM revision." >&2
             return 1
         fi
     done

@@ -15,7 +15,16 @@ soundv_sources "$variant" "$out"
 if [[ $variant == wb || $variant == small || $variant == small4 || $variant == small4e ]]; then
     flags+=" -DONE_WB"
 fi
-if [[ $variant == obi ]]; then files+=("$lm/src/obi_cut.sv" "$lm/src/lm_obi_atomic_region_contract.sv" "$lm/src/LM_obi_wrapper.sv"); fi
+if [[ $variant == obi ]]; then
+    # Only the reference OBI wrapper uses the PULP debug types.
+    dm_pkg=$lm/vendor/pulp-platform/riscv-dbg/src/dm_pkg.sv
+    if [[ ! -r $dm_pkg ]]; then
+        echo "OBI benchmark requires LM's vendor/pulp-platform/riscv-dbg submodule." >&2
+        exit 1
+    fi
+    files=("$dm_pkg" "${files[@]}" "$lm/src/obi_cut.sv"
+           "$lm/src/lm_obi_atomic_region_contract.sv" "$lm/src/LM_obi_wrapper.sv")
+fi
 files+=("$top")
 case "$1" in
     sound|game|hdmi-sim) files+=("$rtl/soundv.sv" bench/screenv/sound.sv) ;;

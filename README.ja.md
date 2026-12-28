@@ -88,6 +88,9 @@ make game-demo
 
 ## FPGA に組み込む
 
+**SoundV本体の外部RTL依存はGoma LMだけです。** LMのサブモジュール初期化は不要です。
+比較用ベンチマークや実機デモの依存関係は [用途別の一覧](THIRD_PARTY.ja.md) を参照してください。
+
 [LM とツールの準備](docs/build.md) 後、次のコマンドで [SoundV 本体](rtl/README.ja.md) を試験し、
 27 MHz 向けの単一ファイル `build/rtl/soundv.v` を生成できます。
 
@@ -133,4 +136,4 @@ Tang Nano 9K、専用RTLとの面積効率比較、P拡張は[長期課題](docs
 - `build/` はローカルの生成物と実機収録の保存先です。Gitには含めません。
 
 SoundV のライセンスは [Apache-2.0](LICENSE) です。依存するRTLや楽譜の出典と
-実機版の配布上の注意は [THIRD_PARTY.md](THIRD_PARTY.md) を参照してください。
+実機版の配布上の注意は [THIRD_PARTY.ja.md](THIRD_PARTY.ja.md) を参照してください。

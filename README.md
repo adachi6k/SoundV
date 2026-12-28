@@ -94,6 +94,10 @@ Edit [demo.c](bench/game/demo.c) to change the sequence.
 
 ## Integrate the RTL
 
+**Goma LM is the only external RTL dependency for the SoundV core.**
+A plain LM checkout is sufficient. See the [dependency table](THIRD_PARTY.md)
+for optional benchmarks, board demos, and HDMI output.
+
 Follow the [RTL setup guide](rtl/README.md) to prepare Goma LM, Verilator,
 and Yosys. Then test the host interface and export a single Verilog file for
 a 27 MHz input clock.

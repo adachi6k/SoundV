@@ -14,7 +14,8 @@ spaces. For a standalone build, you can copy just `rtl/` from SoundV.
 The Make targets and regression tests require the full repository.
 
 On Ubuntu 24.04, install the host tools and fetch the tested LM revision.
-If you already have this checkout and its debug submodule, set `LM` to
+Goma LM is the only external RTL repository required. Leave its submodules
+uninitialized. If you already have this checkout, set `LM` to
 its absolute path and skip the Git commands.
 
 ```sh
@@ -23,11 +24,11 @@ sudo apt-get install -y build-essential git python3 verilator
 export LM="$PWD/build/LM"
 git clone https://github.com/adachi6k/LM.git "$LM"
 git -C "$LM" checkout --detach e6b08e2d8c3649cf53d6c80e40653d187ee7a7d1
-git -C "$LM" submodule update --init vendor/pulp-platform/riscv-dbg
 ```
 
-With `LM` unset, the scripts look in `../ScreenV/external/LM` relative to
-the SoundV root. For the pinned revision, [zmmul.py](lm/zmmul.py) generates
+With `LM` unset, the scripts look for `../LM` relative to the SoundV root.
+If that directory is absent, they can reuse an existing LM checkout under
+`../ScreenV/external/LM`. ScreenV itself is optional. For the pinned revision, [zmmul.py](lm/zmmul.py) generates
 replacement files in the output directory under `small4/` and leaves LM
 unchanged. If LM provides `target/local_zmmul/direct.sv`, the scripts use
 that configuration instead.

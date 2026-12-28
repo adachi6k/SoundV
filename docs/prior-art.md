@@ -14,7 +14,7 @@
 
 CPU 方式の仮説は、同時使用しない機能の間で演算器と RAM を使い回し、音源アルゴリズムと制御を C で更新できること。専用 PCM のみの面積や、固定 DSP による高密度な並列処理での優位は示せていない。実行時ロード自体は TangNanoFaust にもある。
 
-既存資産の扱いは [LM LICENSING.md](https://github.com/adachi6k/LM/blob/e6b08e2d8c3649cf53d6c80e40653d187ee7a7d1/LICENSING.md) に従う。LM オリジナルは原則 Apache-2.0、multiport_ram.sv は MIT、読み込む riscv-dbg の dm_pkg.sv は Solderpad Hardware License 0.51。ScreenV のルートに LICENSE は確認できず、参照に限定した。外部 RTL や音源コードは同梱していない。
+既存資産の扱いは [LM LICENSING.md](https://github.com/adachi6k/LM/blob/e6b08e2d8c3649cf53d6c80e40653d187ee7a7d1/LICENSING.md) に従う。LM オリジナルは原則 Apache-2.0、multiport_ram.sv は MIT、比較用 OBI 構成で読み込む riscv-dbg の dm_pkg.sv は Solderpad Hardware License 0.51。ScreenV のルートに LICENSE は確認できず、参照に限定した。外部 RTL や音源コードは同梱していない。
 
 ## RISC-V P の状況
 [RV32E との関係と公式の批准見通し](rv32e.md) も参照。

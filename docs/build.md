@@ -15,12 +15,20 @@ make all
 clang-format --dry-run --Werror src/*.[ch] tests/*.c bench/main.c bench/fixture.h bench/pcm/vectors.c bench/screenv/*.{c,cpp,h}
 ```
 
-ホスト版は 128 フレームのチェックサムを表示する。8ch の期待値は `20e5e6e1`。RV32IM ELF は測定専用。既存の `../ScreenV/external/LM` が下記の版で初期化済みならそのまま `make bench` を実行する。単独で入手する場合は次を実行する。パスには空白を使わない。
+ホスト版は 128 フレームのチェックサムを表示する。8ch の期待値は `20e5e6e1`。RV32IM ELF は測定専用。既存の LM は `LM` 環境変数、`../LM`、`../ScreenV/external/LM` の順で参照する。単独で入手する場合は次を実行する。パスには空白を使わない。
 
 ```sh
 export LM="$PWD/build/LM"
 git clone https://github.com/adachi6k/LM.git "$LM"
 git -C "$LM" checkout --detach e6b08e2d8c3649cf53d6c80e40653d187ee7a7d1
+make rtl-test
+```
+
+ここまでで音源単体の準備は完了。`make audio-test`、`make game-test`、`make audio-area` も同じ LM で動作する。
+比較用の標準 OBI ラッパーを使う `make bench` と `make synth` には、追加で PULP のデバッグ型定義が必要。
+以下は新規取得した LM でのみ実行する。
+
+```sh
 git -C "$LM" submodule update --init vendor/pulp-platform/riscv-dbg
 make bench
 ```
