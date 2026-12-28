@@ -1,5 +1,7 @@
 # SoundV RTL の組み込み
 
+[English](README.en.md) · 日本語
+
 トップは [soundv.sv](soundv.sv) の `soundv`。Goma LM の小面積構成
 `small4`、16 KiB RAM、コマンド FIFO、PCM FIFO、48 kHz タイマーを含む。
 HDMI、I2S、クロック境界の処理は接続先で用意する。

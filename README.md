@@ -1,5 +1,7 @@
 # SoundV
 
+[English](README.en.md) · 日本語
+
 小規模FPGA向けのプログラマブル音源です。Goma LM 上の固定小数点プログラムで
 PCM、PSG、FM、ADPCMやエフェクトを処理します。ホストから16 KiBのRAMへ
 ファームウェアを転送すれば、FPGAを再合成せずに音源を交換できます。
