@@ -50,7 +50,7 @@ M モード専用。mstatus、misa、mie、mtvec、mscratch、mepc、mcause、mt
 
 ## 検証と再現
 
-[生成スクリプト](../rtl/lm/zmmul.py) は LM e6b08e2 の指定箇所のみをビルドディレクトリで置換する。置換対象の文字列が一意でない場合は停止する。各構成の差替え一覧は `build/<構成>/replacements.txt`。手順は [README](../README.md) に記載。
+[生成スクリプト](../rtl/lm/zmmul.py) は LM e6b08e2 の指定箇所のみをビルドディレクトリで置換する。置換対象の文字列が一意でない場合は停止する。各構成の差替え一覧は `build/<構成>/replacements.txt`。手順は [ビルド手順](build.md) に記載。
 
 - [テストベンチ](../bench/tb.sv) で直結時のロードのコミットと応答、宛先の一致を検査。1W 版で両方の書込みが同時に有効なら停止する。
 - 4/8/16/32ch 全フレームの位相と出力を C 版と照合。WB 同時書込み数は `profile.txt` の末尾列。

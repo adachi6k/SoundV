@@ -1,6 +1,6 @@
 # 詳細ビルド手順と評価コマンド
 
-[SoundV の概要](../README.md) に戻る。以下はすべてリポジトリ直下で実行する。
+[SoundV の概要](../README.ja.md) に戻る。以下はすべてリポジトリ直下で実行する。
 
 ## 再現手順
 
@@ -25,7 +25,7 @@ git -C "$LM" submodule update --init vendor/pulp-platform/riscv-dbg
 make bench
 ```
 
-[単体 RTL](../rtl/README.md) のファイル一覧は `make rtl` で生成する。
+[単体 RTL](../rtl/README.ja.md) のファイル一覧は `make rtl` で生成する。
 `make rtl-test` は Verilator でホストからの転送、起動、PCM 出力、FIFO 満杯と停止を試験する。
 下記の Yosys を準備すると `make rtl-export CLOCK_KHZ=27000` で Verilog を出力できる。
 

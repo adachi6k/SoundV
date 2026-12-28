@@ -8,7 +8,7 @@ ScreenV の予約窓から 2 種類のバイナリをロードし、再コンパ
 
 ## 接続方法
 
-[再現手順](../README.md) の `make screen-test` を使う。
+[再現手順](build.md) の `make screen-test` を使う。
 
 ```text
 ScreenV LM → OBI → 描画ブリッジ → V9968 → RGB 画像

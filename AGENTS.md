@@ -1,5 +1,9 @@
 # Repository Guidelines
 
+## Documentation language
+
+Use English as the primary language for new documentation. Keep the default `README.md` in English. Optional Japanese translations use `README.ja.md` and link back to the English original.
+
 ## Project Structure
 
 Keep synthesizable SoundV RTL and its build inputs in `rtl/` independent of `bench/`. Run `make rtl-test` after RTL changes.

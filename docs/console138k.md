@@ -6,7 +6,7 @@ Tang Console Dock と Tang Mega 138K SOM の GW5AST-LV138PG484AC1/I0、Device Ve
 
 ## 通常版の起動
 
-1. [README の手順](../README.md#tang-console-138k-の-hdmi-音源デモ)で生成する。基板の型番と版を確認する。
+1. [ビルド手順](build.md#tang-console-138k-の-hdmi-音源デモ)で生成する。基板の型番と版を確認する。
 2. HDMI ポート 0 に音声対応のモニターをつなぎ、音量を下げる。映像は 720×480p、約 59.94 Hz。EDID 読み出しや HPD 判定は行わない。
 3. Gowin Programmer の SRAM Program で `build/console138k/soundv-console138k-C.fs` をロードする。外部 Flash の書き換えは不要。既存の SRAM 構成はロードで置き換わる。
 4. PCM 8ch、PSG 3ch＋ノイズ、FM 2ch、独自 4 bit ADPCM、PCM＋PSG＋FM の順に各 120 フレーム（2.002 秒）で循環する。L/R は直前の動画フレームのピーク値。下のバーは進行度。赤一色は FIFO または音源バスの異常を示す。
