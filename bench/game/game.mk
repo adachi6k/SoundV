@@ -29,6 +29,6 @@ game-demo: $(GAME)/bank.bin
 	python3 -c 'import wave,pathlib; w=wave.open("build/game/demo.wav","wb"); w.setparams((2,2,48000,0,"NONE","")); w.writeframes(pathlib.Path("build/game/demo.raw").read_bytes()); w.close()'
 
 .PHONY: boot-test
-boot-test: game rtl
+boot-test: game game-demo rtl
 	verilator --cc --exe --build -j 4 --top soundv -GCLOCK_KHZ=27000 --Mdir build/rtl/boot -f build/rtl/soundv.f $(CURDIR)/tests/boot.cpp
 	build/rtl/boot/Vsoundv

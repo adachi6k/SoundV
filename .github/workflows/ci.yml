@@ -1,5 +1,5 @@
 name: SoundV
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 
@@ -18,3 +18,27 @@ jobs:
           sudo apt-get install -y gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf iverilog
       - name: Build RV32 firmware and test the loader
         run: make game loader-test
+
+  rtl:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check out the pinned LM core without submodules
+        uses: actions/checkout@v4
+        with:
+          repository: adachi6k/LM
+          ref: e6b08e2d8c3649cf53d6c80e40653d187ee7a7d1
+          path: build/LM
+          token: ${{ secrets.LM_READ_TOKEN }}
+          submodules: false
+          persist-credentials: false
+      - name: Install RTL and firmware tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf
+      - name: Check public pins, game startup and reference PCM
+        run: make pr-test LM="$PWD/build/LM"

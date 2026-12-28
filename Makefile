@@ -11,6 +11,8 @@ build/%.elf build/%.hex build/%.host &: Makefile bench/fixture.h src/mixer.c ben
 	sed -i 's/^@20000000/@00000000/' build/$*.hex
 	$(CC) $(CFLAGS) -DCHANNELS=$* bench/main.c src/mixer.c -o build/$*.host
 test: build/screen/tables.h | build
+	$(CC) $(CFLAGS) tests/test_host.c -o build/test-host
+	build/test-host
 	$(CC) $(CFLAGS) tests/test_mixer.c src/mixer.c -o build/test
 	build/test
 	$(CC) $(CFLAGS) -Ibuild/screen tests/test_synth.c src/mixer.c src/synth.c -o build/test-synth
@@ -169,3 +171,7 @@ rtl-export:
 rtl-test: rtl
 	verilator --binary -j 4 -Wno-fatal --Mdir build/rtl/obj --top tb_soundv -f build/rtl/soundv.f tests/tb_soundv.sv
 	build/rtl/obj/Vtb_soundv
+
+.PHONY: pr-test release-test
+pr-test release-test: | build
+	bash -o pipefail -c 'bash tests/regression.sh $(@:-test=) 2>&1 | tee build/$@.log'

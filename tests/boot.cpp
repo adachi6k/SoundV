@@ -30,6 +30,11 @@ static void cycle(int offset = -1, uint32_t value = 0) {
 
 static void restart(bool reload) {
   cycle(0, 0);
+  check(!dut.status && !dut.sample_valid && !dut.sample, "CONTROL stop");
+  for (int i = 0; i < 600; ++i) {
+    cycle();
+    check(!dut.sample_valid && !dut.sample, "PCM while stopped");
+  }
   if (reload)
     for (auto word : image)
       cycle(16, word);
@@ -39,17 +44,30 @@ static void restart(bool reload) {
 
 static std::vector<uint32_t> listen(bool silent) {
   std::vector<uint32_t> frames;
-  bool audible = false;
+  int previous = -1;
+  unsigned audible = 0;
+  std::ifstream reference("build/game/demo.raw", std::ios::binary);
   for (int i = 0; i < 16000; ++i) {
     cycle();
     check(!(dut.status & 8), "unexpected fault");
     if (dut.sample_valid) {
       frames.push_back(dut.sample);
-      audible |= dut.sample != 0;
+      if (previous >= 0)
+        check(i - previous == 562 || i - previous == 563,
+              "27 MHz PCM interval");
+      previous = i;
+      if (dut.sample || audible) {
+        uint32_t expected;
+        check(bool(reference.read(reinterpret_cast<char *>(&expected), 4)),
+              "demo.raw");
+        check((dut.sample & 65535) == (expected & 65535), "left PCM");
+        check((dut.sample >> 16) == (expected >> 16), "right PCM");
+        ++audible;
+      }
     }
   }
   check(frames.size() >= 20, "missing PCM");
-  check(silent ? !audible : audible,
+  check(silent ? !audible : audible >= 8,
         silent ? "audio before PLAY" : "silent PLAY");
   return frames;
 }
