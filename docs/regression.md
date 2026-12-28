@@ -6,16 +6,16 @@ The RTL job runs on pull requests and manual dispatch. Every RTL step must
 pass for that job to succeed. To enforce this at merge time, require the
 `rtl` status check in the repository rules.
 
-While LM is private, configure the Actions secret `LM_READ_TOKEN` with
-read access to the LM repository contents only. The checkout does not
-persist credentials. Use trusted branches with access to LM. Fork pull
-requests without access to this secret cannot run the private checkout.
-Never run untrusted code with privileged pull request triggers.
+CI checks out [public Goma LM](https://github.com/adachi6k/goma-lm) without
+submodules or a cross-repository secret. The original FPGA development
+revision `e6b08e2` is absent from the public repository. The same targets
+also accept its full SHA (`e6b08e2d8c3649cf53d6c80e40653d187ee7a7d1`) for
+local reproduction of the original small4 measurements.
 
 ## Reproduce locally
 
 Use a fresh SoundV tree and follow the [tool setup](../rtl/README.md).
-The following checks use LM commit `e6b08e2d8c3649cf53d6c80e40653d187ee7a7d1`
+The following checks use public LM commit `588aa155edd6ae1aae6d8cfeb4da4c6a8ca2558b`
 without submodules. Also install the [game firmware tools](../README.md#build-the-game-firmware).
 Set `LM` to the checkout's absolute path.
 

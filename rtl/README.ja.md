@@ -2,14 +2,13 @@
 
 [English](README.md) · 日本語
 
-トップは [soundv.sv](soundv.sv) の `soundv`。Goma LM の小面積構成
-`small4`、16 KiB RAM、コマンド FIFO、PCM FIFO、48 kHz タイマーを含む。
+トップは [soundv.sv](soundv.sv) の `soundv`。Goma LM、16 KiB RAM、コマンド FIFO、PCM FIFO、48 kHz タイマーを含む。
 HDMI、I2S、クロック境界の処理は接続先で用意する。
 
 ## 単独ビルド
 
 [ツールと LM の準備](../docs/build.md) に従い、Goma LM の
-`e6b08e2d8c3649cf53d6c80e40653d187ee7a7d1` を用意する。
+`588aa155edd6ae1aae6d8cfeb4da4c6a8ca2558b` を用意する。
 外部RTLはGoma LMだけで、サブモジュールの初期化は不要。次の手順には SoundV の
 `rtl/` ディレクトリだけをコピーして使える。パスには空白を含めない。
 
@@ -22,7 +21,8 @@ CLOCK_KHZ=27000 bash rtl/export.sh build/rtl
 
 - `files.sh` は Verilator 用の絶対パス一覧を生成する。作業場所を移したら再生成する。
   LM 未指定時は `../LM` を優先し、存在しない場合は既存の `../ScreenV/external/LM` を利用できる。
-  既定版の LM は [変換スクリプト](lm/zmmul.py) で出力先の `small4/` に差分を生成する。
+  公開版は標準のLSUとレジスタファイルを使用する。従来の開発版 `e6b08e2` では9K向け小面積構成を使用する。
+  公開版は [変換スクリプト](lm/zmmul.py) で出力先の `small4/public/` に差分を生成する。
   LM 側に `target/local_zmmul/direct.sv` がある場合はその構成を使う。
 - `export.sh` は slang 付き Yosys と Yosys を使う。生成した
   `build/rtl/soundv.v` はクロック設定済みで、この1ファイルだけをホスト側に追加できる。

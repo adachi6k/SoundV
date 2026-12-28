@@ -14,6 +14,17 @@ top=$rtl/lm/direct.sv
 
 soundv_sources() {
     local variant=$1 out=$2 name file path local_dir
+    if [[ ! -r $board/rtl.f && -f $lm/src/LM.sv && $variant == small4 ]]; then
+        # The public package ships the direct CPU, without the 9K board files.
+        local gen=$out/public
+        mkdir -p "$gen"
+        python3 "$rtl/lm/zmmul.py" "$lm/src" "$gen" >"$gen/replacements.txt"
+        flags+=" -I$rtl/lm/public"
+        files=("$lm"/src/{LM,btb,ifu,storebuf,lsu,reservation_monitor,amo_unit,alu,bitmanip}.sv
+               "$gen/csr.sv" "$rtl/lm/no_div.sv"
+               "$lm"/src/{rf_2r2w,lmdffe,lm_compare32,mlu}.sv "$gen/rvdasm.sv" "$lm/src/rvt.sv")
+        return
+    fi
     if [[ ! -r $board/rtl.f ]]; then
         echo "Missing $board/rtl.f. Set LM to the Goma LM checkout." >&2
         return 1

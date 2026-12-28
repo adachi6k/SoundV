@@ -2,8 +2,8 @@
 
 English · [日本語](README.ja.md) · [SoundV overview](../README.md)
 
-The top-level module [`soundv`](soundv.sv) includes the compact `small4`
-Goma LM configuration, 16 KiB of RAM, command and PCM FIFOs, and a 48 kHz
+The top-level module [`soundv`](soundv.sv) includes a Goma LM
+processor, 16 KiB of RAM, command and PCM FIFOs, and a 48 kHz
 sample timer. The host design handles HDMI or I²S output and any clock
 domain crossings.
 
@@ -22,16 +22,24 @@ its absolute path and skip the Git commands.
 sudo apt-get update
 sudo apt-get install -y build-essential git python3 verilator
 export LM="$PWD/build/LM"
-git clone https://github.com/adachi6k/LM.git "$LM"
-git -C "$LM" checkout --detach e6b08e2d8c3649cf53d6c80e40653d187ee7a7d1
+git clone https://github.com/adachi6k/goma-lm.git "$LM"
+git -C "$LM" checkout --detach 588aa155edd6ae1aae6d8cfeb4da4c6a8ca2558b
 ```
 
 With `LM` unset, the scripts look for `../LM` relative to the SoundV root.
 If that directory is absent, they can reuse an existing LM checkout under
-`../ScreenV/external/LM`. ScreenV itself is optional. For the pinned revision, [zmmul.py](lm/zmmul.py) generates
-replacement files in the output directory under `small4/` and leaves LM
-unchanged. If LM provides `target/local_zmmul/direct.sv`, the scripts use
-that configuration instead.
+`../ScreenV/external/LM`. ScreenV itself is optional.
+
+The public core uses its standard LSU and register file. SoundV's
+[build script](lm/zmmul.py) disables division, groups decode patterns by
+opcode and gives disassembly labels fixed widths for synthesis. Only generated
+copies change. The [local port types](lm/public/obi_pkg.sv) cover the fields
+used by the one-cycle adapter. For a host with another OBI package, use the
+flattened Verilog export to avoid name collisions.
+
+The original development tree at `e6b08e2` supplies the 9K-specific
+`small4` configuration. Trees with `target/local_zmmul/direct.sv` use
+that adapter instead. See [regression checks](../docs/regression.md).
 
 ## Check the SystemVerilog
 

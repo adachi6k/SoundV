@@ -3,13 +3,14 @@
 set -euo pipefail
 source rtl/files.sh
 export LM="$lm"
-pin=e6b08e2d8c3649cf53d6c80e40653d187ee7a7d1
+pin=588aa155edd6ae1aae6d8cfeb4da4c6a8ca2558b
+legacy=e6b08e2d8c3649cf53d6c80e40653d187ee7a7d1
 revision=$(git -C "$LM" rev-parse HEAD)
 local_target=no
 if [[ -f $LM/target/local_zmmul/direct.sv ]]; then local_target=yes; fi
 echo "LM=$revision local_zmmul=$local_target"
-if [[ $revision != "$pin" || $local_target != no ]]; then
-    echo "Expected an unmodified LM at $pin" >&2
+if [[ ( $revision != "$pin" && $revision != "$legacy" ) || $local_target != no ]]; then
+    echo "Expected an unmodified LM at $pin or $legacy" >&2
     exit 1
 fi
 git -C "$LM" diff --exit-code --quiet HEAD -- src target

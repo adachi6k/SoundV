@@ -19,19 +19,16 @@ clang-format --dry-run --Werror src/*.[ch] tests/*.c bench/main.c bench/fixture.
 
 ```sh
 export LM="$PWD/build/LM"
-git clone https://github.com/adachi6k/LM.git "$LM"
-git -C "$LM" checkout --detach e6b08e2d8c3649cf53d6c80e40653d187ee7a7d1
+git clone https://github.com/adachi6k/goma-lm.git "$LM"
+git -C "$LM" checkout --detach 588aa155edd6ae1aae6d8cfeb4da4c6a8ca2558b
 make rtl-test
 ```
 
 ここまでで音源単体の準備は完了。`make audio-test`、`make game-test`、`make audio-area` も同じ LM で動作する。
-比較用の標準 OBI ラッパーを使う `make bench` と `make synth` には、追加で PULP のデバッグ型定義が必要。
-以下は新規取得した LM でのみ実行する。
-
-```sh
-git -C "$LM" submodule update --init vendor/pulp-platform/riscv-dbg
-make bench
-```
+公開版は標準LSUとレジスタファイルを使う。以下のCPU単体比較や9K固有の構成は、
+従来の開発版 LM `e6b08e2` を別途用意した場合の手順。公開版には該当するボードファイルがない。
+`make bench` と `make synth` は開発版のPULPデバッグ型定義も使用する。
+[固定版の回帰試験](regression.md) も参照。
 
 [単体 RTL](../rtl/README.ja.md) のファイル一覧は `make rtl` で生成する。
 `make rtl-test` は Verilator でホストからの転送、起動、PCM 出力、FIFO 満杯と停止を試験する。

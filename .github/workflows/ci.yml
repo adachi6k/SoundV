@@ -30,10 +30,9 @@ jobs:
       - name: Check out the pinned LM core without submodules
         uses: actions/checkout@v4
         with:
-          repository: adachi6k/LM
-          ref: e6b08e2d8c3649cf53d6c80e40653d187ee7a7d1
+          repository: adachi6k/goma-lm
+          ref: 588aa155edd6ae1aae6d8cfeb4da4c6a8ca2558b
           path: build/LM
-          token: ${{ secrets.LM_READ_TOKEN }}
           submodules: false
           persist-credentials: false
       - name: Install RTL and firmware tools

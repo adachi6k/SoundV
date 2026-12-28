@@ -14,6 +14,6 @@ soundv_sources small4 "$dest/small4"
     "${SLANG_YOSYS:-$HOME/oss-cad-suite/bin/yosys}" -m slang -p \
         "read_slang --top soundv --single-unit --allow-use-before-declare -G CLOCK_KHZ=$khz $flags ${files[*]} $top $rtl/soundv.sv; write_rtlil soundv.il" >elab.log
     # Use FFs for the small register banks while retaining the 16 KiB SRAM.
-    yosys -p 'read_rtlil soundv.il; proc; opt; memory_collect; memory_map */*idskid.mem */*sbuf_id_icode.mem */*rf */commands */samples; pmuxtree; opt; setundef -zero; write_verilog -noattr soundv.v' >export.log
+    yosys -p 'read_rtlil soundv.il; proc; opt; memory_collect; memory_map */*idskid.mem */*sbuf_id_icode.mem */*rf */commands */samples; pmuxtree; opt; bwmuxmap; setundef -zero; write_verilog -noattr soundv.v' >export.log
 )
 echo "SoundV ($khz kHz) -> $dest/soundv.v"

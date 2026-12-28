@@ -1,5 +1,6 @@
-"""Generate private build inputs from LM e6b08e2. Never edit the LM tree."""
+"""Generate private build inputs from the selected LM checkout. Never edit the LM tree."""
 import pathlib
+import re
 import sys
 
 src, out = map(pathlib.Path, sys.argv[1:3])
@@ -20,7 +21,35 @@ def edit(name, first, replacement, stop=None):
     files[name] = text[:start] + replacement + text[end:]
 
 
-edit("rvdasm_synth.sv", ": t_div_inst;", ": t_udef;")
+if variant == "public":
+    for op in ("div", "divu", "rem", "remu"):
+        edit("rvdasm.sv", f': t_div_inst("{op}");', ": t_udef;")
+    # The synthesis path ignores mnemonic labels. Give slang fixed-width arguments.
+    files["rvdasm.sv"] = files["rvdasm.sv"].replace("input string ", "input logic [127:0] ")
+    # Partition the wide casez before synthesis. All patterns specify an
+    # exact opcode, so preserving source order within each group is sufficient.
+    decoder = files["rvdasm.sv"]
+    start = decoder.index("        casez (icode[31:0])")
+    end = decoder.index("        endcase // casez (icode[31:0])", start)
+    groups = {}
+    for line in decoder[start:end].splitlines()[1:]:
+        line = line.split("//")[0].strip()
+        if not line or line == "default : t_udef;":
+            continue
+        match = re.fullmatch(r"32'b[01?]{25}([01]{7}) +: (.*);", line)
+        if not match:
+            raise ValueError(f"unexpected public LM decode pattern: {line}")
+        groups.setdefault(match[1], []).append(line)
+    cases = ["        case (icode[6:0])"]
+    for opcode, rows in groups.items():
+        if all(row.endswith(": t_udef;") for row in rows):
+            continue
+        cases.extend([f"7'b{opcode}: casez (icode[31:0])", *rows,
+                      "default: t_udef;", "endcase"])
+    cases.append("default: t_udef;")
+    files["rvdasm.sv"] = decoder[:start] + "\n".join(cases) + "\n" + decoder[end:]
+else:
+    edit("rvdasm_synth.sv", ": t_div_inst;", ": t_udef;")
 edit("csr.sv", "32'h40001100", "32'h40000100")
 
 if variant in ("wb", "small", "small4"):
