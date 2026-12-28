@@ -22,7 +22,7 @@ audio-model: | $(SD)
 	bash bench/rtl.sh sound small4
 screen-model: audio-model audio-fw
 	python3 $(SB)/overlay.py $(SCREENV)
-	$(CROSS)gcc -march=rv32im -mabi=ilp32 -Os -ffreestanding -nostdlib -Wall -Wextra -Werror -Wl,--no-relax -I$(SB) -I$(SD) -T $(SCREENV)/sim/ram.ld $(SCREENV)/sim/start.S $(SD)/demo.c -o $(SD)/demo.elf
+	$(CROSS)gcc -march=rv32im -mabi=ilp32 -Os -ffreestanding -nostdlib -Wall -Wextra -Werror -Wl,--no-relax -Isrc -I$(SB) -I$(SD) -T $(SCREENV)/sim/ram.ld $(SCREENV)/sim/start.S $(SD)/demo.c -o $(SD)/demo.elf
 	$(CROSS)objcopy -O verilog --verilog-data-width=4 --change-addresses=-0x20000000 $(SD)/demo.elf $(SD)/demo.hex
 	$(MAKE) -C $(SCREENV) -f $(abspath $(SB)/screen.mk) SOUNDV=$(CURDIR) BUILD=$(abspath $(SD)) overlay
 

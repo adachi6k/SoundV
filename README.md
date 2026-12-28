@@ -108,7 +108,8 @@ make rtl-export CLOCK_KHZ=27000
 ```
 
 Add **`build/rtl/soundv.v`** to your FPGA project and instantiate `soundv`.
-The module outputs 48 kHz stereo PCM. Your design provides the audio transport,
+[Host startup and recovery](rtl/README.md#host-recovery) covers the required
+pre-start fault check and bounded polling. The module outputs 48 kHz stereo PCM. Your design provides the audio transport,
 such as HDMI or I²S.
 
 ## Build the game firmware

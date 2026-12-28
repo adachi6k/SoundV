@@ -11,7 +11,8 @@ enum {
   SV_ENGINE_BYTES = 4096
 };
 
-// Host window at ScreenV 0x10000200. Retry on full or stopped.
+// Host window at ScreenV 0x10000200. Use sv_send in soundv_host.h for detailed
+// results.
 static inline int sv_try_send(volatile uint32_t *port, uint32_t command) {
   if ((port[1] & 11) != 1)
     return 0;

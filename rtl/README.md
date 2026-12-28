@@ -109,9 +109,11 @@ The [ScreenV example](../docs/screenv-audio.md) uses base address `0x10000200`.
 1. Write zero to `0x00` to stop the CPU and rewind the upload pointer.
 2. Write consecutive little-endian firmware words to `0x10`. Reset preserves RAM.
    Initialize any required zero-filled regions in the host or firmware.
-3. Write one to `0x00` to start the CPU. Check status bits 0 and 1 before
-   sending each command to `0x08`.
-4. Capture one stereo frame whenever `sample_valid` is high. The left channel
+3. **Read status before starting.** If bit 3 is set, save the stage, word
+   count and raw status. Stay stopped. A write to CONTROL clears this evidence.
+4. When the upload is complete and status is clear, write one to `0x00`.
+   Send commands to `0x08` only while running with bits 1 and 3 clear.
+5. Capture one stereo frame whenever `sample_valid` is high. The left channel
    is `sample[15:0]` and the right channel is `sample[31:16]`. Both carry
    signed 16-bit PCM. The receiver must accept each frame immediately.
 
@@ -124,3 +126,52 @@ initialize its own state. Use `make boot-test` to exercise both restart paths.
 Playback begins once the eight-frame PCM FIFO holds four frames. An underrun
 outputs silence and sets the fault flag. Invalid uploads and command overflow
 also set the flag. It stays set until reset or the next write to `0x00`.
+
+## Host recovery
+
+Use the [C host API](../src/soundv_host.h) with one writer and ordered MMIO.
+The [ScreenV example](../bench/screenv/audio_host.h) supplies the status read
+and byte-offset write callbacks. The following example assumes a word-aligned
+game image and a configured `sv_io`. Each wait performs one read plus at most
+`retries` further reads. Choose the budget for the host and audio clocks.
+The bus must complete each access. A stalled bus needs its own timeout.
+
+```c
+sv_report boot_game(const sv_io *io, const uint32_t *image, unsigned words,
+                    unsigned retries) {
+  sv_report r = sv_load(io, image, words, retries);
+  if (r.result == SV_OK)
+    r = sv_wait_playing(io, retries);
+  if (r.result == SV_OK)
+    r = sv_send(io, SV_PLAY, retries);
+  return r;
+}
+```
+
+Include `soundv_host.h` and `game_audio.h`. The game emits silent PCM on boot.
+Firmware that needs a mode command to produce its first frame must receive
+that command **before** waiting for playback.
+
+| Result | Host action |
+|---|---|
+| `SV_STOPPED` | Start a known valid image or reload it. |
+| `SV_FULL` | A zero-retry send left the FIFO untouched. Retry later. |
+| `SV_FAULT` | Save the report immediately. A sticky fault cannot clear by waiting. |
+| `SV_TIMEOUT` | The retry budget expired. Inspect the stage and last status. |
+| `SV_RUNNING` / `SV_BAD_IMAGE` | Correct the upload sequence or image size before retrying. |
+
+Save `stage`, `words`, `status`, and `result` before recovery. For example,
+a 4,097th streamed word produces `SV_UPLOAD`, 4097, `0x8`, and `SV_FAULT`.
+`sv_load` rejects oversized images and pads valid images to 4,096 words.
+For a custom transfer, call `sv_start_uploaded` with the attempted word count.
+Status detects access faults but cannot verify image contents.
+
+With a working clock and MMIO path, CONTROL=0 holds the audio CPU in reset
+and clears both FIFOs and fault. No external interrupt or board reset is
+required. After a failed upload, underrun, or unresponsive firmware, retry
+once with a known-good image using `sv_load`. If recovery fails, save the
+new report, stop the CPU and return the error to the caller. The existing
+`sv_try_send` still returns 1 for a queued command and 0 otherwise.
+
+`make boot-test` exercises these failures at the public pins and checks that
+a fresh game image produces silence and then audible PCM after each recovery.

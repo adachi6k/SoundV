@@ -1,5 +1,6 @@
 // Exercise the host interface without observing any internal RTL signals.
 #include "../src/game_audio.h"
+#include "../src/soundv_host.h"
 #include "Vsoundv.h"
 #include <array>
 #include <cstdio>
@@ -53,6 +54,80 @@ static std::vector<uint32_t> listen(bool silent) {
   return frames;
 }
 
+static unsigned reads;
+static uint32_t status() {
+  ++reads;
+  cycle();
+  return dut.status;
+}
+static void write_port(unsigned offset, uint32_t value) {
+  cycle(offset, value);
+}
+static const sv_io port = {status, write_port};
+
+static void recover() {
+  auto r = sv_load(&port, image.data(),
+                   (SV_ENGINE_BYTES + sizeof(SoundBank)) / 4, 32);
+  check(r.result == SV_OK && r.words == 4096, "game reload");
+  check(sv_wait_playing(&port, 16000).result == SV_OK, "game startup");
+  listen(true);
+  check(sv_send(&port, SV_PLAY, 32).result == SV_OK, "game PLAY");
+  listen(false);
+}
+
+static void failures() {
+  cycle(0, 0);
+  check(sv_send(&port, SV_PLAY, 32).result == SV_STOPPED, "stopped command");
+  for (auto word : image)
+    cycle(16, word);
+  cycle(16, 0);
+  auto r = sv_start_uploaded(&port, 4097);
+  check(r.result == SV_FAULT && r.stage == SV_UPLOAD && r.words == 4097 &&
+            r.status == 8 && dut.status == 8,
+        "lost upload fault");
+  recover();
+
+  // A firmware loop that never reads commands or writes PCM.
+  const uint32_t idle[] = {0x0000006f};
+  check(sv_load(&port, idle, 1, 32).result == SV_OK, "idle startup");
+  reads = 0;
+  r = sv_wait_playing(&port, 64);
+  check(r.result == SV_TIMEOUT && r.stage == SV_PLAYBACK && reads == 65,
+        "startup timeout");
+  recover();
+
+  check(sv_load(&port, idle, 1, 32).result == SV_OK, "idle reload");
+  for (int i = 0; i < 4; ++i)
+    check(sv_send(&port, i, 0).result == SV_OK, "queue");
+  check(sv_send(&port, 4, 0).result == SV_FULL, "full");
+  reads = 0;
+  r = sv_send(&port, 4, 64);
+  check(r.result == SV_TIMEOUT && r.stage == SV_COMMAND && reads == 65 &&
+            dut.status == 3,
+        "full timeout or unwanted write");
+  recover();
+
+  // Write four frames to start the timer, then starve the FIFO.
+  const uint32_t starve[] = {0x100000b7, 0x0010a423, 0x0010a423,
+                             0x0010a423, 0x0010a423, 0x0000006f};
+  check(sv_load(&port, starve, 6, 32).result == SV_OK, "starve startup");
+  check(sv_wait_playing(&port, 1000).result == SV_OK, "starve prefill");
+  unsigned frames = 0;
+  for (int i = 0; i < 4000 && !(dut.status & 8); ++i) {
+    cycle();
+    frames += dut.sample_valid;
+  }
+  check(frames == 5 && dut.sample_valid && dut.sample == 0 && dut.status == 13,
+        "missing underrun silence or fault");
+  reads = 0;
+  r = sv_send(&port, SV_PLAY, 64);
+  check(r.result == SV_FAULT && r.status == 13 && reads == 1, "sticky fault");
+  check(sv_wait_playing(&port, 64).result == SV_FAULT, "fault before playing");
+  recover();
+  puts("PASS upload overflow, unresponsive firmware, full FIFO, underrun and "
+       "recovery");
+}
+
 int main() {
   std::ifstream file("build/game/game.bin", std::ios::binary);
   check(bool(file.read(reinterpret_cast<char *>(image.data()),
@@ -73,4 +148,5 @@ int main() {
     check(frames == intro, "intro changed across restart");
   }
   puts("PASS silent boot, warm restart, reload and PLAY");
+  failures();
 }

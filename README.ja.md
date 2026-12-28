@@ -99,6 +99,8 @@ make rtl-test
 make rtl-export CLOCK_KHZ=27000
 ```
 
+起動前のfault確認と異常時の復旧手順は [ホストからの復旧](rtl/README.ja.md#ホストからの復旧) を参照してください。
+
 ## ファームウェアを作る
 
 ```sh
