@@ -5,6 +5,8 @@
 トップは [soundv.sv](soundv.sv) の `soundv`。Goma LM、16 KiB RAM、コマンド FIFO、PCM FIFO、48 kHz タイマーを含む。
 HDMI、I2S、クロック境界の処理は接続先で用意する。
 
+[ScreenVなしで最初のPCMを取得する手順](../examples/minimal/README.ja.md)
+
 ## 単独ビルド
 
 [ツールと LM の準備](../docs/build.md) に従い、Goma LM の

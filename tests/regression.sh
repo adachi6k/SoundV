@@ -22,8 +22,8 @@ python3 --version
 verilator --version
 case "$1" in
     pr)
-        echo "rtl-test 50 MHz, boot-test and game-test 27 MHz"
-        make rtl-test boot-test game-test
+        echo "rtl-test 50 MHz, boot-test, game-test and example-test 27 MHz"
+        make rtl-test boot-test game-test example-test
         ;;
     release)
         echo "Exported soundv.v at 27 MHz"

@@ -7,6 +7,8 @@ processor, 16 KiB of RAM, command and PCM FIFOs, and a 48 kHz
 sample timer. The host design handles HDMI or I²S output and any clock
 domain crossings.
 
+[Run the minimal host and PCM example](../examples/minimal/README.md) without ScreenV.
+
 ## Prepare the tools and LM
 
 Run the commands from the directory containing `rtl/`. Use paths without

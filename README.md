@@ -7,12 +7,19 @@ running on a Goma LM RISC-V core mixes PCM, synthesizes PSG and FM voices,
 decodes ADPCM, and applies effects. The host can load new firmware into
 16 KiB of RAM while keeping the same FPGA bitstream.
 
+| Start here | What you need |
+|---|---|
+| [Listen on a PC](#listen-on-your-computer) | Host C compiler and Python |
+| [Run game.bin and capture your first stereo frame](examples/minimal/README.md) | Public Goma LM, Verilator and a RISC-V toolchain |
+| [Write your own firmware](examples/minimal/README.md#write-your-own-firmware) | Audio CPU memory map and sample loop |
+| [Verify a build](docs/regression.md) | PR checks and the exported Verilog test |
+
 ## Audio specifications
 
 | Feature | SoundV |
 |---|---|
 | Output | 48 kHz stereo, signed 16-bit PCM per channel |
-| Processor | Goma LM RV32I_Zmmul, compact `small4` configuration |
+| Processor | Goma LM configured for RV32I_Zmmul |
 | Memory | 16 KiB shared by firmware, sample data, state, and stack |
 | PCM | 8 voices using a shared sine table in the benchmark |
 | PSG and FM | 3 square-wave voices, 1 noise generator, 2 two-operator FM voices |
@@ -49,14 +56,16 @@ See the [RTL guide](rtl/README.md) for ports and registers.
 
 ## Measured rendering cost
 
-| Firmware workload | Mean cycles/frame | Peak observed | Mean load at 50 MHz |
+| Public Goma LM workload | Mean cycles/frame | Peak observed | Mean load at 50 MHz |
 |---|---:|---:|---:|
-| 8 PCM voices | 323.00 | 323 | 31.0% |
-| PCM + PSG + FM | 495.62 | 505 | 47.6% |
-| All sources + effects | 585.33 | 597 | 56.2% |
+| 8 PCM voices | 310.00 | 310 | 29.8% |
+| PCM + PSG + FM | 478.63 | 489 | 45.9% |
+| All sources + effects | 566.24 | 578 | 54.4% |
 
 `make audio-test` measures 1,023 frame intervals per workload in Verilator
-with no timer wait. Load is calculated for 48,000 frames/s at 50 MHz.
+with no timer wait. The table uses public `goma-lm` at `588aa15`.
+The [original small4 measurements](docs/screenv-audio.md) used the development
+core at `e6b08e2` and averaged 585.33 cycles for the full mix. Load is calculated for 48,000 frames/s at 50 MHz.
 At 27 MHz the budget is **562.5 cycles/frame**, below the full mix average.
 The [game demo](src/game_audio.c) uses different firmware. Its 27 MHz RTL
 test matched the C reference for 35,552 frames.
@@ -141,7 +150,10 @@ with the same bitstream, and music and effects triggered by gameplay. We have
 yet to verify left and right channel separation through the recording path.
 The board build requires an external ScreenV distribution and Gowin tools.
 
-The prototype including peripherals used **4,098 LUTs** in GW1N synthesis.
+GW1N synthesis with peripherals used **9,906 LUTs** for public Goma LM
+and **4,098 LUTs** for the original small4 prototype. The public package
+uses a different load/store unit and register file. The 138K hardware
+results above apply to the original prototype.
 The provisional target is 2,000 LUTs. Tang Nano 9K support, an area comparison
 with dedicated PCM hardware, and the RISC-V P extension remain on the roadmap.
 
