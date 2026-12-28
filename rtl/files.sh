@@ -23,7 +23,9 @@ soundv_sources() {
     case "$variant" in
         zmmul|wb|fetch|minimalcsr|small|small4|fetch4|dual4|small4e)
             if [[ $variant == small4e ]]; then flags+=" -DRV32E"; fi
-            if [[ $variant == small4 && -f $lm/target/local_zmmul/direct.sv ]]; then
+            if [[ $variant == small4 && -f $lm/target/small/direct.sv ]]; then
+                top=$lm/target/small/direct.sv
+            elif [[ $variant == small4 && -f $lm/target/local_zmmul/direct.sv ]]; then
                 local_dir=$lm/target/local_zmmul
                 top=$local_dir/direct.sv
                 # Only the original LM #486 target shipped replacement modules.

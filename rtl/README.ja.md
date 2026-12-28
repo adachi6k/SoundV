@@ -23,10 +23,11 @@ CLOCK_KHZ=27000 bash rtl/export.sh build/rtl
 - `files.sh` は Verilator 用の絶対パス一覧を生成する。作業場所を移したら再生成する。
   LM 未指定時は `../LM` を優先し、存在しない場合は既存の `../ScreenV/external/LM` を利用できる。
   既定版の LM は [変換スクリプト](lm/zmmul.py) で出力先の `small4/` に差分を生成する。
-  LM 側に `target/local_zmmul/direct.sv` がある場合はその構成を使う。
-  [LM #486](https://github.com/adachi6k/LM/pull/486) の `2bd0e4c` では
+  [LM #486](https://github.com/adachi6k/LM/pull/486) では SoundV の
+  `small4` は `target/small/direct.sv`（LM Small）を優先する。
   トップのパラメータで Zmmul を選び、9K の標準ファイル一覧を使う。
-  旧版 `b5e3e37` では従来通り2ファイルを差し替える。
+  旧パス `target/local_zmmul/direct.sv` にも対応し、`b5e3e37` では
+  従来通り2ファイルを差し替える。
 - `export.sh` は slang 付き Yosys と Yosys を使う。生成した
   `build/rtl/soundv.v` はクロック設定済みで、この1ファイルだけをホスト側に追加できる。
   別の LM を含む設計でもモジュール名が衝突しない。生成物の扱いは
