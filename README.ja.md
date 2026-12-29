@@ -6,6 +6,8 @@
 SystemVerilogで記述したコアがRISC-Vファームウェアを実行します。
 FPGAを再合成せずに、PCMミックス、PSG、FM合成やエフェクトを組み替えられます。
 
+> **実験的プロジェクト：** SoundV は、小規模 FPGA 上の RISC-V CPU でどこまでプログラマブルな音源・音声処理を実現できるかを試すプロジェクトです。専用音源 RTL に対する優位性を前提としません。[設計構想と現在の達成状況](docs/vision.ja.md) を参照してください。
+
 **48 kHz ステレオ · 16ビットPCM · 16 KiB RAM**
 
 ![ホストからRAMとコマンドFIFOを介してGoma LMを制御し、PCM FIFOから48 kHzでステレオ出力](docs/images/soundv.svg)
