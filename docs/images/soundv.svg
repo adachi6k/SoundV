@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 220" role="img" aria-labelledby="title desc">
+  <title id="title">SoundV block diagram</title>
+  <desc id="desc">A host loads firmware into RAM and sends commands through a FIFO. Goma LM renders stereo frames. A sample timer clocks the PCM output.</desc>
+  <rect width="880" height="220" rx="14" fill="#101c30"/>
+  <rect x="141" y="14" width="582" height="192" rx="12" fill="#162941" stroke="#486682"/>
+  <defs>
+    <marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto-start-reverse">
+      <path d="M0 0L6 3 0 6Z" fill="#74dfce"/>
+    </marker>
+  </defs>
+  <g fill="none" stroke="#74dfce" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M111 116H129V73H162"/>
+    <path d="M129 116V160H162"/>
+    <path d="M308 73H335V100H361" marker-start="url(#arrow)"/>
+    <path d="M308 160H335V136H361"/>
+    <path d="M515 116H553"/>
+    <path d="M626 80V100"/>
+    <path d="M699 132H750"/>
+  </g>
+  <g fill="#203b55" stroke="#6486a5">
+    <rect x="165" y="42" width="142" height="62" rx="8"/>
+    <rect x="165" y="129" width="142" height="62" rx="8"/>
+    <rect x="364" y="77" width="150" height="81" rx="8" fill="#10494c" stroke="#74dfce"/>
+    <rect x="556" y="103" width="142" height="62" rx="8"/>
+    <rect x="556" y="42" width="142" height="37" rx="8"/>
+  </g>
+  <g fill="#f1f7ff" font-family="Arial, sans-serif" font-size="18" text-anchor="middle" font-weight="bold">
+    <text x="439" y="42" fill="#74dfce" letter-spacing="2">SoundV</text>
+    <text x="61" y="112">Host</text>
+    <text x="236" y="68">RAM</text>
+    <text x="236" y="155" font-size="17">Command FIFO</text>
+    <text x="439" y="111" font-size="22">Goma LM</text>
+    <text x="627" y="67" font-size="16">48 kHz timer</text>
+    <text x="627" y="129">PCM FIFO</text>
+    <text x="811" y="115">PCM out</text>
+    <g fill="#c4dbed" font-size="16" font-weight="normal">
+      <text x="61" y="134">CPU / loader</text>
+      <text x="236" y="91">16 KiB</text>
+      <text x="236" y="178">4 words</text>
+      <text x="439" y="137">RV32I_Zmmul</text>
+      <text x="627" y="152">8 frames</text>
+      <text x="811" y="139">L / R + valid</text>
+    </g>
+  </g>
+</svg>

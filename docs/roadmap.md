@@ -9,7 +9,7 @@ SoundV 単体での配布と再現性を整える。まず PC だけで音源を
 | 範囲 | 状態 |
 |---|---|
 | Phase 1 | [ゲーム用音源](game-audio.md) の制御、コードとバンクの分離、138K での再生を確認 |
-| Phase 2 | [Starfall Pass](quest.md) で ScreenV と SoundV の連携を実機確認。配布版への作業用変更で統合 |
+| Phase 2 | [Starfall Pass](https://github.com/adachi6k/ScreenV) で ScreenV と SoundV の連携を実機確認。配布版への作業用変更で統合 |
 | LM 本体 | [Goma LM v0.1.0](https://github.com/adachi6k/goma-lm/tree/v0.1.0/target/small) の LM Small に移行済み |
 
 ## 長期課題

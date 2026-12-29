@@ -146,17 +146,7 @@ ridge-test: ridge audio-model
 	CROSS=$(CROSS) python3 bench/ridge/profile.py
 include bench/game/game.mk
 
-.PHONY: quest-138k quest-test quest-inputs
 CONSOLE_BOARD ?= $(CONSOLE_ROOT)/fpga/console138k
-quest-inputs: game loader-inputs
-	CONSOLE_ROOT="$(CONSOLE_ROOT)" CROSS="$(CROSS)" bash bench/quest/build.sh --inputs-only
-
-quest-138k: game
-	CONSOLE_ROOT="$(CONSOLE_ROOT)" CROSS="$(CROSS)" bash bench/quest/build.sh
-	python3 bench/hdmi/console138k/package.py build/quest/run-out --quest
-
-quest-test: game
-	bash bench/quest/test.sh
 
 .PHONY: check
 check: test game-host

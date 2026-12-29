@@ -7,7 +7,7 @@ symptoms share a cause is unknown.
 
 ## What the recordings show
 
-The [game loader run](game-audio.md) and the [Starfall Pass run](quest.md)
+The [game loader run](game-audio.md) and the [Starfall Pass run](https://github.com/adachi6k/ScreenV)
 have different timelines. The following levels use signed 16-bit sample units.
 L−R measures the difference between channels, not the noise floor.
 
@@ -30,13 +30,11 @@ Quiet gaps do not rule out distortion during playback.
 Use Python 3 and NumPy from the repository root. The commands read local
 recordings, which are excluded from Git. The first check expects the trimmed
 `build/game/live.wav` from the loader test and the corresponding host preview.
-The second expects `build/quest/live.wav`, `build/quest/live.rgb`, and the
-host preview data. Neither script modifies the recordings.
+The Starfall Pass recording check lives with the ScreenV demo.
 
 ```sh
 make game-demo
 OPENBLAS_NUM_THREADS=1 python3 bench/game/capture_levels.py
-OPENBLAS_NUM_THREADS=1 python3 bench/quest/check_live.py
 ```
 
 ## Isolate the next occurrence

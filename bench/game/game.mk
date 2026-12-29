@@ -35,3 +35,8 @@ game-demo: $(GAME)/bank.bin
 boot-test: game game-demo rtl
 	verilator --cc --exe --build -j 4 --top soundv -GCLOCK_KHZ=27000 --Mdir build/rtl/boot -f build/rtl/soundv.f $(CURDIR)/tests/boot.cpp
 	build/rtl/boot/Vsoundv
+
+.PHONY: audio-preview
+FFMPEG ?= ffmpeg
+audio-preview: game-demo
+	"$(FFMPEG)" -nostdin -loglevel error -y -i $(GAME)/demo.wav -c:a libmp3lame -b:a 192k -metadata title="SoundV stereo demo" $(GAME)/demo.mp3

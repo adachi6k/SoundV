@@ -58,8 +58,8 @@ conditions for commercial use.
 
 ## Software and assets
 
-- The repository includes generation code for the music, waveforms, and
-  artwork used in 蒼天の稜線 and Starfall Pass.
+- The [MP3 preview](docs/audio/demo.mp3) is an FFmpeg encode of the C reference
+  output using the project’s [score](bench/ridge/score.py) and [sound bank](bench/game/bank.c).
 - FM Recital uses the 1894 Minuet edition and the John Stark edition of
   Maple Leaf Rag. See the [score sources and arrangement notes](docs/recital.md#楽譜の出典).
   External recordings are excluded.

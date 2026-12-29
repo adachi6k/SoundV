@@ -147,11 +147,3 @@ make console138k
 ## オリジナル曲「蒼天の稜線」
 
 `make ridge` で 96 秒のステレオ WAV、オフライン試聴ページ、音源ファームウェアを生成する。試聴は `build/ridge/skyline-ridge.html`。NumPy が必要。[曲の構成・138K での演奏・実測値](ridge.md)を参照。
-
-## ゲーム用の実機構成
-
-[Starfall Pass](quest.md) の `make quest-inputs` は上記の HDL ツールと
-NumPy、patch、外部の ScreenV 配布版を必要とする。ローダーとゲームの入力を生成し、
-`make quest-test` で両 CPU をシミュレーションできる。
-`make quest-138k` は準備済みのローダー入力と配布版から Gowin の配置配線まで実行する。
-単体ビルドの CI はボード用ツールや外部リポジトリに依存する処理を行わない。

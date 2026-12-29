@@ -8,9 +8,14 @@ or add effects without rebuilding the FPGA bitstream.
 
 **48 kHz stereo · 16-bit PCM · 16 KiB RAM**
 
-![Left and right peaks from the C demo. The mountain track fades out and the town track starts at 8.7 seconds.](docs/images/game-demo.svg)
+![SoundV signal path from host and RAM through Goma LM to the 48 kHz stereo PCM output](docs/images/soundv.svg)
 
 ## Listen on your computer
+
+**[Listen to the audio demo](docs/audio/demo.mp3?raw=true)** · MP3 · 18.9 s · 192 kb/s.
+Rendered directly by the C reference.
+
+![Left and right peaks from the C demo. The mountain track fades out and the town track starts at 8.7 seconds.](docs/images/game-demo.svg)
 
 Run this from the repository root with Make, a C compiler and Python 3.
 
@@ -22,6 +27,8 @@ Play **`build/game/demo.wav`**. Listen for the sword effect at 3 seconds,
 the guitar lead at 4.5 seconds and the switch to the town theme at 8.7 seconds.
 The C reference renders all 18.9 seconds locally, without FPGA tools or an
 LM checkout. Edit [demo.c](bench/game/demo.c) to change the sequence.
+
+To recreate `build/game/demo.mp3`, install FFmpeg with `sudo apt-get install ffmpeg` on Ubuntu and run `make audio-preview`.
 
 <details>
 <summary>Get the source and install the host tools on Ubuntu 24.04</summary>
@@ -127,27 +134,6 @@ counts. The [benchmark firmware](src/synth.c) runs the following together.
 | ADPCM | Custom 4-bit decoder |
 | Effects | First-order low-pass filter and gain modulation |
 
-### Block diagram
-
-```mermaid
-flowchart LR
-    host["Host CPU / loader"]
-    subgraph sv["SoundV"]
-        ram["16 KiB RAM"]
-        cmd["Command FIFO<br/>4 words"]
-        cpu["Goma LM<br/>RV32I_Zmmul"]
-        pcm["Stereo PCM FIFO<br/>8 frames"]
-        timer["48 kHz timer"]
-        ram <--> cpu
-        cmd --> cpu
-        cpu --> pcm
-        timer --> pcm
-    end
-    host -->|Firmware| ram
-    host -->|Commands| cmd
-    pcm -->|PCM + valid| out["External HDMI / I²S"]
-```
-
 During playback, LM reads host commands and renders frames into the PCM
 FIFO. The sample timer drains that FIFO at 48 kHz. See the
 [register map](rtl/README.md#connect-the-host) for the host interface.
@@ -185,18 +171,9 @@ and hardware playback remain unverified for this revision.
 The provisional 2,000 LUT target, Tang Nano 9K support, dedicated PCM
 comparison and RISC-V P extension remain on the [roadmap](docs/roadmap.md).
 
-## Hardware demo
-
-[![A swordsman collecting crystals in Starfall Pass on the TangConsole 138K C](docs/images/starfall-pass.png)](docs/quest.md)
-
-[Starfall Pass](docs/quest.md) on an **earlier TangConsole 138K C prototype**.
-ScreenV runs the game and renders the scene. SoundV plays music and effects.
-We changed firmware without reprogramming the FPGA. This board demo requires
-ScreenV and Gowin tools. The standalone core ships without the board bitstream.
-
-**Known issue.** HDMI capture has repeatedly produced audible noise and
-very little stereo separation. The cause remains open. See the
-[capture measurements](docs/hdmi-capture.md).
+**Hardware integration.** SoundV played music and effects for Starfall Pass on a
+TangConsole 138K C running an earlier [ScreenV](https://github.com/adachi6k/ScreenV)
+prototype. See the [HDMI capture noise investigation](docs/hdmi-capture.md).
 
 ## Verification
 

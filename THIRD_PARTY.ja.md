@@ -42,7 +42,7 @@ OBI比較はv0.1.0同梱のPULP型定義を利用。旧版の比較実験のみ�
 ## ソフトウェアとデータ
 
 - `make check` と `make game-demo` はリポジトリ内の C と Python だけで処理する。
-  「蒼天の稜線」と Starfall Pass の楽譜、波形、画面素材は生成コードを収録する。
+  [試聴用MP3](docs/audio/demo.mp3) は同梱の楽譜と音源バンクをC参照版で演奏し、FFmpegで変換した。
 - FM Recital は1894年版のメヌエットと John Stark 版の Maple Leaf Rag の公開譜をもとにした。
   [版・ページ・編曲範囲](docs/recital.md#楽譜の出典)を参照。外部録音は同梱しない。
 - Gowin EDA、FTDI D2XX、FFmpeg や各ツールの実行ファイルは同梱しない。

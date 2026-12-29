@@ -8,9 +8,14 @@ FPGAを再合成せずに、PCMミックス、PSG、FM合成やエフェクト�
 
 **48 kHz ステレオ · 16ビットPCM · 16 KiB RAM**
 
-![C参照版の左右チャンネルのピーク値。峠の曲がフェードアウトし、8.7秒で街の曲に切り替わります。](docs/images/game-demo.svg)
+![ホストからRAMとコマンドFIFOを介してGoma LMを制御し、PCM FIFOから48 kHzでステレオ出力](docs/images/soundv.svg)
 
 ## PCで試聴する
+
+**[音源デモを聴く](docs/audio/demo.mp3?raw=true)** · MP3 · 18.9 s · 192 kb/s.
+C参照版から直接生成した音声です。
+
+![C参照版の左右チャンネルのピーク値。峠の曲がフェードアウトし、8.7秒で街の曲に切り替わります。](docs/images/game-demo.svg)
 
 Make、Cコンパイラ、Python 3 があれば、リポジトリ直下で次を実行できます。
 
@@ -22,6 +27,8 @@ make game-demo
 ギターに変わります。8.7秒で峠から街の曲に切り替わります。
 18.9秒の音声はPC上のC参照版で生成します。FPGAやLMは不要です。
 [demo.c](bench/game/demo.c) で再生順を変更できます。
+
+MP3の再生成には `sudo apt-get install ffmpeg` の後に `make audio-preview` を実行します。出力先は `build/game/demo.mp3` です。
 
 <details>
 <summary>Ubuntu 24.04 でのソース取得とツールの準備</summary>
@@ -115,27 +122,6 @@ Goma LM（RV32I_Zmmul）は16 KiBのRAMをコード、サンプル、状態、�
 | ADPCM | 独自4ビットデコーダ |
 | エフェクト | 1次ローパスフィルタとゲイン変調 |
 
-### ブロック図
-
-```mermaid
-flowchart LR
-    host["Host CPU / loader"]
-    subgraph sv["SoundV"]
-        ram["16 KiB RAM"]
-        cmd["Command FIFO<br/>4 words"]
-        cpu["Goma LM<br/>RV32I_Zmmul"]
-        pcm["Stereo PCM FIFO<br/>8 frames"]
-        timer["48 kHz timer"]
-        ram <--> cpu
-        cmd --> cpu
-        cpu --> pcm
-        timer --> pcm
-    end
-    host -->|Firmware| ram
-    host -->|Commands| cmd
-    pcm -->|PCM + valid| out["External HDMI / I²S"]
-```
-
 再生中はLMがホストからの命令を読み、合成した音声をPCM FIFOに書き込みます。
 タイマーが48 kHzでFIFOから取り出します。端子とレジスタは[RTLガイド](rtl/README.ja.md)を参照してください。
 
@@ -168,17 +154,7 @@ flowchart LR
 50 MHzは `make audio-area` を使います。暫定目標の2,000 LUT、Tang Nano 9K対応、
 専用PCM回路との比較、P拡張は[今後の課題](docs/roadmap.md)です。
 
-## 実機デモ
-
-[![TangConsole 138K C のHDMI出力。Starfall Pass の峠で剣士が結晶を集める画面](docs/images/starfall-pass.png)](docs/quest.md)
-
-[Starfall Pass](docs/quest.md) は **TangConsole 138K Cで動作を確認した旧試作版**です。
-ScreenVがゲーム進行と描画を担当し、SoundVがBGMと効果音を再生します。
-同じビットストリームでの音源交換も確認しました。実機デモにはScreenVとGowinのツールが必要で、
-ボード用ビットストリームはSoundV本体に含みません。
-
-**既知の問題**　HDMIキャプチャでノイズが再現し、録音はほぼモノラルです。
-原因は調査中です。[測定結果と切り分け手順](docs/hdmi-capture.md)を参照してください。
+**組み込み実績**　[ScreenV](https://github.com/adachi6k/ScreenV) の旧試作版で、Starfall Pass のBGMと効果音をTangConsole 138K C上で再生しました。[HDMI録音のノイズと測定結果](docs/hdmi-capture.md)も記録しています。
 
 ## 検証
 
