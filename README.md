@@ -6,6 +6,8 @@
 core runs RISC-V firmware. Switch between PCM mixing, PSG and FM synthesis,
 or add effects without rebuilding the FPGA bitstream.
 
+> **Experimental project:** SoundV explores what a small RISC-V CPU can do as a programmable audio processor on an FPGA. It is not intended to claim superiority over dedicated audio RTL. See the [design vision and current progress](docs/vision.md).
+
 **48 kHz stereo · 16-bit PCM · 16 KiB RAM**
 
 ![SoundV signal path from host and RAM through Goma LM to the 48 kHz stereo PCM output](docs/images/soundv.svg)
