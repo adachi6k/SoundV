@@ -171,7 +171,7 @@ and hardware playback remain unverified for this revision.
 The provisional 2,000 LUT target, Tang Nano 9K support, dedicated PCM
 comparison and RISC-V P extension remain on the [roadmap](docs/roadmap.md).
 
-**Hardware integration.** SoundV played music and effects for Starfall Pass on a
+**Hardware integration.** SoundV played music and effects for [Starfall Pass](https://github.com/adachi6k/ScreenV/pull/8) on a
 TangConsole 138K C running an earlier [ScreenV](https://github.com/adachi6k/ScreenV)
 prototype. See the [HDMI capture noise investigation](docs/hdmi-capture.md).
 

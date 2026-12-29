@@ -154,7 +154,7 @@ Goma LM（RV32I_Zmmul）は16 KiBのRAMをコード、サンプル、状態、�
 50 MHzは `make audio-area` を使います。暫定目標の2,000 LUT、Tang Nano 9K対応、
 専用PCM回路との比較、P拡張は[今後の課題](docs/roadmap.md)です。
 
-**組み込み実績**　[ScreenV](https://github.com/adachi6k/ScreenV) の旧試作版で、Starfall Pass のBGMと効果音をTangConsole 138K C上で再生しました。[HDMI録音のノイズと測定結果](docs/hdmi-capture.md)も記録しています。
+**組み込み実績**　[ScreenV](https://github.com/adachi6k/ScreenV) の旧試作版で、[Starfall Pass](https://github.com/adachi6k/ScreenV/pull/8) のBGMと効果音をTangConsole 138K C上で再生しました。[HDMI録音のノイズと測定結果](docs/hdmi-capture.md)も記録しています。
 
 ## 検証
 

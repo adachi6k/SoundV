@@ -7,7 +7,7 @@ symptoms share a cause is unknown.
 
 ## What the recordings show
 
-The [game loader run](game-audio.md) and the [Starfall Pass run](https://github.com/adachi6k/ScreenV)
+The [game loader run](game-audio.md) and the [Starfall Pass run](https://github.com/adachi6k/ScreenV/pull/8)
 have different timelines. The following levels use signed 16-bit sample units.
 L−R measures the difference between channels, not the noise floor.
 
