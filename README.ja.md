@@ -2,6 +2,8 @@
 
 [English](README.md) · [IP v0.1.0 を取得](https://github.com/adachi6k/SoundV/releases/download/v0.1.0/soundv.sv) · [試聴](#pcで試聴する) · [RTL](#fpgaに組み込む) · [性能](#性能と面積) · [Apache-2.0](LICENSE)
 
+<img align="right" width="132" src="docs/images/soundv-mascot.png" alt="オレンジのヘッドホンを着けたGoma LMのマスコット">
+
 **SoundV は小規模FPGA向けのプログラマブル音源です。**
 SystemVerilogで記述したコアがRISC-Vファームウェアを実行します。
 FPGAを再合成せずに、PCMミックス、PSG、FM合成やエフェクトを組み替えられます。

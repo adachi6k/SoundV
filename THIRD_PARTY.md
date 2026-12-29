@@ -24,6 +24,9 @@ the Apache-2.0 license text. Morty is only needed to rebuild the package.
 
 ## Audio and images in this repository
 
+- The [SoundV mascot](docs/images/soundv-mascot.png) adapts the
+  [Goma LM v0.1.0 artwork](https://github.com/adachi6k/goma-lm/blob/v0.1.0/assets/goma-lm.png)
+  with orange headphones and a white outline. The original wordmark is omitted.
 - The [MP4](docs/audio/demo.mp4) and [MP3](docs/audio/demo.mp3) use SoundV’s
   [original score](bench/ridge/score.py), [sound bank and town theme](bench/game/bank.c)
   and [C renderer](src/game_audio.c). FFmpeg encodes the output of

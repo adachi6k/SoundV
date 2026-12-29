@@ -2,6 +2,8 @@
 
 [日本語](README.ja.md) · [Download IP v0.1.0](https://github.com/adachi6k/SoundV/releases/download/v0.1.0/soundv.sv) · [Listen](#listen-on-your-computer) · [RTL](#integrate-the-rtl) · [Results](#performance-and-area) · [Apache-2.0](LICENSE)
 
+<img align="right" width="132" src="docs/images/soundv-mascot.png" alt="Goma LM mascot wearing orange headphones">
+
 **SoundV is a programmable audio processor for small FPGAs.** Its SystemVerilog
 core runs RISC-V firmware. Switch between PCM mixing, PSG and FM synthesis,
 or add effects without rebuilding the FPGA bitstream.
