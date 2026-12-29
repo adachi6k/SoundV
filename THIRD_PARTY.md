@@ -58,8 +58,9 @@ conditions for commercial use.
 
 ## Software and assets
 
-- The [MP3 preview](docs/audio/demo.mp3) is an FFmpeg encode of the C reference
+- The [MP4](docs/audio/demo.mp4) and [MP3](docs/audio/demo.mp3) previews are FFmpeg encodes of the C reference
   output using the project’s [score](bench/ridge/score.py) and [sound bank](bench/game/bank.c).
+  The video and poster use Pillow, NumPy and locally installed DejaVu fonts.
 - FM Recital uses the 1894 Minuet edition and the John Stark edition of
   Maple Leaf Rag. See the [score sources and arrangement notes](docs/recital.md#楽譜の出典).
   External recordings are excluded.

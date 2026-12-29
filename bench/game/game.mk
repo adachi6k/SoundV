@@ -40,3 +40,10 @@ boot-test: game game-demo rtl
 FFMPEG ?= ffmpeg
 audio-preview: game-demo
 	"$(FFMPEG)" -nostdin -loglevel error -y -i $(GAME)/demo.wav -c:a libmp3lame -b:a 192k -metadata title="SoundV stereo demo" $(GAME)/demo.mp3
+
+.PHONY: video-preview
+video-preview: game-demo
+	$(CC) $(CFLAGS) -DHOST bench/game/monitor.c -o $(GAME)/monitor
+	$(GAME)/monitor <$(GAME)/bank.bin >$(GAME)/monitor.raw 2>$(GAME)/notes.txt
+	cmp $(GAME)/demo.raw $(GAME)/monitor.raw
+	python3 bench/game/monitor.py $(GAME) "$(FFMPEG)"

@@ -12,10 +12,12 @@ or add effects without rebuilding the FPGA bitstream.
 
 ## Listen on your computer
 
-**[Listen to the audio demo](docs/audio/demo.mp3?raw=true)** · MP3 · 18.9 s · 192 kb/s.
-Rendered directly by the C reference.
+**[▶ Open the keyboard demo (MP4, 18.9 s)](docs/audio/demo.mp4?raw=true)** · [Audio only (MP3)](docs/audio/demo.mp3?raw=true)
 
-![Left and right peaks from the C demo. The mountain track fades out and the town track starts at 8.7 seconds.](docs/images/game-demo.svg)
+[![SoundV part monitor with five keyboards, percussion and effect indicators, and stereo peak meters](docs/images/monitor.png)](docs/audio/demo.mp4?raw=true)
+
+The C reference renders the audio. An offline visualizer shows the active notes
+and stereo PCM peaks. The demo runs without ScreenV or an FPGA.
 
 Run this from the repository root with Make, a C compiler and Python 3.
 
@@ -25,10 +27,22 @@ make game-demo
 
 Play **`build/game/demo.wav`**. Listen for the sword effect at 3 seconds,
 the guitar lead at 4.5 seconds and the switch to the town theme at 8.7 seconds.
-The C reference renders all 18.9 seconds locally, without FPGA tools or an
-LM checkout. Edit [demo.c](bench/game/demo.c) to change the sequence.
+Edit [demo.c](bench/game/demo.c) to change the sequence.
 
-To recreate `build/game/demo.mp3`, install FFmpeg with `sudo apt-get install ffmpeg` on Ubuntu and run `make audio-preview`.
+<details>
+<summary>Rebuild the MP4 and MP3 on Ubuntu 24.04</summary>
+
+```sh
+sudo apt-get install -y build-essential python3 python3-numpy python3-pil fonts-dejavu-core ffmpeg
+make video-preview audio-preview
+```
+
+Find `demo.mp4`, `monitor.png` and `demo.mp3` in `build/game/`.
+The [monitor](bench/game/monitor.c) samples voice state 30 times per second.
+The build checks that the trace leaves the PCM unchanged before
+[rendering the video](bench/game/monitor.py).
+
+</details>
 
 <details>
 <summary>Get the source and install the host tools on Ubuntu 24.04</summary>

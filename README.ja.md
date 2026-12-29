@@ -12,10 +12,12 @@ FPGAを再合成せずに、PCMミックス、PSG、FM合成やエフェクト�
 
 ## PCで試聴する
 
-**[音源デモを聴く](docs/audio/demo.mp3?raw=true)** · MP3 · 18.9 s · 192 kb/s.
-C参照版から直接生成した音声です。
+**[▶ 鍵盤デモを開く（MP4・18.9秒）](docs/audio/demo.mp4?raw=true)** · [音声のみ（MP3）](docs/audio/demo.mp3?raw=true)
 
-![C参照版の左右チャンネルのピーク値。峠の曲がフェードアウトし、8.7秒で街の曲に切り替わります。](docs/images/game-demo.svg)
+[![5段の鍵盤で各パートの発音を示すSoundVの試聴動画。ドラム、効果音、左右のピークも表示します。](docs/images/monitor.png)](docs/audio/demo.mp4?raw=true)
+
+音声はC参照版で生成し、発音データと左右のPCMピークをPC上で映像化しました。
+ScreenVやFPGAは不要です。
 
 Make、Cコンパイラ、Python 3 があれば、リポジトリ直下で次を実行できます。
 
@@ -28,7 +30,18 @@ make game-demo
 18.9秒の音声はPC上のC参照版で生成します。FPGAやLMは不要です。
 [demo.c](bench/game/demo.c) で再生順を変更できます。
 
-MP3の再生成には `sudo apt-get install ffmpeg` の後に `make audio-preview` を実行します。出力先は `build/game/demo.mp3` です。
+<details>
+<summary>MP4とMP3を再生成する（Ubuntu 24.04）</summary>
+
+```sh
+sudo apt-get install -y build-essential python3 python3-numpy python3-pil fonts-dejavu-core ffmpeg
+make video-preview audio-preview
+```
+
+出力は `build/game/` の `demo.mp4`、`monitor.png`、`demo.mp3` です。
+`video-preview` は発音情報を毎秒30回記録し、通常のデモとPCMが一致することを確認してから映像化します。
+
+</details>
 
 <details>
 <summary>Ubuntu 24.04 でのソース取得とツールの準備</summary>
