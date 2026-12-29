@@ -8,26 +8,29 @@ images, and recordings are excluded from Git.
 
 ## Standalone SoundV
 
-**[Goma LM](https://github.com/adachi6k/goma-lm/tree/588aa155edd6ae1aae6d8cfeb4da4c6a8ca2558b)
-is the only external RTL dependency.** The [standalone build](rtl/README.md)
-uses the direct CPU from a plain checkout under the
-[public LM license](https://github.com/adachi6k/goma-lm/blob/588aa155edd6ae1aae6d8cfeb4da4c6a8ca2558b/LICENSE)
-(Apache-2.0). SoundV supplies local port types and generates modified
-decoder and CSR copies in the build directory.
-
-The original `small4` measurements and OBI comparison use a separate
-development tree (`e6b08e2`). That tree includes FPGA-specific files,
-including multiport RAM and Gowin JTAG sources with MIT notices.
+**[Goma LM v0.1.0](https://github.com/adachi6k/goma-lm/tree/v0.1.0) is the only external RTL dependency.**
+The [pinned commit](rtl/lm.env) supplies the unmodified
+[LM Small source list](https://github.com/adachi6k/goma-lm/blob/v0.1.0/target/small/rtl.f),
+including its local memory adapter. The CPU includes `src/rf_2r1w.sv`.
+These sources use [Apache-2.0](https://github.com/adachi6k/goma-lm/blob/v0.1.0/LICENSE).
+The earlier MIT multiport RAM, PULP debug logic, JTAG, VDP and HDMI are
+outside the standalone core. Yosys elaborates and flattens SoundV and LM
+into one clock-specific Verilog file.
 
 | Task | External RTL needed |
 |---|---|
 | Host tests and WAV preview (`make check game-demo`) | None |
 | Core simulation and Verilog export (`make rtl-test rtl-export`) | Goma LM only |
 | Audio profiling, game simulation, and core area (`make audio-test game-test audio-area`) | Goma LM only |
-| Reference CPU comparison (`make bench synth`) | Development LM plus the PULP debug package |
+| Reference CPU comparison (`make bench synth`) | Goma LM v0.1.0 including its bundled PULP debug package |
 | ScreenV co-simulation (`make screen-test`) | SoundV core plus ScreenV, its LM with PULP debug types, and V9968_Cartridge |
 
 ## Optional benchmarks and board demos
+
+Historical CPU comparison scripts in `bench/legacy/` require an explicit
+development checkout at `e6b08e2` with its original MIT multiport RAM.
+For the v0.1.0 OBI and JTAG sources, see the [upstream notices](https://github.com/adachi6k/goma-lm/blob/v0.1.0/OBI.md).
+
 
 | Source | Use and notices |
 |---|---|

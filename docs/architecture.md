@@ -1,10 +1,12 @@
 # 構成案と評価記録
 
+> 以下は当時の構成・測定記録です。現行の [LM Small 組み込み手順](../rtl/README.ja.md) と [再測定結果](regression.md) を参照してください。
+
 以降は初回の OBI 構成の記録。後続の [直結・Zmmul・専用回路の比較](area-comparison.md) で面積と動作を追加検証した。
 
 ## 参照した実装
 
-指定の `../LM` は存在しなかった。ScreenV `2d9af31` の gitlink と一致する [LM e6b08e2](https://github.com/adachi6k/LM/tree/e6b08e2d8c3649cf53d6c80e40653d187ee7a7d1) を `../ScreenV/external/LM` から読み取った。別ブランチや upstream 最新版との一致は未確認。
+指定の `../LM` は存在しなかった。ScreenV `2d9af31` の gitlink と一致する 開発版の `LM e6b08e2` を `../ScreenV/external/LM` から読み取った。別ブランチや upstream 最新版との一致は未確認。
 
 - LM の `src/LM.sv` は RV32IM を基本とし、`dvu` が常設。Zmmul 専用の切替はない。`src/mlu.sv` は 16×16 の部分積 4 個と符号補正を使う。9K の `rtl.f` から単一要求の `lsu_area.sv` と `rf_2r2w_multiport.sv` を含む CPU 部分を使用した。
 - `cosim/README.md` に Whisper と cosim-arch-checker による命令照合環境がある。今回はサイクル計測に Verilator の実 RTL を使い、機能はホスト C と比較。ISS 照合は未実施。LM の `target/tangnano9k/scripts` に OSS と Gowin EDA の両フロー、`scripts/uart_loader.py` に転送手段がある。ボード全体のビルドは実行していない。

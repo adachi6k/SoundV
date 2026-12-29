@@ -15,33 +15,25 @@ Run the commands from the directory containing `rtl/`. Use paths without
 spaces. For a standalone build, you can copy just `rtl/` from SoundV.
 The Make targets and regression tests require the full repository.
 
-On Ubuntu 24.04, install the host tools and fetch the tested LM revision.
-Goma LM is the only external RTL repository required. Leave its submodules
-uninitialized. If you already have this checkout, set `LM` to
-its absolute path and skip the Git commands.
+Install the host tools on Ubuntu 24.04 and run the setup once.
 
 ```sh
 sudo apt-get update
 sudo apt-get install -y build-essential git python3 verilator
-export LM="$PWD/build/LM"
-git clone https://github.com/adachi6k/goma-lm.git "$LM"
-git -C "$LM" checkout --detach 588aa155edd6ae1aae6d8cfeb4da4c6a8ca2558b
+bash rtl/setup.sh
 ```
 
-With `LM` unset, the scripts look for `../LM` relative to the SoundV root.
-If that directory is absent, they can reuse an existing LM checkout under
-`../ScreenV/external/LM`. ScreenV itself is optional.
+In a full SoundV tree, `make lm` runs this same script. It clones
+[Goma LM v0.1.0](https://github.com/adachi6k/goma-lm/tree/v0.1.0)
+to `build/goma-lm` and checks the commit against [lm.env](lm.env).
+To work offline, set `LM` to an existing checkout of that commit.
+Setup leaves existing checkouts untouched and rejects mismatches.
 
-The public core uses its standard LSU and register file. SoundV's
-[build script](lm/zmmul.py) disables division, groups decode patterns by
-opcode and gives disassembly labels fixed widths for synthesis. Only generated
-copies change. The [local port types](lm/public/obi_pkg.sv) cover the fields
-used by the one-cycle adapter. For a host with another OBI package, use the
-flattened Verilog export to avoid name collisions.
-
-The original development tree at `e6b08e2` supplies the 9K-specific
-`small4` configuration. Trees with `target/local_zmmul/direct.sv` use
-that adapter instead. See [regression checks](../docs/regression.md).
+SoundV reads `target/small/rtl.f` relative to its directory. The official
+LM Small adapter supplies the one-cycle SRAM interface, RV32I_Zmmul
+configuration and 2R1W register file. No source rewriting, board files,
+debug modules or submodule downloads are involved.
+See [regression checks](../docs/regression.md).
 
 ## Check the SystemVerilog
 

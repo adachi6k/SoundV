@@ -10,7 +10,7 @@ sys.path.insert(0, str(here.parent / 'hdmi/console138k/diagnostic'))
 from font import label, pixels
 from rom import mux
 
-lm = Path(os.getenv('LM', '../ScreenV/external/LM')).resolve()
+lm = Path(os.getenv('LM', 'build/goma-lm')).resolve()
 out = here.parents[1]/'build/loader'
 out.mkdir(exist_ok=True)
 os.chdir(out)

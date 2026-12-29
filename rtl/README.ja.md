@@ -9,23 +9,20 @@ HDMI、I2S、クロック境界の処理は接続先で用意する。
 
 ## 単独ビルド
 
-[ツールと LM の準備](../docs/build.md) に従い、Goma LM の
-`588aa155edd6ae1aae6d8cfeb4da4c6a8ca2558b` を用意する。
-外部RTLはGoma LMだけで、サブモジュールの初期化は不要。次の手順には SoundV の
-`rtl/` ディレクトリだけをコピーして使える。パスには空白を含めない。
+[ツールの準備](../docs/build.md) 後、`make lm` または下記の `setup.sh` で
+Goma LM v0.1.0 を `build/goma-lm` に取得し、[固定SHA](lm.env) を確認する。
+既存のチェックアウトを使うなら `LM` に絶対パスを指定する。版が違う場合は変更せず停止する。
+ScreenV、サブモジュール、LMソースの書き換えは不要。空白のないパスに `rtl/` だけをコピーしても使える。
 
 ```sh
-export LM=/path/to/LM
+bash rtl/setup.sh
 bash rtl/files.sh build/rtl
 verilator --lint-only --top soundv -f build/rtl/soundv.f
 CLOCK_KHZ=27000 bash rtl/export.sh build/rtl
 ```
 
 - `files.sh` は Verilator 用の絶対パス一覧を生成する。作業場所を移したら再生成する。
-  LM 未指定時は `../LM` を優先し、存在しない場合は既存の `../ScreenV/external/LM` を利用できる。
-  公開版は標準のLSUとレジスタファイルを使用する。従来の開発版 `e6b08e2` では9K向け小面積構成を使用する。
-  公開版は [変換スクリプト](lm/zmmul.py) で出力先の `small4/public/` に差分を生成する。
-  LM 側に `target/local_zmmul/direct.sv` がある場合はその構成を使う。
+  公式の `target/small/rtl.f` に従い、1サイクルRAM用のLM Smallと2R1Wレジスタファイルを使う。
 - `export.sh` は slang 付き Yosys と Yosys を使う。生成した
   `build/rtl/soundv.v` はクロック設定済みで、この1ファイルだけをホスト側に追加できる。
   別の LM を含む設計でもモジュール名が衝突しない。生成物の扱いは

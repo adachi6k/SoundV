@@ -8,11 +8,12 @@ if ! [[ $khz =~ ^[1-9][0-9]{1,4}$ ]] || ((khz < 48 || khz > 65536)); then
     echo "CLOCK_KHZ must be an integer from 48 to 65536" >&2
     exit 1
 fi
-soundv_sources small4 "$dest/small4"
+soundv_sources
+mkdir -p "$dest"
 (
     cd "$dest"
     "${SLANG_YOSYS:-$HOME/oss-cad-suite/bin/yosys}" -m slang -p \
-        "read_slang --top soundv --single-unit --allow-use-before-declare -G CLOCK_KHZ=$khz $flags ${files[*]} $top $rtl/soundv.sv; write_rtlil soundv.il" >elab.log
+        "read_slang --top soundv --single-unit --allow-use-before-declare -G CLOCK_KHZ=$khz $flags ${files[*]} $rtl/soundv.sv; write_rtlil soundv.il" >elab.log
     # Use FFs for the small register banks while retaining the 16 KiB SRAM.
     yosys -p 'read_rtlil soundv.il; proc; opt; memory_collect; memory_map */*idskid.mem */*sbuf_id_icode.mem */*rf */commands */samples; pmuxtree; opt; bwmuxmap; setundef -zero; write_verilog -noattr soundv.v' >export.log
 )

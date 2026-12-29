@@ -13,11 +13,11 @@ SoundV のソースは [Apache License 2.0](LICENSE) を採用する。
 
 | 依存先 | 使用箇所 | 参照した表示 |
 |---|---|---|
-| [Goma LM](https://github.com/adachi6k/goma-lm/tree/588aa155edd6ae1aae6d8cfeb4da4c6a8ca2558b) | 公開版CPU、デコーダとCSRのビルド時変換 | Apache-2.0 |
+| [Goma LM](https://github.com/adachi6k/goma-lm/tree/v0.1.0) | 公式LM Small、2R1W RFを無変更で使用 | Apache-2.0 |
 
 ## 比較評価・デモ用の追加依存
 
-従来の small4 と OBI 比較は開発版 LM `e6b08e2` を利用。Gowin JTAG と multiport RAM に MIT 表示がある。
+OBI比較はv0.1.0同梱のPULP型定義を利用。旧版の比較実験のみ開発版 LM `e6b08e2` を利用。Gowin JTAG と multiport RAM に MIT 表示がある。
 
 | 依存先 | 使用箇所 | 参照した表示 |
 |---|---|---|

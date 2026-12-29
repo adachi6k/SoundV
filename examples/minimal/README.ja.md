@@ -8,9 +8,7 @@ Ubuntu 24.04で、SoundVのルートから実行します。パスに空白を�
 ```sh
 sudo apt-get update
 sudo apt-get install -y build-essential git python3 verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf
-export LM="$PWD/build/LM"
-git clone https://github.com/adachi6k/goma-lm.git "$LM"
-git -C "$LM" checkout --detach 588aa155edd6ae1aae6d8cfeb4da4c6a8ca2558b
+make lm
 make example-test
 ```
 
@@ -61,5 +59,5 @@ bit 0が0なら `0x10000008` に左右をまとめたPCMを1語書けます。
 
 評価版はモードを送ってからplayingを待ちます。bit 0〜4はPCM、PSGとノイズ、FM、ADPCM、
 エフェクトです。全機能のモード31はゲームのPLAY 0とは異なります。
-27 MHzの予算562.5サイクルに対し全機能の平均は従来のsmall4で585.33、公開版で566.24です。
-どちらも予算を超えるので、この例ではゲーム版を使います。
+27 MHzの予算562.5サイクルに対し全機能の平均はGoma LM v0.1.0のLM Smallで585.33です。
+予算を超えるので、この例ではゲーム版を使います。

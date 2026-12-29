@@ -4,7 +4,7 @@ FPGA を一度構成した後、PC から SoundV の 16 KiB RAM に RV32I_Zmmul 
 
 ## 準備
 
-[演奏版のビルド環境](recital.md)に加え、LM の MIT ライセンスの `target/fpga_common/jtag/GW_JTAG.sv` と `gowin_jtag_shim.sv` を使用する。既定の LM は `../ScreenV/external/LM`。基板ファイルの指定は [show 版](console138k.md#診断版の再現手順)と同じ。外部ソースは読み取り専用で参照する。
+[演奏版のビルド環境](recital.md)に加え、LM の MIT ライセンスの `target/fpga_common/jtag/GW_JTAG.sv` と `gowin_jtag_shim.sv` を使用する。既定の LM は `make lm` で用意する `build/goma-lm`。基板ファイルの指定は [show 版](console138k.md#診断版の再現手順)と同じ。外部ソースは読み取り専用で参照する。
 
 ```sh
 export CONSOLE_BOARD=/path/to/ScreenV/fpga/console138k

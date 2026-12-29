@@ -3,6 +3,7 @@ set -eu
 source rtl/files.sh
 variant=${2:-obi}
 out=build
+top=bench/legacy/direct.sv
 case "$variant" in
     obi) top=bench/core.sv ;;
     raw|direct|zmmul|hier|wb|fetch|minimalcsr|small|small4|fetch4|dual4|small4e)
@@ -11,21 +12,31 @@ case "$variant" in
         if [[ $variant == raw ]]; then flags+=" -DRAW"; fi ;;
     *) exit 2 ;;
 esac
-soundv_sources "$variant" "$out"
+mkdir -p "$out"
+if [[ $variant == small4 && ! -f $lm/target/tangnano9k/rtl.f ]]; then
+    soundv_sources
+elif [[ $variant == obi && -f $lm/filelists/lm_obi_debug.f ]]; then
+    # Reference CPU only. Debug is disabled, but the wrapper uses dm types.
+    files=("$lm/vendor/pulp-platform/riscv-dbg/src/dm_pkg.sv")
+    while read -r path; do
+        [[ $path == src/*.sv ]] && files+=("$lm/$path")
+    done < "$lm/filelists/lm_obi_debug.f"
+    files+=("$top")
+else
+    # Historical area experiments require the development tree explicitly.
+    board=$lm/target/tangnano9k
+    source bench/legacy/files.sh
+    legacy_sources "$variant" "$out"
+    if [[ $variant == obi ]]; then
+        files=("$lm/vendor/pulp-platform/riscv-dbg/src/dm_pkg.sv" "${files[@]}"
+               "$lm/src/obi_cut.sv" "$lm/src/lm_obi_atomic_region_contract.sv"
+               "$lm/src/LM_obi_wrapper.sv")
+    fi
+    files+=("$top")
+fi
 if [[ $variant == wb || $variant == small || $variant == small4 || $variant == small4e ]]; then
     flags+=" -DONE_WB"
 fi
-if [[ $variant == obi ]]; then
-    # Only the reference OBI wrapper uses the PULP debug types.
-    dm_pkg=$lm/vendor/pulp-platform/riscv-dbg/src/dm_pkg.sv
-    if [[ ! -r $dm_pkg ]]; then
-        echo "OBI benchmark requires LM's vendor/pulp-platform/riscv-dbg submodule." >&2
-        exit 1
-    fi
-    files=("$dm_pkg" "${files[@]}" "$lm/src/obi_cut.sv"
-           "$lm/src/lm_obi_atomic_region_contract.sv" "$lm/src/LM_obi_wrapper.sv")
-fi
-files+=("$top")
 case "$1" in
     sound|game|hdmi-sim) files+=("$rtl/soundv.sv" bench/screenv/sound.sv) ;;
     sound-area|hdmi-il) files+=("$rtl/soundv.sv") ;;

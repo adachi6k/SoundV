@@ -9,9 +9,7 @@ on Ubuntu 24.04. Use paths without spaces.
 ```sh
 sudo apt-get update
 sudo apt-get install -y build-essential git python3 verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf
-export LM="$PWD/build/LM"
-git clone https://github.com/adachi6k/goma-lm.git "$LM"
-git -C "$LM" checkout --detach 588aa155edd6ae1aae6d8cfeb4da4c6a8ca2558b
+make lm
 make example-test
 ```
 
@@ -100,5 +98,5 @@ The benchmark waits for a mode bitmask before generating PCM. Send the mode
 **before** waiting for playing. Bits 0–4 select PCM, PSG with noise, FM,
 ADPCM and effects. Mode 31 is unrelated to game PLAY 0. At 27 MHz the
 budget is 562.5 cycles/frame. The full benchmark averages 585.33 cycles
-on the original small4 core and 566.24 on public Goma LM. Both exceed
+on LM Small in Goma LM v0.1.0, which exceeds
 that budget. Use the game image above for the 27 MHz example.

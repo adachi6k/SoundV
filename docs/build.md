@@ -15,20 +15,16 @@ make all
 clang-format --dry-run --Werror src/*.[ch] tests/*.c bench/main.c bench/fixture.h bench/pcm/vectors.c bench/screenv/*.{c,cpp,h}
 ```
 
-ホスト版は 128 フレームのチェックサムを表示する。8ch の期待値は `20e5e6e1`。RV32IM ELF は測定専用。既存の LM は `LM` 環境変数、`../LM`、`../ScreenV/external/LM` の順で参照する。単独で入手する場合は次を実行する。パスには空白を使わない。
+ホスト版は 128 フレームのチェックサムを表示する。8ch の期待値は `20e5e6e1`。RV32IM ELF は測定専用。`make lm` は公開版 Goma LM v0.1.0 を `build/goma-lm` に取得し、コミットを照合する。パスには空白を使わない。
 
 ```sh
-export LM="$PWD/build/LM"
-git clone https://github.com/adachi6k/goma-lm.git "$LM"
-git -C "$LM" checkout --detach 588aa155edd6ae1aae6d8cfeb4da4c6a8ca2558b
+make lm
 make rtl-test
 ```
 
 ここまでで音源単体の準備は完了。`make audio-test`、`make game-test`、`make audio-area` も同じ LM で動作する。
-公開版は標準LSUとレジスタファイルを使う。以下のCPU単体比較や9K固有の構成は、
-従来の開発版 LM `e6b08e2` を別途用意した場合の手順。公開版には該当するボードファイルがない。
-`make bench` と `make synth` は開発版のPULPデバッグ型定義も使用する。
-[固定版の回帰試験](regression.md) も参照。
+音源用には `target/small/rtl.f` を無変更で使う。比較用の `make bench` と `make synth` は
+同じリリースの標準OBIラッパーと同梱のPULPデバッグ型定義を使う。サブモジュールの追加取得は不要。
 
 [単体 RTL](../rtl/README.ja.md) のファイル一覧は `make rtl` で生成する。
 `make rtl-test` は Verilator でホストからの転送、起動、PCM 出力、FIFO 満杯と停止を試験する。
@@ -58,7 +54,7 @@ SoundV の新規コードは [Apache-2.0](../LICENSE)。外部依存は各配布
 
 ## 構成比較
 
-LM は上記の e6b08e2 を使用する。専用 PCM 回路のテストには Icarus Verilog 12.0 を使用した。各コマンドはルートから順に実行する。
+以下は過去の測定の再現用。複数構成の比較には開発版 e6b08e2 のパスを `LM` で明示する。専用 PCM 回路のテストには Icarus Verilog 12.0 を使用した。各コマンドはルートから順に実行する。
 
 ```sh
 make compare
@@ -82,7 +78,7 @@ make -j2 compact-test
 make -j2 compact-area
 ```
 
-最初の 2 行は推奨構成だけの機能検証と合成。後の 2 行は基準を含む 8 構成の検証と合成比較。結果は `build/<構成>/profile.txt` と `build/<構成>/synth.log`。合成済みの一覧は `python3 bench/area.py compact` で再表示できる。生成した派生ソースは検証専用。1 クロック固定応答の前提と縮小版 CSR の制約を確認すること。
+最初の 2 行は公開版 v0.1.0 でも利用でき、LM Small の機能検証と合成を行う。後の 2 行は基準を含む 8 構成の検証と合成比較。結果は `build/<構成>/profile.txt` と `build/<構成>/synth.log`。合成済みの一覧は `python3 bench/area.py compact` で再表示できる。生成した派生ソースは検証専用。1 クロック固定応答の前提と縮小版 CSR の制約を確認すること。
 
 ## 16 レジスタ版の比較
 

@@ -56,12 +56,11 @@ flowchart LR
 
 | 処理内容 | 平均サイクル/フレーム | 観測最大値 | 50 MHz換算の平均負荷 |
 |---|---:|---:|---:|
-| PCM 8声 | 310.00 | 310 | 29.8% |
-| PCM＋PSG＋FM | 478.63 | 489 | 45.9% |
-| 全音源＋エフェクト | 566.24 | 578 | 54.4% |
+| PCM 8声 | 323.00 | 323 | 31.0% |
+| PCM＋PSG＋FM | 495.62 | 505 | 47.6% |
+| 全音源＋エフェクト | 585.33 | 597 | 56.2% |
 
-表は公開版 `goma-lm` の `588aa15` です。[従来のsmall4](docs/screenv-audio.md) は
-開発版 `e6b08e2` を使い、全機能の平均は585.33サイクルでした。
+表は [Goma LM v0.1.0のLM Small](https://github.com/adachi6k/goma-lm/tree/v0.1.0/target/small) を使用した結果です。
 `make audio-test` でタイマー待ちを除き、Verilator上で各構成1,023区間を計測しました。
 負荷は48 kHz、50 MHzを仮定した計算値です。27 MHzでの予算は
 **562.5サイクル/フレーム**で、全音源同時処理の平均を下回ります。
@@ -97,13 +96,14 @@ make game-demo
 
 ## FPGA に組み込む
 
-**SoundV本体の外部RTL依存はGoma LMだけです。** LMのサブモジュール初期化は不要です。
+**SoundV本体の外部RTL依存はGoma LM v0.1.0だけです。** 公式のLM Smallを直接使用します。 LMのサブモジュール初期化は不要です。
 比較用ベンチマークや実機デモの依存関係は [用途別の一覧](THIRD_PARTY.ja.md) を参照してください。
 
 [LM とツールの準備](docs/build.md) 後、次のコマンドで [SoundV 本体](rtl/README.ja.md) を試験し、
 27 MHz 向けの単一ファイル `build/rtl/soundv.v` を生成できます。
 
 ```sh
+make lm
 make rtl-test
 make rtl-export CLOCK_KHZ=27000
 ```
@@ -141,8 +141,8 @@ TangConsole 138K C で画面と音声のHDMI出力、再合成なしの音源交
 ゲーム操作とBGM・効果音の連動を確認しました。録音経路での左右分離は未確認です。
 実機版は外部のScreenV配布版とGowinのツールに依存します。
 
-GW1N向けの周辺込み合成は、公開版が9,906 LUT、従来のsmall4が4,098 LUTです。
-両者はLSUとレジスタファイルが異なります。138K実機結果は従来版のものです。
+GW1N向けの周辺込み合成はv0.1.0のLM Smallで **4,242 LUT** です。
+以前の公開版は9,906 LUTでした。138K実機結果は従来の試作版によるものです。
 暫定目標の2,000 LUTには未達です。
 Tang Nano 9K、専用RTLとの面積効率比較、P拡張は[長期課題](docs/roadmap.md)です。
 

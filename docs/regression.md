@@ -6,21 +6,21 @@ The RTL job runs on pull requests and manual dispatch. Every RTL step must
 pass for that job to succeed. To enforce this at merge time, require the
 `rtl` status check in the repository rules.
 
-CI checks out [public Goma LM](https://github.com/adachi6k/goma-lm) without
-submodules or a cross-repository secret. The original FPGA development
-revision `e6b08e2` is absent from the public repository. The same targets
-also accept its full SHA (`e6b08e2d8c3649cf53d6c80e40653d187ee7a7d1`) for
-local reproduction of the original small4 measurements.
+CI and local runs use [Goma LM v0.1.0](https://github.com/adachi6k/goma-lm/tree/v0.1.0/target/small)
+without submodules or private credentials. The [dependency pin](../rtl/lm.env)
+records the tag and the commit it resolves to. Setup rejects a different
+revision. The Verilator and Yosys paths both consume the same upstream
+`target/small/rtl.f`.
 
 ## Reproduce locally
 
-Use a fresh SoundV tree and follow the [tool setup](../rtl/README.md).
-The following checks use public LM commit `588aa155edd6ae1aae6d8cfeb4da4c6a8ca2558b`
-without submodules. Also install the [game firmware tools](../README.md#build-the-game-firmware).
-Set `LM` to the checkout's absolute path.
+Start with a clean SoundV tree. Install the [RTL tools](../rtl/README.md)
+and [game firmware tools](../README.md#build-the-game-firmware).
+Use `make lm` or set `LM` to a checkout of the pinned commit.
 
 ```sh
 make check
+make lm
 make pr-test
 ```
 
@@ -47,24 +47,32 @@ Keep `build/release-test.log` with the results and image hashes. This is
 a simulation check. Board timing and physical audio capture require separate
 verification.
 
-## Local verification for issues #4 and #5
+## Goma LM v0.1.0 verification
 
-A clean SoundV source tree with an anonymous clone of public Goma LM
-`588aa15` and no submodules passed the host, loader, PR and release checks.
-The tools were Verilator 5.020, RISC-V GCC 13.2, slang with Yosys 0.54+15,
-and Yosys 0.70+post. Both public and development LM builds selected
-`local_zmmul=no`.
+The public tag resolves to `cbac437fadbc44829a045ae73e03737960669455`.
+We used Verilator 5.020, RISC-V GCC 13.2, slang with Yosys 0.54+15,
+and Yosys 0.70+post.
 
 | Test | Observed result |
 |---|---|
 | Game at 27 MHz | 20 commands in order and 35,552 frames matching the C model |
 | [Minimal host](../examples/minimal/README.md) | First nonzero frame L = −814 and R = −730 after upload, warm restart, and recovery |
 | Exported Verilog | Silent boot, stereo reference, 562/563-clock timing, stop, reload and fault recovery passed |
-| Public LM GW1N synthesis | 751 LUT1 + 1,362 LUT2 + 3,722 LUT3 + 4,071 LUT4 = 9,906 LUTs |
-| Original small4 GW1N synthesis | 4,098 LUTs with the board-specific development sources |
+| `make test-small4` | 512 register checks plus trap and minimal CSR tests passed |
 
-Use `make audio-test audio-area` for the workload and area measurements.
-The public version keeps LM's general LSU and register file. Do not apply
-the small4 figures to this configuration. These are local test results.
-The GitHub-hosted workflow, board timing and hardware playback on public
-Goma LM have not been verified here.
+### GW1N synthesis
+
+Use `make audio-test audio-area` for the workload and peripheral measurements,
+and `make small4` for the CPU alone. These are Yosys `synth_gowin` cell counts.
+The LUT total sums LUT1 through LUT4. ALUs and distributed RAM are separate.
+
+| v0.1.0 scope | LUT1 | LUT2 | LUT3 | LUT4 | Total | FF | ALU | MULT18X18 | RAM16SDP4 | SP |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| LM Small CPU | 289 | 504 | 1,318 | 1,822 | 3,933 | 1,755 | 364 | 4 | 57 | 0 |
+| SoundV with peripherals | 335 | 526 | 1,547 | 1,834 | 4,242 | 1,866 | 439 | 4 | 73 | 8 |
+
+The previous public core (`588aa15`) used 9,906 LUTs with peripherals.
+The historical development prototype used 4,098 LUTs. Neither result is
+a measurement of v0.1.0. Placement, timing and hardware playback for this
+release remain unverified. The optional `make bench synth` targets use
+the standard OBI CPU for comparison.

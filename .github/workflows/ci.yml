@@ -27,17 +27,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Check out the pinned LM core without submodules
-        uses: actions/checkout@v4
-        with:
-          repository: adachi6k/goma-lm
-          ref: 588aa155edd6ae1aae6d8cfeb4da4c6a8ca2558b
-          path: build/LM
-          submodules: false
-          persist-credentials: false
+      - name: Fetch and verify the pinned Goma LM release
+        run: make lm
       - name: Install RTL and firmware tools
         run: |
           sudo apt-get update
           sudo apt-get install -y verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf
       - name: Check public pins, game startup and reference PCM
-        run: make pr-test LM="$PWD/build/LM"
+        run: make pr-test

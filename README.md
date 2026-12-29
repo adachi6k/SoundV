@@ -58,14 +58,13 @@ See the [RTL guide](rtl/README.md) for ports and registers.
 
 | Public Goma LM workload | Mean cycles/frame | Peak observed | Mean load at 50 MHz |
 |---|---:|---:|---:|
-| 8 PCM voices | 310.00 | 310 | 29.8% |
-| PCM + PSG + FM | 478.63 | 489 | 45.9% |
-| All sources + effects | 566.24 | 578 | 54.4% |
+| 8 PCM voices | 323.00 | 323 | 31.0% |
+| PCM + PSG + FM | 495.62 | 505 | 47.6% |
+| All sources + effects | 585.33 | 597 | 56.2% |
 
 `make audio-test` measures 1,023 frame intervals per workload in Verilator
-with no timer wait. The table uses public `goma-lm` at `588aa15`.
-The [original small4 measurements](docs/screenv-audio.md) used the development
-core at `e6b08e2` and averaged 585.33 cycles for the full mix. Load is calculated for 48,000 frames/s at 50 MHz.
+with no timer wait. The measurements use [Goma LM v0.1.0, LM Small](https://github.com/adachi6k/goma-lm/tree/v0.1.0/target/small).
+Load is calculated for 48,000 frames/s at 50 MHz.
 At 27 MHz the budget is **562.5 cycles/frame**, below the full mix average.
 The [game demo](src/game_audio.c) uses different firmware. Its 27 MHz RTL
 test matched the C reference for 35,552 frames.
@@ -103,15 +102,13 @@ Edit [demo.c](bench/game/demo.c) to change the sequence.
 
 ## Integrate the RTL
 
-**Goma LM is the only external RTL dependency for the SoundV core.**
-A plain LM checkout is sufficient. See the [dependency table](THIRD_PARTY.md)
-for optional benchmarks, board demos, and HDMI output.
-
-Follow the [RTL setup guide](rtl/README.md) to prepare Goma LM, Verilator,
-and Yosys. Then test the host interface and export a single Verilog file for
-a 27 MHz input clock.
+**[Goma LM v0.1.0](https://github.com/adachi6k/goma-lm/tree/v0.1.0) is the only
+external RTL dependency.** SoundV uses LM Small directly, including its
+single-cycle LSU and 2R1W register file. No submodules or ScreenV checkout
+are required. Run these commands after installing the [RTL tools](rtl/README.md).
 
 ```sh
+make lm
 make rtl-test
 make rtl-export CLOCK_KHZ=27000
 ```
@@ -150,10 +147,9 @@ with the same bitstream, and music and effects triggered by gameplay. We have
 yet to verify left and right channel separation through the recording path.
 The board build requires an external ScreenV distribution and Gowin tools.
 
-GW1N synthesis with peripherals used **9,906 LUTs** for public Goma LM
-and **4,098 LUTs** for the original small4 prototype. The public package
-uses a different load/store unit and register file. The 138K hardware
-results above apply to the original prototype.
+GW1N synthesis of SoundV with peripherals used **4,242 LUTs** with LM Small
+in v0.1.0, down from 9,906 with the previous public core. The 138K hardware
+results above apply to the earlier prototype. See [measurement details](docs/regression.md).
 The provisional target is 2,000 LUTs. Tang Nano 9K support, an area comparison
 with dedicated PCM hardware, and the RISC-V P extension remain on the roadmap.
 
