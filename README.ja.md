@@ -1,33 +1,98 @@
 # SoundV
 
-[English](README.md) · 日本語
+[English](README.md) · [試聴](#pcで試聴する) · [RTL](#fpgaに組み込む) · [性能](#性能と面積) · [Apache-2.0](LICENSE)
 
-小規模FPGA向けのプログラマブル音源です。Goma LM 上の固定小数点プログラムで
-PCM、PSG、FM、ADPCMやエフェクトを処理します。ホストから16 KiBのRAMへ
-ファームウェアを転送すれば、FPGAを再合成せずに音源を交換できます。
+**SoundV は小規模FPGA向けのプログラマブル音源です。**
+SystemVerilogで記述したコアがRISC-Vファームウェアを実行します。
+FPGAを再合成せずに、PCMミックス、PSG、FM合成やエフェクトを組み替えられます。
 
-| 目的 | 手順 |
-|---|---|
-| PCで試聴 | [CとPythonでWAV生成](#pcで試聴する) |
-| game.binを組み込む | [最小RTLとCで左右PCMを取得](examples/minimal/README.ja.md) |
-| 独自ファームウェアを開発 | [音源CPUのメモリマップと生成ループ](examples/minimal/README.ja.md#独自ファームウェア) |
-| 回帰試験 | [PR用・リリース前試験](docs/regression.md) |
+**48 kHz ステレオ · 16ビットPCM · 16 KiB RAM**
+
+![C参照版の左右チャンネルのピーク値。峠の曲がフェードアウトし、8.7秒で街の曲に切り替わります。](docs/images/game-demo.svg)
+
+## PCで試聴する
+
+Make、Cコンパイラ、Python 3 があれば、リポジトリ直下で次を実行できます。
+
+```sh
+make game-demo
+```
+
+**`build/game/demo.wav`** を再生してください。3秒で剣の効果音が鳴り、4.5秒でリードが
+ギターに変わります。8.7秒で峠から街の曲に切り替わります。
+18.9秒の音声はPC上のC参照版で生成します。FPGAやLMは不要です。
+[demo.c](bench/game/demo.c) で再生順を変更できます。
+
+<details>
+<summary>Ubuntu 24.04 でのソース取得とツールの準備</summary>
+
+```sh
+sudo apt-get update
+sudo apt-get install -y git build-essential python3
+git clone https://github.com/adachi6k/SoundV.git
+cd SoundV
+make check game-demo
+```
+
+GCC 13、GNU Make 4.3、Python 3.12 で確認しました。
+RTLツールには空白を含まないパスを使い、以降のコマンドはSoundV直下で実行してください。
+
+</details>
+
+## FPGAに組み込む
+
+外部RTL依存は [Goma LM v0.1.0](https://github.com/adachi6k/goma-lm/tree/v0.1.0/target/small) だけです。
+公式のLM Smallを直接使います。サブモジュールの初期化、ScreenV、ボード用ツールは不要です。
+
+### 左右の最初のサンプルを確認する
+
+上記のホスト用ツールに加えて次のツールを導入し、[最小接続例](examples/minimal/README.ja.md)を実行します。
+
+```sh
+sudo apt-get install -y verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf
+make lm
+make example-test
+```
+
+`make lm` は公開版LMを取得し、[固定したコミット](rtl/lm.env)と照合します。
+`make example-test` はファームウェアをビルドし、27 MHzのシミュレーションでホストから転送します。
+最初の非ゼロフレームの期待値は **`First PCM L=-814 R=-730`** です。再起動と異常復旧も試験します。
+
+### ホストとオーディオ出力を接続する
+
+1. `make rtl-test` で公開端子を試験し、**`build/rtl/soundv.f`** の[ソース一覧と設定](rtl/README.ja.md)をプロジェクトに追加します。
+2. 入力クロックをkHz単位で `soundv` の `CLOCK_KHZ` に指定します。[接続例](examples/minimal/top.sv)では `27000` とし、ホスト側の32バイトの窓を `0x10000200` に配置します。
+3. `sample_valid` が立つたびに `sample` の下位16ビットを左、上位16ビットを右として同時に受け取ります。左右とも符号付きです。受け取りを待たせる機能はありません。I²SやHDMIへの出力とクロック境界の処理は接続先で用意します。
+
+## ファームウェアを作る
+
+`make game` は[音源エンジン](src/game_audio.c)と[楽曲・音色・効果音のバンク](bench/game/bank.c)を
+組み合わせ、14,144バイトの **`build/game/game.bin`** を生成します。
+
+[ホストCの例](examples/minimal/player.c)はCPUを停止してイメージを転送し、
+残りのRAMをゼロで埋め、異常がないことを確認して起動します。
+初期音量は224で、`SV_PLAY | 0`（`0x01000000`）を送るまで無音です。
+`SV_STOP` はBGMだけを停止します。CONTROLに0、1の順で書くと、
+バンクを保持したまま演奏状態と効果音を初期化して再起動します。
+
+- [ゲーム用の6命令と引数](docs/game-audio.md#ホストからの制御)
+- [ホストAPI](src/soundv_host.h)と[異常時の復旧](rtl/README.ja.md#ホストからの復旧)
+- [独自ファームウェアの開発](examples/minimal/README.ja.md#独自ファームウェア)
 
 ## 音源仕様
 
-| 項目 | SoundV |
+Goma LM（RV32I_Zmmul）は16 KiBのRAMをコード、サンプル、状態、スタックで共有します。
+音源の種類と発音数はファームウェアで決まります。[評価用ファームウェア](src/synth.c)では以下を同時に処理します。
+
+| 音源 | 評価用の構成 |
 |---|---|
-| 出力 | 48 kHz ステレオ、左右各16ビット符号付きPCM |
-| プロセッサ | Goma LM RV32I_Zmmul |
-| メモリ | 16 KiBをファームウェア、波形データ、状態、スタックで共有 |
-| PCM | 8声。評価時は正弦波テーブルを共有 |
-| PSG・FM | 矩形波3声、ノイズ1系統、2オペレータFM 2声 |
-| ADPCM・エフェクト | 独自4ビット復号、1次ローパス、ゲイン変調 |
+| PCM | 8声で正弦波テーブルを共有 |
+| PSG | 矩形波3声とノイズ1系統 |
+| FM | 2オペレータ方式で2声 |
+| ADPCM | 独自4ビットデコーダ |
+| エフェクト | 1次ローパスフィルタとゲイン変調 |
 
-[評価用ファームウェア](src/synth.c) では上記の音源とエフェクトを同時に処理します。
-発音数はファームウェア、データ、動作クロックによって変わります。
-
-## ブロック図
+### ブロック図
 
 ```mermaid
 flowchart LR
@@ -48,109 +113,62 @@ flowchart LR
     pcm -->|PCM + valid| out["External HDMI / I²S"]
 ```
 
-ホストはCPU停止中にファームウェアを転送します。再生中はCPUがコマンドを読み、
-ソフトウェアで合成・ミックスした音声をPCM FIFOに書き込みます。
-タイマーが出力タイミングを制御します。端子とレジスタは [RTLガイド](rtl/README.ja.md) を参照してください。
+再生中はLMがホストからの命令を読み、合成した音声をPCM FIFOに書き込みます。
+タイマーが48 kHzでFIFOから取り出します。端子とレジスタは[RTLガイド](rtl/README.ja.md)を参照してください。
 
-## レンダリング性能
+## 性能と面積
 
-| 処理内容 | 平均サイクル/フレーム | 観測最大値 | 50 MHz換算の平均負荷 |
+**27 MHzのゲーム用音源**では、[両曲のループ境界を通過するRTL試験](docs/regression.md#full-game-loops-at-27-mhz-7)で
+**5,072,893フレーム**がC参照版と一致し、欠損は0件でした。再生開始後のFIFO残量は最小で8フレーム中4フレームです。
+
+**50 MHzの評価用音源**はゲーム用とは別のファームウェアです。
+全音源とエフェクトの同時処理は27 MHzの予算（562.5サイクル/フレーム）を平均で超えます。
+
+| 処理内容 | 平均サイクル/フレーム | 最大 | 50 MHz換算の負荷 |
 |---|---:|---:|---:|
 | PCM 8声 | 323.00 | 323 | 31.0% |
 | PCM＋PSG＋FM | 495.62 | 505 | 47.6% |
 | 全音源＋エフェクト | 585.33 | 597 | 56.2% |
 
-表は [Goma LM v0.1.0のLM Small](https://github.com/adachi6k/goma-lm/tree/v0.1.0/target/small) を使用した結果です。
 `make audio-test` でタイマー待ちを除き、Verilator上で各構成1,023区間を計測しました。
-負荷は48 kHz、50 MHzを仮定した計算値です。27 MHzでの予算は
-**562.5サイクル/フレーム**で、全音源同時処理の平均を下回ります。
-実機デモは [ゲーム用ファームウェア](src/game_audio.c) を使い、
-27 MHzの[両曲ループ試験](docs/regression.md#full-game-loops-at-27-mhz-7)で5,072,893フレームがC参照版と一致し、欠損は0件でした。
+負荷は48 kHz出力時の平均処理量から計算しています。
+
+**GW1N向け合成**にはCPUとSoundVの周辺回路を含みます。
+
+| タイマー設定 | LUT1–4 | FF | ALU | MULT18X18 | RAM16SDP4 | SP |
+|---|---:|---:|---:|---:|---:|---:|
+| 27 MHz | 4,046 | 1,867 | 441 | 4 | 73 | 8 |
+| 50 MHz | 4,242 | 1,866 | 439 | 4 | 73 | 8 |
+
+周波数はタイマーの設定値です。現行版の配置配線、タイミング、実機再生は未検証です。
+[合成結果](docs/regression.md#gw1n-synthesis)を再現するには、27 MHzは `make audio-area CLOCK_KHZ=27000`、
+50 MHzは `make audio-area` を使います。暫定目標の2,000 LUT、Tang Nano 9K対応、
+専用PCM回路との比較、P拡張は[今後の課題](docs/roadmap.md)です。
 
 ## 実機デモ
 
 [![TangConsole 138K C のHDMI出力。Starfall Pass の峠で剣士が結晶を集める画面](docs/images/starfall-pass.png)](docs/quest.md)
 
-[Starfall Pass](docs/quest.md) の実機キャプチャ。ScreenV が描画とゲーム進行、SoundV がBGMと効果音を担当します。
+[Starfall Pass](docs/quest.md) は **TangConsole 138K Cで動作を確認した旧試作版**です。
+ScreenVがゲーム進行と描画を担当し、SoundVがBGMと効果音を再生します。
+同じビットストリームでの音源交換も確認しました。実機デモにはScreenVとGowinのツールが必要で、
+ボード用ビットストリームはSoundV本体に含みません。
 
-**既知の問題**　HDMIキャプチャ時にノイズが繰り返し報告されています。
-発生箇所は未特定です。また、録音はほぼモノラルです。
-[測定結果と切り分け手順（英語）](docs/hdmi-capture.md) を参照してください。
+**既知の問題**　HDMIキャプチャでノイズが再現し、録音はほぼモノラルです。
+原因は調査中です。[測定結果と切り分け手順](docs/hdmi-capture.md)を参照してください。
 
-## PCで試聴する
+## 検証
 
-Ubuntu 24.04、GNU Make 4.3、GCC 13、Python 3.12 で検証しています。
-この手順はFPGAやLM、ScreenVのチェックアウトを必要としません。
-
-```sh
-sudo apt-get update
-sudo apt-get install -y build-essential python3
-make check
-make game-demo
-```
-
-**`build/game/demo.wav`** を再生してください。18.9秒のステレオ音声で、
-剣の効果音、音色変更、フェード、峠から港への曲の切替を順に試せます。
-このWAVはホストCによる生成音です。制御の順序は [demo.c](bench/game/demo.c) で変更できます。
-`make check` はミキサー、複合音源、ゲーム制御、バンク形式をテストします。
-
-## FPGA に組み込む
-
-**SoundV本体の外部RTL依存はGoma LM v0.1.0だけです。** 公式のLM Smallを直接使用します。 LMのサブモジュール初期化は不要です。
-比較用ベンチマークや実機デモの依存関係は [用途別の一覧](THIRD_PARTY.ja.md) を参照してください。
-
-[ツールの準備](rtl/README.ja.md) 後、次のコマンドで SystemVerilog のソース一覧を生成し、動作を確認します。
+ホスト用とシミュレーション用のツールを準備した後で実行します。
 
 ```sh
-make lm
-make rtl-test
+sudo apt-get install -y iverilog
+make release-test
 ```
 
-`build/rtl/soundv.f` のソースとコンパイル設定を使い、[接続例](examples/minimal/top.sv)に従って
-`soundv` をインスタンス化します。入力が27 MHzなら `CLOCK_KHZ` に `27000` を指定します。
-
-起動前のfault確認と異常時の復旧手順は [ホストからの復旧](rtl/README.ja.md#ホストからの復旧) を参照してください。
-
-## ファームウェアを作る
-
-```sh
-sudo apt-get install -y gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf iverilog
-make game
-make loader-test
-```
-
-`build/game/game.bin` は RV32I_Zmmul 用の14,144バイトのイメージです。
-[音源コード](src/game_audio.c) と [楽曲・音色・効果音のバンク](bench/game/bank.c) を
-別々にビルドして結合します。実機転送は自動では行いません。
-
-正常なゲームイメージがRAMにある場合、CONTROLに0、1の順で書くと、
-バンクを保持したままBSSを初期化し、音量224で無音起動します。
-PLAY（`0x01000000`）で曲の先頭から発音します。`SV_STOP` はBGMのみを停止します。
-LMとVerilatorがあれば `make boot-test` で27 MHzの公開端子を検証できます。
-
-| やりたいこと | 手順・成果 |
-|---|---|
-| ゲームからBGMや効果音を制御する | [Phase 1 のコマンド仕様](docs/game-audio.md)・[ホストAPI](src/soundv_host.h) |
-| TangConsole 138K C で音源を交換する | [JTAG ローダー](docs/loader.md) |
-| ScreenV と組み合わせる | [Phase 2 の実機デモ Starfall Pass](docs/quest.md)・[協調シミュレーション](docs/screenv-audio.md) |
-| 楽曲を試聴する | [蒼天の稜線](docs/ridge.md)・[FM Recital](docs/recital.md) |
-| RTL、性能、面積を再測定する | [ツールとビルド手順](docs/build.md)・[測定条件](docs/architecture.md)・[小面積版](docs/compact-lm.md) |
-
-公開前の検証には `make release-test` を使います。ホスト、ファームウェア、ローダー、SystemVerilog をまとめて試験します。
-[回帰試験ガイド](docs/regression.md)に長時間再生と合成後RAMの追加試験も記載しています。
-
-## 実証範囲
-
-TangConsole 138K C で画面と音声のHDMI出力、再合成なしの音源交換、
-ゲーム操作とBGM・効果音の連動を確認しました。録音経路での左右分離は未確認です。
-実機版は外部のScreenV配布版とGowinのツールに依存します。
-
-Goma LM v0.1.0 の SystemVerilog を使った[GW1N向けの周辺込み合成](docs/regression.md#gw1n-synthesis)は
-27 MHz 設定で **4,046 LUT**、50 MHz 設定で **4,242 LUT** です。いずれも RAM16SDP4 は73個、
-SP は8個、MULT18X18 は4個です。周波数はサンプルタイマーの設定値です。
-138K実機結果は従来の試作版によるものです。
-暫定目標の2,000 LUTには未達です。
-Tang Nano 9K、専用RTLとの面積効率比較、P拡張は[長期課題](docs/roadmap.md)です。
+C参照版、ファームウェア、ローダー、単体RTL、起動と復旧、ホスト接続例を検証します。
+個別試験は `make check`、`make loader-test`、`make boot-test`、`make game-test` です。
+長時間再生と合成後RAMの試験は[回帰試験ガイド](docs/regression.md)に記載しています。
 
 ## リポジトリの構成
 

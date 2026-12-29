@@ -64,6 +64,28 @@ clears BSS, including effects, and waits silently for commands. `SV_STOP`
 stops BGM only. Re-upload older game images with zero padding for a clean
 start. Custom firmware must initialize its own state.
 
+## Game commands
+
+After `play_game` starts the first track, send more commands with
+[`sv_send`](../../src/soundv_host.h). For example, `sv_send(&board_io,
+SV_EFFECT | 1, 16000)` queues a rising effect. Check the return value
+and [handle failures](#handle-failures). The upper byte selects the
+command. The lower 24 bits hold its unsigned argument.
+
+| Command | Argument and behavior |
+|---|---|
+| `SV_PLAY` (0x01) | 0 for the mountain pass, 1 for town. Restart the song with its default lead voice. |
+| `SV_STOP` (0x02) | Stop the music. The effect continues. The argument is ignored. |
+| `SV_EFFECT` (0x03) | Retrigger the single effect voice. 0 falls, 1 rises, 2 plays a low tone. |
+| `SV_VOLUME` (0x04) | 0–255. Multiply the entire mix by the argument divided by 256. Boot level is 224. |
+| `SV_VOICE` (0x05) | Select the lead waveform. 0 sine, 1 brass, 2 bass, 3 guitar. |
+| `SV_FADE` (0x06) | 1–65,535. Fade the music over 256 × argument frames, then stop it. Use 188 for about one second. |
+
+The [game engine](../../src/game_audio.c) consumes at most one command
+per generated frame. Queued PCM stays unchanged. The engine ignores
+unknown commands and out-of-range arguments. Other firmware can define
+its own command set.
+
 ## Handle failures
 
 Keep the caller's `game_log`. Each failed attempt saves an `sv_report`

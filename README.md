@@ -1,37 +1,109 @@
 # SoundV
 
-English · [日本語](README.ja.md)
+[日本語](README.ja.md) · [Listen](#listen-on-your-computer) · [RTL](#integrate-the-rtl) · [Results](#performance-and-area) · [Apache-2.0](LICENSE)
 
-SoundV is a programmable audio processor for small FPGAs. Fixed-point firmware
-running on a Goma LM RISC-V core mixes PCM, synthesizes PSG and FM voices,
-decodes ADPCM, and applies effects. The host can load new firmware into
-16 KiB of RAM while keeping the same FPGA bitstream.
+**SoundV is a programmable audio processor for small FPGAs.** Its SystemVerilog
+core runs RISC-V firmware. Switch between PCM mixing, PSG and FM synthesis,
+or add effects without rebuilding the FPGA bitstream.
 
-**48 kHz stereo · 16-bit PCM · 16 KiB RAM · SystemVerilog**
+**48 kHz stereo · 16-bit PCM · 16 KiB RAM**
 
-| Start here | What you need |
-|---|---|
-| [Listen on a PC](#listen-on-your-computer) | Run `make game-demo` with Make, a C compiler and Python 3 |
-| [Integrate the SystemVerilog core](#integrate-the-rtl) | Goma LM v0.1.0 and the [RTL file list](rtl/README.md#add-soundv-to-a-project) |
-| [Run game.bin and capture your first stereo frame](examples/minimal/README.md) | Verilator and a RISC-V toolchain |
-| [Write your own firmware](examples/minimal/README.md#write-your-own-firmware) | Audio CPU memory map and sample loop |
-| [Verify a build](docs/regression.md) | Source tests, full game loops and GW1N RAM checks |
+![Left and right peaks from the C demo. The mountain track fades out and the town track starts at 8.7 seconds.](docs/images/game-demo.svg)
+
+## Listen on your computer
+
+Run this from the repository root with Make, a C compiler and Python 3.
+
+```sh
+make game-demo
+```
+
+Play **`build/game/demo.wav`**. Listen for the sword effect at 3 seconds,
+the guitar lead at 4.5 seconds and the switch to the town theme at 8.7 seconds.
+The C reference renders all 18.9 seconds locally, without FPGA tools or an
+LM checkout. Edit [demo.c](bench/game/demo.c) to change the sequence.
+
+<details>
+<summary>Get the source and install the host tools on Ubuntu 24.04</summary>
+
+```sh
+sudo apt-get update
+sudo apt-get install -y git build-essential python3
+git clone https://github.com/adachi6k/SoundV.git
+cd SoundV
+make check game-demo
+```
+
+Tested with GCC 13, GNU Make 4.3 and Python 3.12. Use a path without spaces
+for the RTL tools. All commands below run from the SoundV root.
+
+</details>
+
+## Integrate the RTL
+
+[Goma LM v0.1.0](https://github.com/adachi6k/goma-lm/tree/v0.1.0/target/small)
+is the only external RTL dependency. SoundV uses LM Small directly.
+No submodules, ScreenV checkout or board tools are required.
+
+### Check the first stereo frame
+
+Install the host tools above, then run the [minimal example](examples/minimal/README.md).
+
+```sh
+sudo apt-get install -y verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf
+make lm
+make example-test
+```
+
+`make lm` fetches and verifies the [pinned LM revision](rtl/lm.env).
+The example builds the firmware, uploads it through the host interface
+and checks the first nonzero stereo frame at 27 MHz. Expect
+**`First PCM L=-814 R=-730`**. It also tests warm restart and recovery.
+
+### Connect your FPGA
+
+1. Run `make rtl-test` to generate **`build/rtl/soundv.f`** and test the public pins.
+   Add the [SystemVerilog sources and compiler settings](rtl/README.md#add-soundv-to-a-project) to your project.
+2. Instantiate [soundv](rtl/soundv.sv) with `CLOCK_KHZ` set to the input
+   frequency in kHz. The [example wrapper](examples/minimal/top.sv) uses
+   `27000` and a 32-byte host window at `0x10000200`.
+3. Capture both channels on each `sample_valid` pulse. Each channel is signed.
+   The low 16 bits of `sample` carry left and the high 16 bits carry right. There is no
+   backpressure. Your design supplies I²S, HDMI or another audio output
+   and any clock-domain crossing.
+
+## Build the game firmware
+
+Run `make game` to combine the [audio engine](src/game_audio.c) and
+[bank of music, instruments and effects](bench/game/bank.c) into
+**`build/game/game.bin`**. The tested image is 14,144 bytes.
+
+The [C host example](examples/minimal/player.c) stops the processor, uploads
+the image, pads RAM with zeros and checks for faults before starting it.
+The engine boots silently at volume 224. Send `SV_PLAY | 0` (`0x01000000`)
+to start the first song. `SV_STOP` stops the music while effects continue.
+Writing 0 then 1 to CONTROL restarts the engine and clears its playback
+state while keeping the bank in RAM.
+
+- [Game commands and argument ranges](examples/minimal/README.md#game-commands)
+- [Host API](src/soundv_host.h) and [fault recovery](rtl/README.md#host-recovery)
+- [Write your own firmware](examples/minimal/README.md#write-your-own-firmware)
 
 ## Audio specifications
 
-| Feature | SoundV |
+The Goma LM RV32I_Zmmul processor shares 16 KiB of RAM between code,
+samples, state and stack. Firmware determines the instruments and voice
+counts. The [benchmark firmware](src/synth.c) runs the following together.
+
+| Source | Benchmark configuration |
 |---|---|
-| Output | 48 kHz stereo, signed 16-bit PCM per channel |
-| Processor | Goma LM configured for RV32I_Zmmul |
-| Memory | 16 KiB shared by firmware, sample data, state, and stack |
-| PCM | 8 voices using a shared sine table in the benchmark |
-| PSG and FM | 3 square-wave voices, 1 noise generator, 2 two-operator FM voices |
-| ADPCM and effects | Custom 4-bit decoder, first-order low-pass filter, gain modulation |
+| PCM | 8 voices sharing one sine table |
+| PSG | 3 square waves and 1 noise generator |
+| FM | 2 voices with 2 operators each |
+| ADPCM | Custom 4-bit decoder |
+| Effects | First-order low-pass filter and gain modulation |
 
-The [benchmark firmware](src/synth.c) runs all of these voices and effects
-together. Voice counts depend on the firmware, data, and clock frequency.
-
-## Block diagram
+### Block diagram
 
 ```mermaid
 flowchart LR
@@ -52,137 +124,78 @@ flowchart LR
     pcm -->|PCM + valid| out["External HDMI / I²S"]
 ```
 
-The host uploads firmware while the CPU is stopped. During playback, the
-CPU reads commands, synthesizes and mixes each frame in software, and
-writes it to the PCM FIFO. The timer controls when frames leave the FIFO.
-See the [RTL guide](rtl/README.md) for ports and registers.
+During playback, LM reads host commands and renders frames into the PCM
+FIFO. The sample timer drains that FIFO at 48 kHz. See the
+[register map](rtl/README.md#connect-the-host) for the host interface.
 
-## Measured rendering cost
+## Performance and area
 
-| Public Goma LM workload | Mean cycles/frame | Peak observed | Mean load at 50 MHz |
+**27 MHz game test.** Both songs looped in RTL simulation. All
+**5,072,893 stereo frames** matched the C reference with zero underruns.
+The eight-frame FIFO held at least four frames after playback started.
+[See the command schedule and measurements](docs/regression.md#full-game-loops-at-27-mhz-7).
+
+**50 MHz benchmark.** The full mix uses different firmware from the game.
+At 27 MHz its mean cost exceeds the available 562.5 cycles per frame.
+
+| Workload | Mean cycles/frame | Peak | Load at 50 MHz |
 |---|---:|---:|---:|
 | 8 PCM voices | 323.00 | 323 | 31.0% |
 | PCM + PSG + FM | 495.62 | 505 | 47.6% |
 | All sources + effects | 585.33 | 597 | 56.2% |
 
-`make audio-test` measures 1,023 frame intervals per workload in Verilator
-with no timer wait. The measurements use [Goma LM v0.1.0, LM Small](https://github.com/adachi6k/goma-lm/tree/v0.1.0/target/small).
-Load is calculated for 48,000 frames/s at 50 MHz.
-At 27 MHz the budget is **562.5 cycles/frame**, below the full mix average.
-The [game demo](src/game_audio.c) uses different firmware. Its 27 MHz RTL
-[full-loop test](docs/regression.md#full-game-loops-at-27-mhz-7) matched
-5,072,893 stereo frames against the C reference with zero underruns.
+`make audio-test` measures 1,023 intervals per workload in Verilator,
+excluding timer waits. Load uses the mean cost at 48,000 frames/s.
+
+**GW1N synthesis.** These counts include the processor and SoundV peripherals.
+
+| Timer setting | LUT1–4 | FF | ALU | MULT18X18 | RAM16SDP4 | SP |
+|---|---:|---:|---:|---:|---:|---:|
+| 27 MHz | 4,046 | 1,867 | 441 | 4 | 73 | 8 |
+| 50 MHz | 4,242 | 1,866 | 439 | 4 | 73 | 8 |
+
+The timer setting specifies the intended input clock. Placement, timing
+and hardware playback remain unverified for this revision.
+[Reproduce the synthesis](docs/regression.md#gw1n-synthesis) with
+`make audio-area CLOCK_KHZ=27000` or `make audio-area` for 50 MHz.
+The provisional 2,000 LUT target, Tang Nano 9K support, dedicated PCM
+comparison and RISC-V P extension remain on the [roadmap](docs/roadmap.md).
 
 ## Hardware demo
 
 [![A swordsman collecting crystals in Starfall Pass on the TangConsole 138K C](docs/images/starfall-pass.png)](docs/quest.md)
 
-HDMI capture from an earlier [Starfall Pass](docs/quest.md) prototype on
-TangConsole 138K C. ScreenV runs the game and renders the scene. SoundV
-plays the music and sound effects. The board bitstream is separate from
-the standalone core.
+[Starfall Pass](docs/quest.md) on an **earlier TangConsole 138K C prototype**.
+ScreenV runs the game and renders the scene. SoundV plays music and effects.
+We changed firmware without reprogramming the FPGA. This board demo requires
+ScreenV and Gowin tools. The standalone core ships without the board bitstream.
 
-**Known issue** — Audible noise has been reported repeatedly during HDMI
-capture. The source is still unknown. Captured audio is also nearly mono.
-See [capture measurements and isolation steps](docs/hdmi-capture.md).
+**Known issue.** HDMI capture has repeatedly produced audible noise and
+very little stereo separation. The cause remains open. See the
+[capture measurements](docs/hdmi-capture.md).
 
-## Listen on your computer
+## Verification
 
-Run these commands from the repository root. This demo needs only a host
-C compiler, Make, and Python. We tested it on Ubuntu 24.04 with GCC 13,
-GNU Make 4.3, and Python 3.12.
+Run these commands after installing the host and simulation tools above.
 
 ```sh
-sudo apt-get update
-sudo apt-get install -y build-essential python3
-make check
-make game-demo
+sudo apt-get install -y iverilog
+make release-test
 ```
 
-Play **`build/game/demo.wav`**. The 18.9-second stereo demo includes a sword
-effect, an instrument change, a fade, and a transition from the mountain pass
-to the harbor. The C reference implementation renders the audio locally.
-Edit [demo.c](bench/game/demo.c) to change the sequence.
-
-`make check` tests the mixer, combined synthesizer, game controls, and bank format.
-
-## Integrate the RTL
-
-**[Goma LM v0.1.0](https://github.com/adachi6k/goma-lm/tree/v0.1.0) is the only
-external RTL dependency.** SoundV uses LM Small directly, including its
-single-cycle LSU and 2R1W register file. No submodules or ScreenV checkout
-are required. Run these commands after installing the [RTL tools](rtl/README.md).
-
-```sh
-make lm
-make rtl-test
-```
-
-Use the SystemVerilog files and compiler options in **`build/rtl/soundv.f`**.
-Instantiate `soundv` with `CLOCK_KHZ` set to your clock in kHz, for example
-`soundv #(.CLOCK_KHZ(27000)) audio (...);` for 27 MHz. See the
-[example wrapper](examples/minimal/top.sv) and the [host recovery guide](rtl/README.md#host-recovery)
-for the pre-start fault check and bounded polling. The module outputs 48 kHz stereo PCM. Your design provides the audio transport,
-such as HDMI or I²S.
-
-## Build the game firmware
-
-After installing the host tools above, run the following commands.
-
-```sh
-sudo apt-get install -y gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf iverilog
-make game
-make loader-test
-```
-
-The build combines the [audio engine](src/game_audio.c) and a separate
-[bank of music, instruments, and effects](bench/game/bank.c) into
-`build/game/game.bin`. The tested RV32I_Zmmul image is 14,144 bytes.
-These commands leave the board untouched.
-
-With a valid game image already in RAM, writing 0 then 1 to CONTROL
-restarts the engine silently at volume 224. Send PLAY (`0x01000000`) to
-start the first song. The engine clears its BSS on every boot and preserves
-the bank. This restarts playback state from scratch. `SV_STOP` only stops
-background music. Run `make boot-test` with LM and Verilator to check the
-27 MHz public interface.
-
-Run `make release-test` from a clean source checkout to repeat the host,
-firmware, loader and SystemVerilog checks. See the [regression guide](docs/regression.md)
-for optional long playback and mapped RAM tests.
-
-## Hardware results and limits
-
-On the TangConsole 138K C we verified HDMI video and audio, firmware changes
-with the same bitstream, and music and effects triggered by gameplay. We have
-yet to verify left and right channel separation through the recording path.
-The board build requires an external ScreenV distribution and Gowin tools.
-
-GW1N synthesis of the SystemVerilog core with peripherals and Goma LM
-v0.1.0 used **4,046 LUTs at the 27 MHz setting** and **4,242 LUTs at the
-50 MHz setting**. Both used 73 RAM16SDP4 cells, 8 SP blocks and 4 MULT18X18
-cells. These are [synthesis counts](docs/regression.md#gw1n-synthesis).
-The clock parameter configures the sample timer. Board timing is unverified
-for this revision.
-The provisional target is 2,000 LUTs. Tang Nano 9K support, an area comparison
-with dedicated PCM hardware, and the RISC-V P extension remain on the roadmap.
+The release suite covers the C reference, firmware, loader, standalone
+RTL, boot, recovery and host example. To run individual tests, use
+`make check`, `make loader-test`, `make boot-test` or `make game-test`.
+The [regression guide](docs/regression.md) covers the optional long
+playback test and GW1N mapped RAM test.
 
 ## Explore the repository
 
-| Directory | Contents |
-|---|---|
-| [rtl/](rtl/README.md) | Synthesizable processor, LM adapter, and export scripts |
-| [src/](src/) | Audio firmware and [host API](src/soundv_host.h) and [game commands](src/game_audio.h) |
-| [tests/](tests/) | Regression tests |
-| [bench/](bench/) | Benchmarks, demos, and board tools |
-| [docs/](docs/) | Specifications and measurements, primarily in Japanese |
-| `build/` | Local outputs and hardware captures, excluded from Git |
-
-Further reading in Japanese includes the [game commands](docs/game-audio.md),
-[JTAG loader](docs/loader.md), [ScreenV co-simulation](docs/screenv-audio.md),
-[music demo](docs/ridge.md), [FM Recital](docs/recital.md),
-[benchmark instructions](docs/build.md), [compact LM design](docs/compact-lm.md),
-and [roadmap](docs/roadmap.md).
+- [rtl/](rtl/README.md) contains the synthesizable core and the LM file list generator.
+- [src/](src/) contains the audio code and host API. [examples/](examples/minimal/README.md) shows how to connect them.
+- [tests/](tests/) and [bench/](bench/) contain regression tests, measurement tools and board demos.
+- [docs/](docs/) includes Japanese guides to the [JTAG loader](docs/loader.md), [ScreenV simulation](docs/screenv-audio.md), [music demo](docs/ridge.md), [FM Recital](docs/recital.md), [benchmarks](docs/build.md) and [LM configuration](docs/compact-lm.md).
+- `build/` holds local outputs and hardware captures outside Git.
 
 SoundV is licensed under [Apache-2.0](LICENSE). See [third-party notices](THIRD_PARTY.md)
-for external RTL, score sources, and board distribution considerations.
+for external RTL, music sources and board distribution considerations.
