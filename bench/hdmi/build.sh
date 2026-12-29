@@ -31,7 +31,12 @@ HDMI_OUT="$out" bash bench/rtl.sh hdmi-il small4
 if [[ $1 != console138k* ]]; then
     "${GOWIN_PLL:-$HOME/oss-cad-suite/bin/gowin_pll}" -i 27 -o 135 -f "$out/pll.v"
 fi
-yosys -p "read_rtlil $out/sound.il; proc; opt; memory_collect; write_verilog -noattr $out/sound.v" >"$out/export.log"
+# Preserve the register file's Gowin forwarding request in the board RTL.
+yosys -p "read_rtlil $out/sound.il; proc; opt; memory_collect;
+    setattr -unset src -unset full_case -unset parallel_case -unset syn_keep;
+    setattr -mod -unset src -unset top;
+    write_verilog $out/sound.v" >"$out/export.log"
+grep -q 'syn_ramstyle = "rw_check"' "$out/sound.v"
 cp "$board"/{board.v,board.cst,board.sdc,gowin.tcl} "$out/"
 sed 's/build\/hdmi\///g' "$src/demo.sv" >"$out/demo.sv"
 if [[ $1 == console138k-test ]]; then

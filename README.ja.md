@@ -1,6 +1,6 @@
 # SoundV
 
-[English](README.md) · [IP v0.1.0 を取得](https://github.com/adachi6k/SoundV/releases/download/v0.1.0/soundv.sv) · [試聴](#pcで試聴する) · [RTL](#fpgaに組み込む) · [性能](#性能と面積) · [Apache-2.0](LICENSE)
+[English](README.md) · [IP v0.1.1 を取得](https://github.com/adachi6k/SoundV/releases/download/v0.1.1/soundv.sv) · [試聴](#pcで試聴する) · [RTL](#fpgaに組み込む) · [性能](#性能と面積) · [Apache-2.0](LICENSE)
 
 <img align="right" width="132" src="docs/images/soundv-mascot.png" alt="オレンジのヘッドホンを着けたGoma LMのマスコット">
 
@@ -65,18 +65,21 @@ RTLツールには空白を含まないパスを使い、以降のコマンド�
 
 ## FPGAに組み込む
 
-外部RTL依存は [Goma LM v0.1.0](https://github.com/adachi6k/goma-lm/tree/v0.1.0/target/small) だけです。
+外部RTL依存は [Goma LM v0.1.1](https://github.com/adachi6k/goma-lm/tree/v0.1.1/target/small) だけです。
 公式のLM Smallを直接使います。サブモジュールの初期化、ScreenV、ボード用ツールは不要です。
+
+**Gowinでv0.1.0から更新する場合**は、単一ファイル全体を差し替えるかLMの取得先を更新し、再合成してください。
+Goma LM v0.1.1では、書き込み直後に古い値を読む問題を防ぐため[レジスタファイルに `rw_check` を追加](docs/regression.md#gowin-synthesis)しました。ホストAPIとファームウェア形式は変わりません。
 
 ### リリース版を1ファイルで組み込む
 
-[**soundv.sv**（v0.1.0）](https://github.com/adachi6k/SoundV/releases/download/v0.1.0/soundv.sv) を取得し、[リリースノート](https://github.com/adachi6k/SoundV/releases/tag/v0.1.0)のSHA-256と照合します。
+[**soundv.sv**（v0.1.1）](https://github.com/adachi6k/SoundV/releases/download/v0.1.1/soundv.sv) を取得し、[リリースノート](https://github.com/adachi6k/SoundV/releases/tag/v0.1.1)のSHA-256と照合します。
 この1ファイルを追加して `soundv` をインスタンス化し、ファームウェアを別途転送します。
 配布版にはLM Smallが含まれます。ソース版の `rtl/soundv.sv` はLMのファイル一覧が必要です。両版を同時に登録すると定義が重複します。
 
 Mortyが内部モジュール名とパッケージ名に `soundv_` を付けるため、ホスト側でもLMを使えます。
 単一ファイル版は「ホストとオーディオ出力を接続する」の手順2から進めてください。
-以下の手順では手元のソースから `build/release/soundv.sv` を生成します。配布品を再現するにはv0.1.0タグを使用します。
+以下の手順では手元のソースから `build/release/soundv.sv` を生成します。配布品を再現するにはv0.1.1タグを使用します。
 
 Ubuntu 24.04 x86-64で自分で生成する場合は、上記のホスト用ツールに加えて
 [Morty 0.9.0](https://github.com/pulp-platform/morty/releases/tag/v0.9.0) を次の手順で使います。
@@ -165,8 +168,8 @@ Goma LM（RV32I_Zmmul）は16 KiBのRAMをコード、サンプル、状態、�
 
 | 版 | タイマー設定 | LUT1–4 | FF | ALU | MULT18X18 | RAM16SDP4 | SP |
 |---|---|---:|---:|---:|---:|---:|---:|
-| v0.1.0 | 27 MHz | 4,046 | 1,867 | 441 | 4 | 73 | 8 |
-| v0.1.0 | 50 MHz | 4,242 | 1,866 | 439 | 4 | 73 | 8 |
+| v0.1.1 | 27 MHz | 4,046 | 1,867 | 441 | 4 | 73 | 8 |
+| v0.1.1 | 50 MHz | 4,242 | 1,866 | 439 | 4 | 73 | 8 |
 
 分割ソースと単一ファイルで同じ結果です。
 周波数はタイマーの設定値です。現行版の配置配線、タイミング、実機再生は未検証です。

@@ -122,5 +122,5 @@ The benchmark waits for a mode bitmask before generating PCM. Send the mode
 **before** waiting for playing. Bits 0–4 select PCM, PSG with noise, FM,
 ADPCM and effects. Mode 31 is unrelated to game PLAY 0. At 27 MHz the
 budget is 562.5 cycles/frame. The full benchmark averages 585.33 cycles
-on LM Small in Goma LM v0.1.0, which exceeds
+on LM Small in Goma LM v0.1.1, which exceeds
 that budget. Use the game image above for the 27 MHz example.

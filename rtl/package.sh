@@ -19,5 +19,6 @@ trap 'rm -f "$tmp/raw.sv" "$tmp/soundv.sv"; rmdir "$tmp"' EXIT
     sed '1{/^\/\/ Compiled by morty-/d;}' "$tmp/raw.sv"
     sed 's|^|// |' LICENSE
 } > "$tmp/soundv.sv"
+check_rf_attribute "$tmp/soundv.sv"
 verilator --lint-only --top soundv "$tmp/soundv.sv"
 mv "$tmp/soundv.sv" build/release/soundv.sv

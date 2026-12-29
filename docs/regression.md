@@ -8,7 +8,7 @@ artifact contains the generated `soundv.sv`, `SHA256SUMS` and `COMMIT`.
 Attaching a file to a GitHub Release is a separate publication step.
 To enforce these checks at merge time, require the `rtl` job in the repository rules.
 
-CI and local runs use [Goma LM v0.1.0](https://github.com/adachi6k/goma-lm/tree/v0.1.0/target/small)
+CI and local runs use [Goma LM v0.1.1](https://github.com/adachi6k/goma-lm/tree/v0.1.1/target/small)
 without submodules or private credentials. The [dependency pin](../rtl/lm.env)
 records the tag and the commit it resolves to. Setup rejects a different
 revision. The Verilator and Yosys paths both consume the same upstream
@@ -60,13 +60,15 @@ Keep `build/release-test.log` with the tool versions and source and
 firmware hashes. The long playback, synthesis and mapped RAM checks
 below are separate. Board timing and physical audio need hardware tests.
 
-## Goma LM v0.1.0 verification
+## Goma LM v0.1.1 verification
 
-The public tag now resolves to `ccb74db4c8518eaacdc5a72e49b2a1da01ab1675`.
-The original measurements used the earlier tag at
-`cbac437fadbc44829a045ae73e03737960669455`. We compared both checkouts.
-All of `src/`, the Small RTL file list, its design sources and the license
-are byte-identical. Only documentation and upstream test files changed.
+The [upstream fix](https://github.com/adachi6k/goma-lm/releases/tag/v0.1.1)
+adds `(* syn_ramstyle = "rw_check" *)` to the register file. SoundV uses the
+2R1W variant. If Gowin folds a read address register into block RAM, a read
+following a write to the same address can otherwise return the previous value.
+The standalone test rejects an LM copy missing this attribute. Packaging checks
+the expanded array declaration again before replacing `soundv.sv`.
+
 If setup rejects an older cached checkout, preserve it by moving
 `build/goma-lm` to an unused backup path and rerun `make lm`.
 We used Verilator 5.020, RISC-V GCC 13.2, slang with Yosys 0.54+15,
@@ -79,13 +81,37 @@ and Yosys 0.70+post.
 | SystemVerilog boot test | Silent boot, stereo reference, 562/563-clock timing, stop, reload and fault recovery passed |
 | `make test-small4` | 512 register checks plus trap and minimal CSR tests passed |
 
+### Gowin synthesis
+
+Gowin Education V1.9.11.03 synthesized both the LM Small file list and the
+Morty package for GW5AST-LV138PG484AC1/I0 revision C with top `soundv`
+and default clock parameter. We used SystemVerilog 2017 and synthesis only.
+To check the package, run `gw_sh` on this Tcl script in `build/release/`
+after `make package`.
+
+```tcl
+set_device GW5AST-LV138PG484AC1/I0 -device_version C
+add_file -type verilog soundv.sv
+set_option -top_module soundv
+set_option -verilog_std sysv2017
+run syn
+```
+
+Keep `rw_check` in native Gowin builds. Synthesis alone does not verify
+post-route timing or hardware read-after-write behavior.
+
 ### GW1N synthesis
+
+Yosys 0.70+post treats `rw_check` as an unsupported RAM implementation.
+[The benchmark script](../bench/rtl.sh) removes only this attribute value
+from the in-memory design before `synth_gowin`. This leaves the source
+and packaged SystemVerilog intact. The following counts use this Yosys flow.
 
 Install the [synthesis tools](../rtl/README.md#optional-gw1n-synthesis).
 Run `make audio-area CLOCK_KHZ=27000` for the game clock setting or
 `make audio-area` for the default 50 MHz setting. Each run replaces
 `build/screen/synth.log`. Both measurements were reproduced with LM
-`ccb74db`. Use `make audio-test` for workloads and `make small4` for
+`cefb024`. Use `make audio-test` for workloads and `make small4` for
 the CPU alone. These are Yosys `synth_gowin` cell counts.
 The LUT total sums LUT1 through LUT4. ALUs and distributed RAM are separate.
 
@@ -94,12 +120,12 @@ The LUT total sums LUT1 through LUT4. ALUs and distributed RAM are separate.
 | LM Small CPU | 289 | 504 | 1,318 | 1,822 | 3,933 | 1,755 | 364 | 4 | 57 | 0 |
 | Prototype `5ec3600`, 27 MHz | 466 | 535 | 1,489 | 1,982 | 4,472 | 1,867 | 441 | 4 | 73 | 8 |
 | Prototype `5ec3600`, 50 MHz | 457 | 730 | 1,570 | 2,034 | 4,791 | 1,866 | 439 | 4 | 73 | 8 |
-| SoundV v0.1.0, 27 MHz | 262 | 489 | 1,501 | 1,794 | 4,046 | 1,867 | 441 | 4 | 73 | 8 |
-| SoundV v0.1.0, 50 MHz | 335 | 526 | 1,547 | 1,834 | 4,242 | 1,866 | 439 | 4 | 73 | 8 |
+| SoundV v0.1.1, 27 MHz | 262 | 489 | 1,501 | 1,794 | 4,046 | 1,867 | 441 | 4 | 73 | 8 |
+| SoundV v0.1.1, 50 MHz | 335 | 526 | 1,547 | 1,834 | 4,242 | 1,866 | 439 | 4 | 73 | 8 |
 
 Both SoundV builds include the CPU and peripherals. At each setting the
 separate sources and the Morty 0.9.0 package gave the same counts for the
-same revision. The [v0.1.0 release](https://github.com/adachi6k/SoundV/releases/tag/v0.1.0)
+same revision. The [v0.1.1 release](https://github.com/adachi6k/SoundV/releases/tag/v0.1.1)
 uses `core dsp`. The earlier prototype at `5ec3600` used `core u_lm`. Code that references an
 internal instance must account for this change. The public ports are unchanged.
 
@@ -117,13 +143,13 @@ test and use the same [synthesis tools](../rtl/README.md#optional-gw1n-synthesis
 ```sh
 for k in 27000 50000; do
   "${SLANG_YOSYS:-$HOME/oss-cad-suite/bin/yosys}" -m slang -p "read_slang --top soundv --single-unit --allow-use-before-declare -G CLOCK_KHZ=$k -DSYNTHESIS build/release/soundv.sv; write_rtlil build/release/$k.il"
-  yosys -p "read_rtlil build/release/$k.il; synth_gowin -top soundv -json build/release/$k.json; stat"
+  yosys -p "read_rtlil build/release/$k.il; setattr -unset syn_ramstyle a:syn_ramstyle=rw_check; synth_gowin -top soundv -json build/release/$k.json; stat"
 done
 ```
 
 The previous public core (`588aa15`) used 9,906 LUTs with peripherals.
 The historical development prototype used 4,098 LUTs. Neither result is
-a measurement of v0.1.0. Placement, timing and hardware playback for this
+a measurement of v0.1.1. Placement, timing and hardware playback for this
 release remain unverified. The optional `make bench synth` targets use
 the standard OBI CPU for comparison.
 

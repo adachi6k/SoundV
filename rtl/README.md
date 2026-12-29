@@ -31,10 +31,16 @@ bash rtl/setup.sh
 ```
 
 In a full SoundV tree, `make lm` runs this same script. It clones
-[Goma LM v0.1.0](https://github.com/adachi6k/goma-lm/tree/v0.1.0)
+[Goma LM v0.1.1](https://github.com/adachi6k/goma-lm/tree/v0.1.1)
 to `build/goma-lm` and checks the commit against [lm.env](lm.env).
 To work offline, set `LM` to an existing checkout of that commit.
 Setup leaves existing checkouts untouched and rejects mismatches.
+
+When upgrading, move an older `build/goma-lm` to an unused backup path
+and rerun `make lm`, or set `LM` to a clean v0.1.1 checkout. Regenerate
+the file list and any packaged IP. Keep the [Gowin register file attribute](../docs/regression.md#gowin-synthesis)
+when importing the RTL. See the [Yosys-specific handling](../docs/regression.md#gw1n-synthesis)
+if using `synth_gowin`.
 
 SoundV reads `target/small/rtl.f` relative to its directory. The official
 LM Small adapter supplies the one-cycle SRAM interface, RV32I_Zmmul

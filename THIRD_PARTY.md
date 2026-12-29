@@ -5,17 +5,17 @@ external RTL used by the standalone IP.** The single-file release includes it.
 
 | What you use | What you need |
 |---|---|
-| [Released `soundv.sv`](https://github.com/adachi6k/SoundV/releases/tag/v0.1.0) | A SystemVerilog toolchain. The file contains the CPU and SoundV peripherals. Load firmware separately. |
+| [Released `soundv.sv`](https://github.com/adachi6k/SoundV/releases/tag/v0.1.1) | A SystemVerilog toolchain. The file contains the CPU and SoundV peripherals. Load firmware separately. |
 | [RTL source tree](rtl/README.md) | Run `make lm` to fetch and verify Goma LM. |
 | Host tests and WAV demo | A C compiler, Make and Python 3. No RTL checkout is needed. |
 
 ## RTL in the release
 
-[Goma LM v0.1.0](https://github.com/adachi6k/goma-lm/tree/v0.1.0/target/small)
-is pinned to `ccb74db4c8518eaacdc5a72e49b2a1da01ab1675` in [rtl/lm.env](rtl/lm.env).
-The [Small file list](https://github.com/adachi6k/goma-lm/blob/v0.1.0/target/small/rtl.f)
+[Goma LM v0.1.1](https://github.com/adachi6k/goma-lm/tree/v0.1.1/target/small)
+is pinned to `cefb024bf57d45c4edd50b9024db2a78558b7748` in [rtl/lm.env](rtl/lm.env).
+The [Small file list](https://github.com/adachi6k/goma-lm/blob/v0.1.1/target/small/rtl.f)
 selects the CPU and local memory adapter. The selected sources use
-[Apache-2.0](https://github.com/adachi6k/goma-lm/blob/v0.1.0/LICENSE).
+[Apache-2.0](https://github.com/adachi6k/goma-lm/blob/v0.1.1/LICENSE).
 
 The [packaging script](rtl/package.sh) uses [Morty 0.9.0](https://github.com/pulp-platform/morty/releases/tag/v0.9.0)
 to expand includes with `SYNTHESIS` defined and prefix internal names.

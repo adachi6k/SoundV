@@ -1,6 +1,10 @@
 #!/bin/bash
 set -eu
 source rtl/files.sh
+# Yosys interprets Gowin's forwarding request as an unavailable RAM type.
+# Limit the exception to this value, in memory, before synth_gowin only.
+yosys_ram_fix='setattr -unset syn_ramstyle a:syn_ramstyle=rw_check;'
+
 variant=${2:-obi}
 out=build
 top=bench/legacy/direct.sv
@@ -53,7 +57,7 @@ synth)
         prep='hierarchy -top core; proc; setattr -mod -set keep_hierarchy 1 csr$* ifu$* dvu$* mlu$* rf_2r2w$* lsu$* alu$* rvt$* rvdasm$*; flatten; opt; opt_hier; opt; opt_hier; opt;'
     fi
     "${SLANG_YOSYS:-$HOME/oss-cad-suite/bin/yosys}" -m slang -p "read_slang --top core --single-unit --allow-use-before-declare $flags ${files[*]}; write_rtlil $out/core.il" > "$out/elab.log"
-    yosys -p "read_rtlil $out/core.il; $prep synth_gowin $opts -top core -json $out/core.json; stat" > "$out/synth.log"
+    yosys -p "read_rtlil $out/core.il; $yosys_ram_fix $prep synth_gowin $opts -top core -json $out/core.json; stat" > "$out/synth.log"
     tail -32 "$out/synth.log" ;;
 hdmi-il)
     "${SLANG_YOSYS:-$HOME/oss-cad-suite/bin/yosys}" -m slang -p "read_slang --top soundv --single-unit --allow-use-before-declare -G CLOCK_KHZ=27000 $flags ${files[*]}; rename soundv sound; write_rtlil ${HDMI_OUT}/sound.il" >"$HDMI_OUT/elab.log" ;;
@@ -68,7 +72,7 @@ sound-area)
     echo "SoundV SystemVerilog GW1N synthesis at CLOCK_KHZ=$khz"
     mkdir -p build/screen
     "${SLANG_YOSYS:-$HOME/oss-cad-suite/bin/yosys}" -m slang -p "read_slang --top soundv --single-unit --allow-use-before-declare -G CLOCK_KHZ=$khz $flags ${files[*]}; write_rtlil build/screen/sound.il" >build/screen/elab.log
-    yosys -p "read_rtlil build/screen/sound.il; synth_gowin -top soundv -json build/screen/sound.json; stat" >build/screen/synth.log
+    yosys -p "read_rtlil build/screen/sound.il; $yosys_ram_fix synth_gowin -top soundv -json build/screen/sound.json; stat" >build/screen/synth.log
     tail -32 build/screen/synth.log ;;
 game)
     verilator --cc --exe --build -j 4 -Wno-fatal --Mdir build/game/obj --top sound -DGAME_TEST $flags "${files[@]}" "$PWD/bench/game/test.cpp" "$PWD/build/game/reference.o" ;;

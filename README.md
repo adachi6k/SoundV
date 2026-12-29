@@ -1,6 +1,6 @@
 # SoundV
 
-[日本語](README.ja.md) · [Download IP v0.1.0](https://github.com/adachi6k/SoundV/releases/download/v0.1.0/soundv.sv) · [Listen](#listen-on-your-computer) · [RTL](#integrate-the-rtl) · [Results](#performance-and-area) · [Apache-2.0](LICENSE)
+[日本語](README.ja.md) · [Download IP v0.1.1](https://github.com/adachi6k/SoundV/releases/download/v0.1.1/soundv.sv) · [Listen](#listen-on-your-computer) · [RTL](#integrate-the-rtl) · [Results](#performance-and-area) · [Apache-2.0](LICENSE)
 
 <img align="right" width="132" src="docs/images/soundv-mascot.png" alt="Goma LM mascot wearing orange headphones">
 
@@ -66,13 +66,18 @@ for the RTL tools. All commands below run from the SoundV root.
 
 ## Integrate the RTL
 
-[Goma LM v0.1.0](https://github.com/adachi6k/goma-lm/tree/v0.1.0/target/small)
+[Goma LM v0.1.1](https://github.com/adachi6k/goma-lm/tree/v0.1.1/target/small)
 is the only external RTL dependency. SoundV uses LM Small directly.
 No submodules, ScreenV checkout or board tools are required.
 
+**Upgrading a Gowin design from v0.1.0?** Replace the entire single file or
+update the LM checkout, then resynthesize. Goma LM v0.1.1 adds
+[`rw_check` to the register file](docs/regression.md#gowin-synthesis)
+to prevent stale reads after a write. The host API and firmware format are unchanged.
+
 ### Single-file release
 
-Download [**soundv.sv** (v0.1.0)](https://github.com/adachi6k/SoundV/releases/download/v0.1.0/soundv.sv) and verify the SHA-256 in the [release notes](https://github.com/adachi6k/SoundV/releases/tag/v0.1.0).
+Download [**soundv.sv** (v0.1.1)](https://github.com/adachi6k/SoundV/releases/download/v0.1.1/soundv.sv) and verify the SHA-256 in the [release notes](https://github.com/adachi6k/SoundV/releases/tag/v0.1.1).
 Add this file alone to the FPGA project and instantiate `soundv`. Load firmware separately.
 The download includes LM Small. The source file `rtl/soundv.sv` requires the LM file list.
 Choose one integration path to avoid duplicate definitions.
@@ -80,7 +85,7 @@ Choose one integration path to avoid duplicate definitions.
 Morty prefixes internal modules and packages with `soundv_` so a host can use
 its own LM. For a single-file build, start at step 2 of [Connect your FPGA](#connect-your-fpga).
 The commands below build `build/release/soundv.sv` from your checkout.
-Use the v0.1.0 tag to reproduce the published file.
+Use the v0.1.1 tag to reproduce the published file.
 
 To build it with [Morty 0.9.0](https://github.com/pulp-platform/morty/releases/tag/v0.9.0)
 on Ubuntu 24.04 x86-64, install the host tools above and run the following.
@@ -184,8 +189,8 @@ excluding timer waits. Load uses the mean cost at 48,000 frames/s.
 
 | Build | Timer setting | LUT1–4 | FF | ALU | MULT18X18 | RAM16SDP4 | SP |
 |---|---|---:|---:|---:|---:|---:|---:|
-| v0.1.0 | 27 MHz | 4,046 | 1,867 | 441 | 4 | 73 | 8 |
-| v0.1.0 | 50 MHz | 4,242 | 1,866 | 439 | 4 | 73 | 8 |
+| v0.1.1 | 27 MHz | 4,046 | 1,867 | 441 | 4 | 73 | 8 |
+| v0.1.1 | 50 MHz | 4,242 | 1,866 | 439 | 4 | 73 | 8 |
 
 The source and single-file builds gave identical counts. The timer setting specifies the intended
 input clock. Placement, timing and hardware playback remain unverified for this revision.

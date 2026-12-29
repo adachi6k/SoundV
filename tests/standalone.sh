@@ -16,3 +16,12 @@ if grep -Eq '/(vendor|bench|legacy|fpga_common)/' out/soundv.f; then
     exit 1
 fi
 echo "PASS standalone RTL with only LM src/ and target/small/"
+
+# A cached LM without the Gowin read-after-write attribute must not be used.
+sed -i '/syn_ramstyle.*rw_check/s/[(][*].*[*][)]//' lm/src/rf_2r1w.sv
+if bash rtl/files.sh stale 2>stale.log; then
+    echo "Accepted a register file without Gowin rw_check" >&2
+    exit 1
+fi
+grep -q rw_check stale.log
+echo "PASS reject missing Gowin rw_check"

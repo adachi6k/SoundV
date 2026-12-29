@@ -17,9 +17,12 @@ HDMI、I2S、クロック境界の処理は接続先で用意する。
 ## 単独ビルド
 
 [ツールの準備](../docs/build.md) 後、`make lm` または下記の `setup.sh` で
-Goma LM v0.1.0 を `build/goma-lm` に取得し、[固定SHA](lm.env) を確認する。
+Goma LM v0.1.1 を `build/goma-lm` に取得し、[固定SHA](lm.env) を確認する。
 既存のチェックアウトを使うなら `LM` に絶対パスを指定する。版が違う場合は変更せず停止する。
 ScreenV、サブモジュール、LMソースの書き換えは不要。空白のないパスに `rtl/` だけをコピーしても使える。
+
+旧版の `build/goma-lm` は未使用のパスへ退避してから再取得し、ファイル一覧と配布ファイルを再生成する。
+Gowinではレジスタファイルの `rw_check` を保持する。[Yosysでの処理](../docs/regression.md#gw1n-synthesis)は面積測定用。
 
 ```sh
 bash rtl/setup.sh
