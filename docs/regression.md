@@ -2,9 +2,11 @@
 
 The standalone CI job runs on pushes and pull requests without external RTL.
 `make check` includes the [host callback tests](../tests/test_host.c).
-The RTL job runs on pull requests and manual dispatch. Every RTL step must
-pass for that job to succeed. To enforce this at merge time, require the
-`rtl` status check in the repository rules.
+The RTL job runs on pull requests, manual dispatch and pushes of `v*` tags.
+It runs `make pr-test` and `make package-test`. The `soundv-rtl` Actions
+artifact contains the generated `soundv.sv`, `SHA256SUMS` and `COMMIT`.
+Attaching a file to a GitHub Release is a separate publication step.
+To enforce these checks at merge time, require the `rtl` job in the repository rules.
 
 CI and local runs use [Goma LM v0.1.0](https://github.com/adachi6k/goma-lm/tree/v0.1.0/target/small)
 without submodules or private credentials. The [dependency pin](../rtl/lm.env)
@@ -15,7 +17,7 @@ revision. The Verilator and Yosys paths both consume the same upstream
 ## Reproduce locally
 
 Start with a clean SoundV tree. Install the [RTL tools](../rtl/README.md)
-and [game firmware tools](../README.md#build-the-game-firmware).
+and [game firmware tools](../examples/minimal/README.md).
 Use `make lm` or set `LM` to a checkout of the pinned commit.
 
 ```sh
@@ -31,13 +33,25 @@ clock settings and results.
 
 ## Before each release
 
-From a clean checkout with the tools above and Icarus Verilog installed, run
+Use a clean checkout with the tools above, Icarus Verilog and
+[Morty 0.9.0](../README.md#single-file-release) on `PATH`.
 
 ```sh
+make lm
 make release-test
+make package-test
 ```
 
-This runs the host tests, WAV preview, loader tests and the full PR suite
+The package test runs the 50 MHz public-pin test and the 27 MHz game boot
+and recovery test against the single file. It also checks for name conflicts
+with unprefixed LM Small. For a release, verify `sha256sum -c SHA256SUMS`
+inside the extracted CI artifact. Match `COMMIT` to the intended tag, attach
+the verified file, and include its SHA-256 and source commit in the release notes.
+After making the repository public, check the asset download and the English
+and Japanese README players while signed out. Confirm playback with sound
+after unmuting, and check the MP4 and MP3 fallback links.
+
+The separate `release-test` target runs the host tests, WAV preview, loader tests and the full PR suite
 against the same SystemVerilog file list used for integration. The 27 MHz
 boot test checks silent startup, PLAY, both PCM channels, 562/563-clock
 intervals, stop, warm restart, reload and fault recovery. The minimal
@@ -75,11 +89,37 @@ Run `make audio-area CLOCK_KHZ=27000` for the game clock setting or
 the CPU alone. These are Yosys `synth_gowin` cell counts.
 The LUT total sums LUT1 through LUT4. ALUs and distributed RAM are separate.
 
-| v0.1.0 scope | LUT1 | LUT2 | LUT3 | LUT4 | Total | FF | ALU | MULT18X18 | RAM16SDP4 | SP |
+| Build and timer setting | LUT1 | LUT2 | LUT3 | LUT4 | Total | FF | ALU | MULT18X18 | RAM16SDP4 | SP |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | LM Small CPU | 289 | 504 | 1,318 | 1,822 | 3,933 | 1,755 | 364 | 4 | 57 | 0 |
-| SoundV with peripherals, 27 MHz | 262 | 489 | 1,501 | 1,794 | 4,046 | 1,867 | 441 | 4 | 73 | 8 |
-| SoundV with peripherals, 50 MHz | 335 | 526 | 1,547 | 1,834 | 4,242 | 1,866 | 439 | 4 | 73 | 8 |
+| SoundV v0.1.0, 27 MHz | 466 | 535 | 1,489 | 1,982 | 4,472 | 1,867 | 441 | 4 | 73 | 8 |
+| SoundV v0.1.0, 50 MHz | 457 | 730 | 1,570 | 2,034 | 4,791 | 1,866 | 439 | 4 | 73 | 8 |
+| SoundV main, 27 MHz | 262 | 489 | 1,501 | 1,794 | 4,046 | 1,867 | 441 | 4 | 73 | 8 |
+| SoundV main, 50 MHz | 335 | 526 | 1,547 | 1,834 | 4,242 | 1,866 | 439 | 4 | 73 | 8 |
+
+Both SoundV builds include the CPU and peripherals. At each setting the
+separate sources and the Morty 0.9.0 package gave the same counts for the
+same revision. The [v0.1.0 release](https://github.com/adachi6k/SoundV/releases/tag/v0.1.0)
+at `5ec3600` uses `core u_lm`. Main uses `core dsp`. Code that references an
+internal instance must account for this change. The public ports are unchanged.
+
+A controlled rebuild changing only the instance name reproduced the difference.
+With slang in Yosys 0.54+15 (`cd71f190c`) and Yosys 0.70+post (`0c11ea098`),
+`dsp` and the former `dut` both yielded 4,046 / 4,242 LUTs. For comparison,
+`cpu` yielded 4,244 / 4,092 and `lm_core` yielded 4,185 / 4,206.
+We chose `dsp` for the lowest observed 27 MHz count and a reduction at
+50 MHz relative to v0.1.0. Mapping is sensitive to naming. Repeat the
+measurement for your own tools and top level.
+
+To check the package separately, run `make package` for the revision under
+test and use the same [synthesis tools](../rtl/README.md#optional-gw1n-synthesis).
+
+```sh
+for k in 27000 50000; do
+  "${SLANG_YOSYS:-$HOME/oss-cad-suite/bin/yosys}" -m slang -p "read_slang --top soundv --single-unit --allow-use-before-declare -G CLOCK_KHZ=$k -DSYNTHESIS build/release/soundv.sv; write_rtlil build/release/$k.il"
+  yosys -p "read_rtlil build/release/$k.il; synth_gowin -top soundv -json build/release/$k.json; stat"
+done
+```
 
 The previous public core (`588aa15`) used 9,906 LUTs with peripherals.
 The historical development prototype used 4,098 LUTs. Neither result is

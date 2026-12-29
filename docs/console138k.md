@@ -77,7 +77,10 @@ Windows カメラ終了後、同一 USB キャプチャの映像と音声を同�
 
 The `show` manifest used by `make loader-inputs` now checks the Goma LM v0.1.0
 netlist generated with slang in Yosys 0.54+15 and exported by Yosys 0.70+post.
-Only the `sound.v` digest changed. For the original board experiment, use the
+The CPU instance name affects the generated `sound.v` digest. Use the
+manifest from the same revision as the RTL. The v0.1.0 tag predates the
+loader checksum correction. Use main for the optional loader build.
+For the original board experiment, use the
 [historical manifest](https://github.com/adachi6k/SoundV/blob/2a0b3a5/bench/hdmi/console138k/diagnostic/show.sha256)
 with its matching sources. The earlier hardware results apply to that build.
 

@@ -2,7 +2,7 @@
 
 [日本語](vision.ja.md) · [Roadmap](roadmap.md) · [README](../README.md)
 
-Status snapshot: 2026-12-29. This is an experimental project, not a claim that a CPU is inherently better than dedicated audio RTL.
+This experimental project compares programmable and dedicated audio designs. The results below reflect the measured workloads as of 2026-12-29.
 
 ## Research questions
 
@@ -19,7 +19,7 @@ ScreenV is one application, not a required dependency. Other applications should
 | PCM, PSG, FM and effects | Basic implementations and game firmware exist. Eight PCM voices measured; 16 voices evaluated in an earlier mixer benchmark, not guaranteed for every firmware. Full ADSR, interpolation, standard compressed formats and external sample streaming remain future work. |
 | Firmware replacement without FPGA rebuild | Demonstrated with the loader; broader application profiles remain to be demonstrated. |
 | ScreenV integration | Playback demonstrated on an earlier Tang Console 138K prototype; current standalone revision has not been independently verified on hardware. |
-| Small footprint | Provisional 2,000 LUT target not met: 4,046/4,242 LUT1–4 at 27/50 MHz timer settings, plus other resources. These are synthesis counts, not timing closure. |
+| Small footprint | [GW1N synthesis](regression.md#gw1n-synthesis) at 27/50 MHz gives 4,472/4,791 LUTs for v0.1.0 and 4,046/4,242 for main. Both exceed the 2,000 LUT target. Timing remains unverified. |
 | Tang Nano 9K standalone | Placement, routing, timing and hardware playback remain unverified. |
 | Packed SIMD (RISC-V P) | Draft ISA and candidate instructions studied; implementation and performance/area benefits not measured. |
 | Dedicated RTL comparison | PCM compute-only comparison completed; dedicated RTL wins in this case. Full-system and multifunction comparisons remain open. |

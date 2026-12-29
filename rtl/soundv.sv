@@ -45,7 +45,7 @@ module soundv #(
     assign resp.rvalid = valid;
     assign resp.rdata = ram_result ? ram_data : data;
     assign resp.err = 0;
-    core u_lm(.clk, .rst(!active), .bus, .resp);
+    core dsp(.clk, .rst(!active), .bus, .resp);
 
     always_ff @(posedge clk) begin
         ram_data <= ram[idx];
