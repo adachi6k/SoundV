@@ -92,15 +92,15 @@ The LUT total sums LUT1 through LUT4. ALUs and distributed RAM are separate.
 | Build and timer setting | LUT1 | LUT2 | LUT3 | LUT4 | Total | FF | ALU | MULT18X18 | RAM16SDP4 | SP |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | LM Small CPU | 289 | 504 | 1,318 | 1,822 | 3,933 | 1,755 | 364 | 4 | 57 | 0 |
-| SoundV v0.1.0, 27 MHz | 466 | 535 | 1,489 | 1,982 | 4,472 | 1,867 | 441 | 4 | 73 | 8 |
-| SoundV v0.1.0, 50 MHz | 457 | 730 | 1,570 | 2,034 | 4,791 | 1,866 | 439 | 4 | 73 | 8 |
-| SoundV main, 27 MHz | 262 | 489 | 1,501 | 1,794 | 4,046 | 1,867 | 441 | 4 | 73 | 8 |
-| SoundV main, 50 MHz | 335 | 526 | 1,547 | 1,834 | 4,242 | 1,866 | 439 | 4 | 73 | 8 |
+| Prototype `5ec3600`, 27 MHz | 466 | 535 | 1,489 | 1,982 | 4,472 | 1,867 | 441 | 4 | 73 | 8 |
+| Prototype `5ec3600`, 50 MHz | 457 | 730 | 1,570 | 2,034 | 4,791 | 1,866 | 439 | 4 | 73 | 8 |
+| SoundV v0.1.0, 27 MHz | 262 | 489 | 1,501 | 1,794 | 4,046 | 1,867 | 441 | 4 | 73 | 8 |
+| SoundV v0.1.0, 50 MHz | 335 | 526 | 1,547 | 1,834 | 4,242 | 1,866 | 439 | 4 | 73 | 8 |
 
 Both SoundV builds include the CPU and peripherals. At each setting the
 separate sources and the Morty 0.9.0 package gave the same counts for the
 same revision. The [v0.1.0 release](https://github.com/adachi6k/SoundV/releases/tag/v0.1.0)
-at `5ec3600` uses `core u_lm`. Main uses `core dsp`. Code that references an
+uses `core dsp`. The earlier prototype at `5ec3600` used `core u_lm`. Code that references an
 internal instance must account for this change. The public ports are unchanged.
 
 A controlled rebuild changing only the instance name reproduced the difference.
@@ -108,7 +108,7 @@ With slang in Yosys 0.54+15 (`cd71f190c`) and Yosys 0.70+post (`0c11ea098`),
 `dsp` and the former `dut` both yielded 4,046 / 4,242 LUTs. For comparison,
 `cpu` yielded 4,244 / 4,092 and `lm_core` yielded 4,185 / 4,206.
 We chose `dsp` for the lowest observed 27 MHz count and a reduction at
-50 MHz relative to v0.1.0. Mapping is sensitive to naming. Repeat the
+50 MHz relative to the prototype. Mapping is sensitive to naming. Repeat the
 measurement for your own tools and top level.
 
 To check the package separately, run `make package` for the revision under

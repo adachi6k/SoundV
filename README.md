@@ -182,14 +182,10 @@ excluding timer waits. Load uses the mean cost at 48,000 frames/s.
 
 | Build | Timer setting | LUT1–4 | FF | ALU | MULT18X18 | RAM16SDP4 | SP |
 |---|---|---:|---:|---:|---:|---:|---:|
-| v0.1.0 | 27 MHz | 4,472 | 1,867 | 441 | 4 | 73 | 8 |
-| v0.1.0 | 50 MHz | 4,791 | 1,866 | 439 | 4 | 73 | 8 |
-| main | 27 MHz | 4,046 | 1,867 | 441 | 4 | 73 | 8 |
-| main | 50 MHz | 4,242 | 1,866 | 439 | 4 | 73 | 8 |
+| v0.1.0 | 27 MHz | 4,046 | 1,867 | 441 | 4 | 73 | 8 |
+| v0.1.0 | 50 MHz | 4,242 | 1,866 | 439 | 4 | 73 | 8 |
 
-For each revision, the source build and the single-file build agreed.
-Changing the internal CPU instance name from `u_lm` to `dsp` reduced the
-mapped LUT count with this toolchain. The timer setting specifies the intended
+The source and single-file builds gave identical counts. The timer setting specifies the intended
 input clock. Placement, timing and hardware playback remain unverified for this revision.
 [Reproduce the synthesis](docs/regression.md#gw1n-synthesis) with
 `make audio-area CLOCK_KHZ=27000` or `make audio-area` for 50 MHz.
