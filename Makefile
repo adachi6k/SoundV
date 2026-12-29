@@ -162,6 +162,15 @@ quest-test: game
 check: test game-host
 	python3 -m unittest discover -s tests
 
+.PHONY: package package-test
+package: lm
+	bash rtl/package.sh
+
+package-test: package
+	verilator --binary -j 4 --Mdir build/release/obj --top tb_soundv build/release/soundv.sv tests/tb_soundv.sv
+	build/release/obj/Vtb_soundv
+	@bash -ec 'source rtl/files.sh; soundv_sources; verilator --lint-only --top soundv -DSYNTHESIS -I"$$lm/src" "$${files[@]}" build/release/soundv.sv'
+
 .PHONY: rtl rtl-test
 rtl:
 	bash rtl/files.sh build/rtl

@@ -44,6 +44,29 @@ RTLツールには空白を含まないパスを使い、以降のコマンド�
 外部RTL依存は [Goma LM v0.1.0](https://github.com/adachi6k/goma-lm/tree/v0.1.0/target/small) だけです。
 公式のLM Smallを直接使います。サブモジュールの初期化、ScreenV、ボード用ツールは不要です。
 
+### リリース版を1ファイルで組み込む
+
+ScreenVなど、すでにGoma LMを使っている設計には **`build/release/soundv.sv`** だけを
+SystemVerilogとして追加します。LM Smallも含まれています。トップ名は **`soundv`** のままで、
+ポートと `CLOCK_KHZ` も変わりません。Mortyが内部モジュール名とパッケージ名に
+`soundv_` を付けます（例：`soundv_LM`、`soundv_obi_pkg`）。
+この場合は「ホストとオーディオ出力を接続する」の手順1を省略してください。
+
+Ubuntu 24.04 x86-64で自分で生成する場合は、上記のホスト用ツールに加えて
+[Morty 0.9.0](https://github.com/pulp-platform/morty/releases/tag/v0.9.0) を次の手順で使います。
+
+```sh
+sudo apt-get install -y curl verilator
+mkdir -p build
+curl -fL https://github.com/pulp-platform/morty/releases/download/v0.9.0/morty-ubuntu.22.04-x86_64.tar.gz -o build/morty.tar.gz
+echo 'fc4665d329ec18b106825dfbb1d0ccf600d1d052508ba33cec89709448fbb32b  build/morty.tar.gz' | sha256sum -c -
+tar -xzf build/morty.tar.gz -C build morty
+make package-test MORTY=./build/morty
+```
+
+Mortyが `PATH` にあれば `make package` で生成とlintができます。
+`make package-test` では公開端子のシミュレーションと、元のLM Smallとの同時読み込みも確認します。
+
 ### 左右の最初のサンプルを確認する
 
 上記のホスト用ツールに加えて次のツールを導入し、[最小接続例](examples/minimal/README.ja.md)を実行します。

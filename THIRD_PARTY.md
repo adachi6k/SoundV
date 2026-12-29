@@ -17,6 +17,10 @@ The earlier MIT multiport RAM, PULP debug logic, JTAG, VDP and HDMI are
 outside the standalone core. SoundV ships SystemVerilog sources. The build
 fetches Goma LM separately and checks its revision.
 
+[Morty 0.9.0](https://github.com/pulp-platform/morty) is a build tool for
+the single-file release. That file embeds the pinned LM Small sources with
+expanded includes and renamed internal symbols under Apache-2.0.
+
 | Task | External RTL needed |
 |---|---|
 | Host tests and WAV preview (`make check game-demo`) | None |

@@ -45,6 +45,30 @@ for the RTL tools. All commands below run from the SoundV root.
 is the only external RTL dependency. SoundV uses LM Small directly.
 No submodules, ScreenV checkout or board tools are required.
 
+### Single-file release
+
+For a host that already uses Goma LM, add only **`build/release/soundv.sv`**
+as SystemVerilog and instantiate **`soundv`** as usual. It includes LM Small.
+Morty prefixes internal modules and packages with `soundv_` (for example,
+`soundv_LM` and `soundv_obi_pkg`). The ports and `CLOCK_KHZ` are unchanged.
+Skip step 1 under “Connect your FPGA” when using this file.
+
+To build it with [Morty 0.9.0](https://github.com/pulp-platform/morty/releases/tag/v0.9.0)
+on Ubuntu 24.04 x86-64, install the host tools above and run the following.
+
+```sh
+sudo apt-get install -y curl verilator
+mkdir -p build
+curl -fL https://github.com/pulp-platform/morty/releases/download/v0.9.0/morty-ubuntu.22.04-x86_64.tar.gz -o build/morty.tar.gz
+echo 'fc4665d329ec18b106825dfbb1d0ccf600d1d052508ba33cec89709448fbb32b  build/morty.tar.gz' | sha256sum -c -
+tar -xzf build/morty.tar.gz -C build morty
+make package-test MORTY=./build/morty
+```
+
+With Morty on `PATH`, run `make package` to generate and lint the file.
+`make package-test` also runs the public-pin simulation and checks that the
+file compiles alongside unprefixed LM Small.
+
 ### Check the first stereo frame
 
 Install the host tools above, then run the [minimal example](examples/minimal/README.md).

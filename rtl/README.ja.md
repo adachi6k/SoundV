@@ -7,6 +7,13 @@ HDMI、I2S、クロック境界の処理は接続先で用意する。
 
 [ScreenVなしで最初のPCMを取得する手順](../examples/minimal/README.ja.md)
 
+## リリース版の組み込み
+
+[リリース版](../README.ja.md#リリース版を1ファイルで組み込む)は `SYNTHESIS` を定義して
+インクルードを展開し、LM Smallを同梱する。SoundV用には配布版の `soundv.sv` だけを追加する。
+トップ名は `soundv`、内部モジュール名とパッケージ名の接頭辞は `soundv_`。
+以下のファイル一覧はソースから組み込む場合だけ使う。
+
 ## 単独ビルド
 
 [ツールの準備](../docs/build.md) 後、`make lm` または下記の `setup.sh` で

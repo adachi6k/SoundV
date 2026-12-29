@@ -9,6 +9,13 @@ domain crossings.
 
 [Run the minimal host and PCM example](../examples/minimal/README.md) without ScreenV.
 
+## Single-file integration
+
+The [release build](../README.md#single-file-release) includes LM Small and
+expands includes with `SYNTHESIS` defined. Compile only the released
+`soundv.sv` for this IP. Its top is `soundv`. Internal module and package names
+start with `soundv_`. The file list below is for source builds only.
+
 ## Prepare the tools and LM
 
 Run the commands from the directory containing `rtl/`. Use paths without

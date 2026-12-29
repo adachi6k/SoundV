@@ -11,11 +11,14 @@ SoundV のソースは [Apache License 2.0](LICENSE) を採用する。
 外部 RTL は Goma LM のみ。LM のサブモジュール初期化は不要。
 `make rtl-test`、`make audio-test`、`make game-test`、`make audio-area` は ScreenV や PULP を使用しない。
 
+単一ファイル版の生成に [Morty 0.9.0](https://github.com/pulp-platform/morty) を使う。
+生成物には固定版のLM Smallをインクルード展開・内部名変更のうえApache-2.0で同梱する。
+
 | 依存先 | 使用箇所 | 参照した表示 |
 |---|---|---|
 | [Goma LM](https://github.com/adachi6k/goma-lm/tree/v0.1.0) | 公式LM Small、2R1W RFを無変更で使用 | Apache-2.0 |
 
-SoundV は SystemVerilog ソースで提供し、Goma LM は別途取得する。
+ソースからのビルドでは Goma LM を別途取得する。
 両方を再配布する場合はそれぞれのライセンスと表示を含める。ボード向けの成果物には個別の依存先も確認する。
 
 ## 比較評価・デモ用の追加依存
