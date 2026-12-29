@@ -1,5 +1,5 @@
-#include "../examples/minimal/player.h"
 #include "Vtop.h"
+#include "player.h"
 #include <array>
 #include <cstdio>
 #include <cstdlib>
@@ -65,10 +65,10 @@ static void write_port(unsigned offset, uint32_t value) {
   }
 }
 
-int main() {
+int main(int argc, char **argv) {
   const sv_io io = {status, write_port};
   std::array<uint32_t, GAME_WORDS> game;
-  std::ifstream f("build/game/game.bin", std::ios::binary);
+  std::ifstream f(argc > 1 ? argv[1] : "build/game/game.bin", std::ios::binary);
   require(f.read(reinterpret_cast<char *>(game.data()), sizeof game) &&
               f.peek() == EOF,
           "game.bin size");

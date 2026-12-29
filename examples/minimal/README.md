@@ -24,8 +24,7 @@ recovery after one bad upload, and a safe stop after two failures.
 
 Set `CLOCK_KHZ` to the actual input clock frequency in kHz. For the
 [flattened export](../../rtl/README.md#export-a-single-verilog-module),
-set the frequency during export and replace `soundv #(.CLOCK_KHZ(CLOCK_KHZ)) audio`
-with `soundv audio`. Use only one copy of the DUT.
+set the frequency during export and define `SOUNDV_EXPORTED` for `top.sv`. Use only one copy of the DUT.
 
 The example decodes a 32-byte window at `0x10000200`. Change both `BASE`
 and the address in `player.c` if relocating it. Drive synchronous active-high

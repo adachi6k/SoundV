@@ -140,6 +140,21 @@ the bank. This restarts playback state from scratch. `SV_STOP` only stops
 background music. Run `make boot-test` with LM and Verilator to check the
 27 MHz public interface.
 
+## Build a standalone kit
+
+From a clean Git checkout with the RTL and firmware tools above, run
+
+```sh
+sudo apt-get install -y unzip
+make package
+```
+
+This builds and tests **`build/soundv-27mhz.zip`** from the current commit.
+The [kit](docs/standalone.md) includes the exported 27 MHz core, firmware,
+host example, licenses and a build manifest. Run `make check` inside the
+extracted kit with Make, GCC and Verilator. It needs no external RTL,
+cross-compiler, Yosys, or network access.
+
 ## Hardware results and limits
 
 On the TangConsole 138K C we verified HDMI video and audio, firmware changes

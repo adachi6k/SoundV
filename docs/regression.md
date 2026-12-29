@@ -47,6 +47,14 @@ Keep `build/release-test.log` with the results and image hashes. This is
 a simulation check. Board timing and physical audio capture require separate
 verification.
 
+## Package verification
+
+`make package` runs the release checks in a fresh archive of the current
+SoundV commit. It extracts the ZIP into a second directory, checks each
+payload against `SHA256SUMS`, and runs the bundled host and PCM test
+against the exported Verilog. The final ZIP is copied to `build/` only
+after all checks pass. Inspect `manifest.json` for provenance.
+
 ## Goma LM v0.1.0 verification
 
 The public tag resolves to `cbac437fadbc44829a045ae73e03737960669455`.

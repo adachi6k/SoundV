@@ -13,7 +13,11 @@ module top #(
     wire selected = addr[31:5] == BASE[31:5] && addr[1:0] == 0;
     assign rdata = (selected && addr[4:0] == 4) ? status : 0;
 
-    soundv #(.CLOCK_KHZ(CLOCK_KHZ)) audio (
+    soundv
+`ifndef SOUNDV_EXPORTED
+        #(.CLOCK_KHZ(CLOCK_KHZ))
+`endif
+    audio (
         .clk, .rst, .host_we(write_en && selected), .host_addr(addr[4:0]),
         .host_wdata(wdata), .status, .sample, .sample_valid(valid)
     );

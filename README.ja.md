@@ -135,6 +135,13 @@ LMとVerilatorがあれば `make boot-test` で27 MHzの公開端子を検証で
 | 楽曲を試聴する | [蒼天の稜線](docs/ridge.md)・[FM Recital](docs/recital.md) |
 | RTL、性能、面積を再測定する | [ツールとビルド手順](docs/build.md)・[測定条件](docs/architecture.md)・[小面積版](docs/compact-lm.md) |
 
+## 単体配布用ZIP
+
+RTL・ファームウェア用ツールと `unzip` を導入し、変更のないGitチェックアウトで
+`make package` を実行すると、現在のコミットから `build/soundv-27mhz.zip` を生成します。
+[同梱手順書](docs/standalone.md) に従い、展開先で `make check` を実行してください。
+Make、GCC、Verilatorだけで試験できます。LMやScreenVの取得は不要です。
+
 ## 実証範囲
 
 TangConsole 138K C で画面と音声のHDMI出力、再合成なしの音源交換、

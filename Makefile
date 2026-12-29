@@ -179,9 +179,13 @@ pr-test release-test: | build
 .PHONY: example-test
 example-test: game rtl
 	$(CC) $(CFLAGS) -c examples/minimal/player.c -o build/rtl/player.o
-	verilator --cc --exe --build -j 4 --top top -GCLOCK_KHZ=27000 --Mdir build/rtl/minimal -f build/rtl/soundv.f examples/minimal/top.sv -CFLAGS "-I$(CURDIR)/src" $(CURDIR)/tests/minimal.cpp $(CURDIR)/build/rtl/player.o
+	verilator --cc --exe --build -j 4 --top top -GCLOCK_KHZ=27000 --Mdir build/rtl/minimal -f build/rtl/soundv.f examples/minimal/top.sv -CFLAGS "-I$(CURDIR)/src -I$(CURDIR)/examples/minimal" $(CURDIR)/tests/minimal.cpp $(CURDIR)/build/rtl/player.o
 	build/rtl/minimal/Vtop
 
 .PHONY: lm
 lm:
 	bash rtl/setup.sh
+
+.PHONY: package
+package: lm
+	bash scripts/package.sh

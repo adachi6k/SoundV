@@ -25,6 +25,10 @@ into one clock-specific Verilog file.
 | Reference CPU comparison (`make bench synth`) | Goma LM v0.1.0 including its bundled PULP debug package |
 | ScreenV co-simulation (`make screen-test`) | SoundV core plus ScreenV, its LM with PULP debug types, and V9968_Cartridge |
 
+The [standalone kit](docs/standalone.md) includes both original license texts
+and the source and transformation information. Keep these documents with the
+generated file. Board artifacts require a separate dependency review.
+
 ## Optional benchmarks and board demos
 
 Historical CPU comparison scripts in `bench/legacy/` require an explicit
