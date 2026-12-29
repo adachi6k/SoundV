@@ -13,6 +13,7 @@ decodes ADPCM, and applies effects. The host can load new firmware into
 | [Run game.bin and capture your first stereo frame](examples/minimal/README.md) | Public Goma LM, Verilator and a RISC-V toolchain |
 | [Write your own firmware](examples/minimal/README.md#write-your-own-firmware) | Audio CPU memory map and sample loop |
 | [Verify a build](docs/regression.md) | PR checks, exported Verilog and GW1N mapped RAM (`make ram-test`) |
+| [Test both complete game loops](docs/regression.md#full-game-loops-at-27-mhz-7) | `make game-long-test` with the 27 MHz RTL timer |
 
 ## Audio specifications
 

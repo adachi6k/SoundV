@@ -111,3 +111,40 @@ This checks functional mapping without placement, timing or board I/O.
 With Goma LM v0.1.0, all 32 responses matched at 750.94 µs simulated
 time, including the untouched bytes. Rebuilding from synthesis reproduced
 the result. The four warnings remain in the synthesis log.
+
+### Full game loops at 27 MHz (#7)
+
+Run `make lm` and `make game-long-test` with the same tools as the PR job.
+Allow about 35 minutes on the tested Ryzen 7 5700X. The default
+`make game-test` retains the short 20-command sequence. Both use the
+unmodified game image, the RTL sample timer and the host C reference.
+
+The long test plays each track for its entire row count times its ticks
+per row, plus 2,048 frames. At frame offsets 128, 256, 128 frames before
+the wrap and at the wrap, the host writes four commands in consecutive
+clocks (effect 1, volume 176, voice 2, volume 224). The second burst
+retriggers the effect before it finishes. The host requests a fade with
+argument 4 at 256 frames past the wrap, then switches to the next track
+after the fade. Each command is checked at the actual firmware read.
+The reference advances at PCM writes and each output must match the oldest
+queued stereo word. FIFO occupancy counts writes minus outputs after each
+clock from the playing flag onward. A sticky fault fails the test.
+
+| Verilator 5.020, Goma LM v0.1.0 | Short | Full loops |
+|---|---:|---:|
+| Clocks after CONTROL start | 20,000,000 | 2,853,504,000 |
+| Simulated seconds | 0.741 | 105.685 |
+| Commands consumed in order | 20/20 | 36/36 |
+| Stereo frames matching C | 35,552 | 5,072,893 |
+| Minimum FIFO occupancy (capacity 8) | 4 | 4 |
+| Underruns | 0 | 0 |
+| Intervals of 562 clocks | 17,776 | 2,536,446 |
+| Intervals of 563 clocks | 17,775 | 2,536,446 |
+
+Fades were consumed after 4,608,261 and 461,056 generated frames from
+each PLAY, past the respective loop lengths of 4,608,000 and 460,800.
+These results cover the specified command schedule and game firmware.
+They do not establish a bound for arbitrary sustained command traffic.
+
+Tested `game.bin` SHA-256 was
+`ae0902a884e71b80a18eec727c95583e3a524d95601107a84fd7823808e4758d`.

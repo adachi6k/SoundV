@@ -12,12 +12,15 @@ $(GAME)/engine.bin: src/game_audio.c src/game_audio.h bench/start.S bench/game/e
 	$(CROSS)objcopy -O binary $(GAME)/engine.elf $@
 $(GAME)/game.bin: $(GAME)/engine.bin $(GAME)/bank.bin bench/game/pack.py
 	python3 bench/game/pack.py $(filter %.bin,$^) $@
-.PHONY: game game-test
+.PHONY: game game-test game-long-test game-model
 game: $(GAME)/game.bin
-game-test: game game-host
+game-model: game game-host
 	$(CC) $(CFLAGS) -DHOST -c src/game_audio.c -o $(GAME)/reference.o
 	bash bench/rtl.sh game small4
+game-test: game-model
 	$(GAME)/obj/Vsound
+game-long-test: game-model
+	$(GAME)/obj/Vsound --long
 
 .PHONY: game-host game-demo
 game-host: $(GAME)/bank.bin
