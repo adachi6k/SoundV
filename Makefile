@@ -156,9 +156,11 @@ check: test game-host
 package: lm
 	bash rtl/package.sh
 
-package-test: package
+package-test: package game game-demo
 	verilator --binary -j 4 --Mdir build/release/obj --top tb_soundv build/release/soundv.sv tests/tb_soundv.sv
 	build/release/obj/Vtb_soundv
+	verilator --cc --exe --build -j 4 --top soundv -GCLOCK_KHZ=27000 --Mdir build/release/boot build/release/soundv.sv $(CURDIR)/tests/boot.cpp
+	build/release/boot/Vsoundv
 	@bash -ec 'source rtl/files.sh; soundv_sources; verilator --lint-only --top soundv -DSYNTHESIS -I"$$lm/src" "$${files[@]}" build/release/soundv.sv'
 
 .PHONY: rtl rtl-test

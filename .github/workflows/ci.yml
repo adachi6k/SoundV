@@ -35,15 +35,20 @@ jobs:
           sudo apt-get install -y verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf
       - name: Check public pins, game startup and reference PCM
         run: make pr-test
-      - name: Package SoundV and test alongside Goma LM
+      - name: Test packaged RTL at 50 and 27 MHz and lint alongside Goma LM
         run: |
           mkdir -p build
           curl -fL https://github.com/pulp-platform/morty/releases/download/v0.9.0/morty-ubuntu.22.04-x86_64.tar.gz -o build/morty.tar.gz
           echo 'fc4665d329ec18b106825dfbb1d0ccf600d1d052508ba33cec89709448fbb32b  build/morty.tar.gz' | sha256sum -c -
           tar -xzf build/morty.tar.gz -C build morty
           make package-test MORTY=./build/morty
+          (cd build/release && sha256sum soundv.sv | tee SHA256SUMS)
+          git rev-parse HEAD > build/release/COMMIT
       - uses: actions/upload-artifact@v4
         with:
           name: soundv-rtl
-          path: build/release/soundv.sv
+          path: |
+            build/release/soundv.sv
+            build/release/SHA256SUMS
+            build/release/COMMIT
           if-no-files-found: error
