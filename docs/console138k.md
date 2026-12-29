@@ -75,6 +75,12 @@ Windows カメラ終了後、同一 USB キャプチャの映像と音声を同�
 
 通常版の生成後、別途 Apache-2.0 の ScreenV 配布版から `fpga/console138k` を指定する。今回参照した `../ScreenV` のコミット 2d9af31 にはこのディレクトリがない。配布版の `board.sv` の SHA256 は `a4dee699cbd192e5ccc4c7bacc05d8d3588bdceb69fbd05e1701f2a130930383`。外部ファイルは作業ディレクトリにコピーしてから加工する。実験の再現用なので GHDL と Yosys が生成する名前にも依存する。合成前に 8 ファイルのハッシュを検査し、異なる場合は停止する。
 
+The `show` manifest used by `make loader-inputs` now checks the Goma LM v0.1.0
+netlist generated with slang in Yosys 0.54+15 and exported by Yosys 0.70+post.
+Only the `sound.v` digest changed. For the original board experiment, use the
+[historical manifest](https://github.com/adachi6k/SoundV/blob/2a0b3a5/bench/hdmi/console138k/diagnostic/show.sha256)
+with its matching sources. The earlier hardware results apply to that build.
+
 ```sh
 make console138k-test
 board=/path/to/ScreenV/fpga/console138k
