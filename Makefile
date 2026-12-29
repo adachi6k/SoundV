@@ -189,3 +189,14 @@ lm:
 .PHONY: package
 package: lm
 	bash scripts/package.sh
+
+GOWIN_SIM ?= /opt/gowin_edu/IDE/simlib/gw1n/prim_sim.v
+.PHONY: ram-test
+ram-test: audio-area
+	python3 tests/mapped_ram.py
+	mkdir -p build/ram
+	$(CROSS)gcc -march=rv32i -mabi=ilp32 -nostdlib -Wl,-Ttext=0x80000000,--build-id=none tests/ram.S -o build/ram/ram.elf
+	$(CROSS)objcopy -O verilog --verilog-data-width=4 --change-addresses=-0x80000000 --pad-to=0x4000 build/ram/ram.elf build/ram/image.hex
+	yosys -q -p 'read_json build/screen/sound.json; write_verilog -noattr build/ram/net.v'
+	iverilog -g2012 -s ram_tb -o build/ram/sim tests/ram_tb.sv build/ram/net.v "$(GOWIN_SIM)"
+	vvp build/ram/sim

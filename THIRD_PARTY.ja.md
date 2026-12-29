@@ -19,6 +19,8 @@ SoundV のソースは [Apache License 2.0](LICENSE) を採用する。
 ボード向けの成果物は対象外。配布時は個別の依存先を確認する。
 
 ## 比較評価・デモ用の追加依存
+追加試験 `make ram-test` はローカルにインストールした Gowin の GW1N 用
+`prim_sim.v` をベンダーの利用条件に従って参照する。リポジトリや単体配布物には含めない。
 
 OBI比較はv0.1.0同梱のPULP型定義を利用。旧版の比較実験のみ開発版 LM `e6b08e2` を利用。Gowin JTAG と multiport RAM に MIT 表示がある。
 

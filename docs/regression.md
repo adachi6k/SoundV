@@ -84,3 +84,30 @@ The historical development prototype used 4,098 LUTs. Neither result is
 a measurement of v0.1.0. Placement, timing and hardware playback for this
 release remain unverified. The optional `make bench synth` targets use
 the standard OBI CPU for comparison.
+
+### GW1N mapped RAM test (#8)
+
+Run `make lm` and `make ram-test` with the synthesis tools above, Icarus
+Verilog 12.0 and the GW1N simulation library from a local Gowin installation.
+Override the path with `make ram-test GOWIN_SIM=/path/to/gw1n/prim_sim.v`.
+The library (header version 1.9.20 here) stays outside SoundV.
+
+The target runs `make audio-area` and checks the actual `soundv` netlist in
+`build/screen/sound.json`. The four range warnings at `brams_map.v:114`
+come from expanding a four-bit input to the 32-bit SP port. Each of the
+eight 4096 × 4 SP blocks uses DI[3:0] and DO[3:0]. The out-of-range input
+bits are above bit 3. No logic consumes the upper outputs. Each byte
+enable controls two blocks sharing the same 12 address bits.
+
+Icarus runs the entire mapped netlist at a simulated 50 MHz. The host
+uploads a stackless RV32I diagnostic in place of the game. It overwrites
+the reset vector after leaving it. Reload the image before restarting.
+The diagnostic writes distinct words at offsets 0x0000, 0x1ffc, 0x2000
+and 0x3ffc, then updates each byte and each aligned halfword in turn.
+The testbench checks all 32 bits after every store through the public PCM
+output. Four final reads check that the restored words remain distinct.
+This checks functional mapping without placement, timing or board I/O.
+
+With Goma LM v0.1.0, all 32 responses matched at 750.94 µs simulated
+time, including the untouched bytes. Rebuilding from synthesis reproduced
+the result. The four warnings remain in the synthesis log.

@@ -30,6 +30,9 @@ and the source and transformation information. Keep these documents with the
 generated file. Board artifacts require a separate dependency review.
 
 ## Optional benchmarks and board demos
+The optional `make ram-test` target uses the GW1N `prim_sim.v` simulation library
+from a local Gowin installation under its vendor terms. SoundV does not
+include the library in the repository or standalone package.
 
 Historical CPU comparison scripts in `bench/legacy/` require an explicit
 development checkout at `e6b08e2` with its original MIT multiport RAM.

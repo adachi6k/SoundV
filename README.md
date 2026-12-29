@@ -12,7 +12,7 @@ decodes ADPCM, and applies effects. The host can load new firmware into
 | [Listen on a PC](#listen-on-your-computer) | Host C compiler and Python |
 | [Run game.bin and capture your first stereo frame](examples/minimal/README.md) | Public Goma LM, Verilator and a RISC-V toolchain |
 | [Write your own firmware](examples/minimal/README.md#write-your-own-firmware) | Audio CPU memory map and sample loop |
-| [Verify a build](docs/regression.md) | PR checks and the exported Verilog test |
+| [Verify a build](docs/regression.md) | PR checks, exported Verilog and GW1N mapped RAM (`make ram-test`) |
 
 ## Audio specifications
 
