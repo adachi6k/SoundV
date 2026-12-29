@@ -14,7 +14,7 @@ or add effects without rebuilding the FPGA bitstream.
 
 https://github.com/user-attachments/assets/563a53b8-faaa-49ed-b3a1-88c0894f3acd
 
-18.9 s · [Download video (MP4)](docs/audio/demo.mp4?raw=true) · [Audio only (MP3)](docs/audio/demo.mp3?raw=true)
+**Unmute the player to hear the demo.** 18.9 s · [Download video (MP4)](docs/audio/demo.mp4?raw=true) · [Audio only (MP3)](docs/audio/demo.mp3?raw=true)
 
 The C reference renders the audio. An offline visualizer shows the active notes
 and stereo PCM peaks. The demo runs without ScreenV or an FPGA.

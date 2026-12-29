@@ -14,7 +14,7 @@ FPGAを再合成せずに、PCMミックス、PSG、FM合成やエフェクト�
 
 https://github.com/user-attachments/assets/563a53b8-faaa-49ed-b3a1-88c0894f3acd
 
-18.9秒 · [動画をダウンロード（MP4）](docs/audio/demo.mp4?raw=true) · [音声のみ（MP3）](docs/audio/demo.mp3?raw=true)
+**再生時にミュートを解除してください。** 18.9秒 · [動画をダウンロード（MP4）](docs/audio/demo.mp4?raw=true) · [音声のみ（MP3）](docs/audio/demo.mp3?raw=true)
 
 音声はC参照版で生成し、発音データと左右のPCMピークをPC上で映像化しました。
 ScreenVやFPGAは不要です。
