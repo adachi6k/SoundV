@@ -14,7 +14,8 @@ mkdir -p "$dest"
     cd "$dest"
     "${SLANG_YOSYS:-$HOME/oss-cad-suite/bin/yosys}" -m slang -p \
         "read_slang --top soundv --single-unit --allow-use-before-declare -G CLOCK_KHZ=$khz $flags ${files[*]} $rtl/soundv.sv; write_rtlil soundv.il" >elab.log
-    # Use FFs for the small register banks while retaining the 16 KiB SRAM.
-    yosys -p 'read_rtlil soundv.il; proc; opt; memory_collect; memory_map */*idskid.mem */*sbuf_id_icode.mem */*rf */commands */samples; pmuxtree; opt; bwmuxmap; setundef -zero; write_verilog -noattr soundv.v' >export.log
+    # Only the one-entry skid buffer needs expansion. Preserve the RF,
+    # instruction queue and FIFOs so downstream synthesis can infer LUT RAM.
+    yosys -p 'read_rtlil soundv.il; proc; opt; memory_collect; memory_map */*idskid.mem; pmuxtree; opt; bwmuxmap; setundef -zero; write_verilog -noattr soundv.v' >export.log
 )
 echo "SoundV ($khz kHz) -> $dest/soundv.v"

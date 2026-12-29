@@ -21,6 +21,7 @@ case "$1" in
         "${SLANG_YOSYS:-$HOME/oss-cad-suite/bin/yosys}" -V
         yosys -V
         make game game-demo rtl-export CLOCK_KHZ=27000
+        yosys -q -s tests/export_memories.ys
         sha256sum build/game/game.bin build/rtl/soundv.v
         verilator --cc --exe --build -j 4 -Wno-fatal --top soundv \
             --Mdir build/rtl/export-test build/rtl/soundv.v "$PWD/tests/boot.cpp"

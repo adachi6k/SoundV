@@ -3,6 +3,11 @@
 This package contains a clock-specific SoundV core and game firmware.
 No Goma LM or ScreenV checkout is needed. Use an extraction path without spaces.
 
+With Yosys 0.70+post targeting GW1N, this 27 MHz Verilog used 4,353 LUTs,
+1,878 FFs, 73 RAM16SDP4 cells, 8 SP blocks and 4 MULT18X18 cells. The
+corresponding SystemVerilog used 4,046 LUTs. Check RAM inference and timing
+with your own FPGA tools.
+
 ## Test the package
 
 With GCC 13, GNU Make 4.3 and Verilator 5.020 on Ubuntu 24.04, run the following

@@ -148,8 +148,11 @@ TangConsole 138K C で画面と音声のHDMI出力、再合成なしの音源交
 ゲーム操作とBGM・効果音の連動を確認しました。録音経路での左右分離は未確認です。
 実機版は外部のScreenV配布版とGowinのツールに依存します。
 
-GW1N向けの周辺込み合成はv0.1.0のLM Smallで **4,242 LUT** です。
-以前の公開版は9,906 LUTでした。138K実機結果は従来の試作版によるものです。
+GW1N向けの周辺込み合成は Goma LM v0.1.0、27 MHz 設定で元の SystemVerilog が
+**4,046 LUT**、配布用 `soundv.v` が **4,353 LUT** です。いずれも RAM16SDP4 は73個、
+SP は8個、MULT18X18 は4個です。50 MHz 設定の元 RTL は4,242 LUTです。
+`make export-area` で[27 MHz の比較](docs/regression.md#source-and-exported-verilog-area)を再現できます。
+138K実機結果は従来の試作版によるものです。
 暫定目標の2,000 LUTには未達です。
 Tang Nano 9K、専用RTLとの面積効率比較、P拡張は[長期課題](docs/roadmap.md)です。
 

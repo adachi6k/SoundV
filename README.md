@@ -163,9 +163,13 @@ with the same bitstream, and music and effects triggered by gameplay. We have
 yet to verify left and right channel separation through the recording path.
 The board build requires an external ScreenV distribution and Gowin tools.
 
-GW1N synthesis of SoundV with peripherals used **4,242 LUTs** with LM Small
-in v0.1.0, down from 9,906 with the previous public core. The 138K hardware
-results above apply to the earlier prototype. See [measurement details](docs/regression.md).
+GW1N synthesis with Goma LM v0.1.0 used **4,046 LUTs** for the 27 MHz
+SystemVerilog design and **4,353 LUTs** for the 27 MHz kit's `soundv.v`.
+Both used 73 RAM16SDP4 cells, 8 SP blocks and 4 MULT18X18 cells.
+The 50 MHz source used 4,242 LUTs. Run `make export-area` for the
+[27 MHz comparison](docs/regression.md#source-and-exported-verilog-area).
+These are synthesis counts. The 138K hardware results above apply to the
+earlier prototype.
 The provisional target is 2,000 LUTs. Tang Nano 9K support, an area comparison
 with dedicated PCM hardware, and the RISC-V P extension remain on the roadmap.
 

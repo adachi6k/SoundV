@@ -154,3 +154,80 @@ They do not establish a bound for arbitrary sustained command traffic.
 
 Tested `game.bin` SHA-256 was
 `ae0902a884e71b80a18eec727c95583e3a524d95601107a84fd7823808e4758d`.
+
+## Source and exported Verilog area
+
+Use the [export tools](../rtl/README.md#export-a-single-verilog-module)
+and the pinned LM. The default comparison uses 27 MHz for both inputs.
+The clock setting configures the sample timer. It is not a timing result.
+
+```sh
+make export-area
+make export-area CLOCK_KHZ=50000
+# Compare the actual ZIP payload to the current 27 MHz source
+make package
+make export-area KIT_ZIP=build/soundv-27mhz.zip
+```
+
+The [comparison](../bench/export_area.py) reads the elaborated SystemVerilog
+(`soundv.il`) and independently parses the Verilog. With `KIT_ZIP`, it checks
+the manifest clock, prints both archived revisions and reads `soundv.v`
+from that ZIP. Use the corresponding source checkout for a release check.
+It lists inferred memory dimensions and port counts after `proc; opt;
+memory_collect`, then runs independent `synth_gowin` jobs. Reports and
+netlists are in `build/export-area/` until the next run.
+
+### What changed in the archive
+
+Compared with the ZIP from SoundV `a0dae4e`, LM `ccb74db`, 27 MHz.
+The original ZIP payload was byte-identical to the old export regenerated
+from the same elaboration. The input RAM shapes below use words × bits.
+
+| Source array | Size | Old ZIP | New ZIP |
+|---|---:|---|---|
+| LM register file, two asynchronous reads and one write | 32 × 32 | 32 separate registers | Array |
+| LM instruction queue | 4 × 101 | 4 separate registers | Array |
+| Command FIFO | 4 × 32 | 4 separate registers | Array |
+| PCM FIFO | 8 × 32 | 8 separate registers | Array |
+| Shared RAM | 4096 × 32 | Array | Array |
+| LM decode skid storage | 1 × 104 | Register | Register |
+
+The old [export script](https://github.com/adachi6k/SoundV/blob/a0dae4e/rtl/export.sh#L18)
+ran `memory_map` on all five small arrays. For example, the original
+[register file](https://github.com/adachi6k/goma-lm/blob/ccb74db/src/rf_2r1w.sv)
+has indexed reads. The old ZIP contains individual escaped names such as
+`\dut.cpu.gen_rf_2r1w.gpr.rf[0]` and conditional expressions selecting them.
+The Yosys export log reports 32 word-wide DFFs and 62 read muxes for that
+array. The new export only expands the single-entry array. The other
+arrays retain their original read and write port counts, allowing downstream
+RAM inference. The release test checks the five multi-word memories after
+re-reading the generated file. This structural check complements PCM tests.
+
+### Controlled GW1N measurements
+
+Yosys 0.70+post (0c11ea098), slang frontend 0.54+15. Rows in the 27 MHz
+experiment use the same RTLIL and differ only in the arrays selected for
+expansion before Verilog output. The source rows omit the Verilog round trip.
+
+| Input | LUT1–4 sum | FF | RAM16SDP4 | SP | MULT18X18 | ALU |
+|---|---:|---:|---:|---:|---:|---:|
+| 27 MHz source | 4,046 | 1,867 | 73 | 8 | 4 | 441 |
+| Old 27 MHz ZIP | 6,482 | 3,422 | 0 | 8 | 4 | 441 |
+| Preserve register file only in addition to shared RAM | 5,561 | 2,408 | 32 | 8 | 4 | 441 |
+| Preserve both FIFOs only in addition to shared RAM | 6,383 | 3,043 | 16 | 8 | 4 | 441 |
+| Preserve register file and both FIFOs as well as shared RAM | 4,613 | 2,029 | 48 | 8 | 4 | 441 |
+| New 27 MHz ZIP, also preserve instruction queue | 4,353 | 1,878 | 73 | 8 | 4 | 441 |
+| Preserve all six arrays | 4,722 | 1,867 | 73 | 8 | 4 | 441 |
+| 50 MHz source | 4,242 | 1,866 | 73 | 8 | 4 | 439 |
+| 50 MHz export | 4,839 | 1,877 | 73 | 8 | 4 | 439 |
+
+The 27 MHz ZIP saves 2,129 LUTs and 1,544 FFs over the old export at the
+cost of 73 distributed RAM cells, matching the source RAM count. LUT
+changes between variants are not additive. The remaining 307 LUTs above
+the 27 MHz source include differences in how the logic is synthesized
+after Verilog output. The exact cause of this remainder is unverified.
+
+These measurements cover the standalone core. The earlier [138K board
+diagnostic](console138k.md) used separate synthesis scripts and had
+memory-sensitive playback. Its scripts are unchanged. Recheck timing
+and audio on the target before relying on a different memory mapping.
