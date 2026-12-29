@@ -1,7 +1,0 @@
-# Re-read the exported file. A premature memory_map leaves only the main RAM.
-read_verilog build/rtl/soundv.v
-proc
-opt
-memory_collect
-select -set banks soundv/ram soundv/commands soundv/samples soundv/*gpr.rf soundv/*sbuf_id_icode.mem
-select -assert-count 5 @banks t:$mem_v2 %i

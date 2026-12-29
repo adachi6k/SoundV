@@ -18,8 +18,7 @@ make example-test
 
 ## 接続と起動
 
-`CLOCK_KHZ` に実際のクロック周波数をkHzで指定します。単一Verilog版は
-書き出し時に指定し、`top.sv` のコンパイル時に `SOUNDV_EXPORTED` を定義します。
+`CLOCK_KHZ` に実際のクロック周波数をkHzで指定します。`build/rtl/soundv.f` のソースに `top.sv` を加えます。
 起動時に同期リセット `rst` をHighにします。32バイトの窓の先頭は
 `0x10000200` です。変更時はRTLの `BASE` とCのアドレスを合わせます。
 単一の書き込み元で順序を保証し、整列した32ビット単位で1クロックずつ書きます。

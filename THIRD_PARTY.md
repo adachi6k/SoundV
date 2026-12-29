@@ -14,25 +14,25 @@ The [pinned commit](rtl/lm.env) supplies the unmodified
 including its local memory adapter. The CPU includes `src/rf_2r1w.sv`.
 These sources use [Apache-2.0](https://github.com/adachi6k/goma-lm/blob/v0.1.0/LICENSE).
 The earlier MIT multiport RAM, PULP debug logic, JTAG, VDP and HDMI are
-outside the standalone core. Yosys elaborates and flattens SoundV and LM
-into one clock-specific Verilog file.
+outside the standalone core. SoundV ships SystemVerilog sources. The build
+fetches Goma LM separately and checks its revision.
 
 | Task | External RTL needed |
 |---|---|
 | Host tests and WAV preview (`make check game-demo`) | None |
-| Core simulation and Verilog export (`make rtl-test rtl-export`) | Goma LM only |
+| Core simulation (`make rtl-test`) | Goma LM only |
 | Audio profiling, game simulation, and core area (`make audio-test game-test audio-area`) | Goma LM only |
 | Reference CPU comparison (`make bench synth`) | Goma LM v0.1.0 including its bundled PULP debug package |
 | ScreenV co-simulation (`make screen-test`) | SoundV core plus ScreenV, its LM with PULP debug types, and V9968_Cartridge |
 
-The [standalone kit](docs/standalone.md) includes both original license texts
-and the source and transformation information. Keep these documents with the
-generated file. Board artifacts require a separate dependency review.
+If you redistribute SoundV with Goma LM, include the applicable licenses
+and notices from both projects. Board artifacts require a separate
+dependency review.
 
 ## Optional benchmarks and board demos
 The optional `make ram-test` target uses the GW1N `prim_sim.v` simulation library
 from a local Gowin installation under its vendor terms. SoundV does not
-include the library in the repository or standalone package.
+redistribute this library.
 
 Historical CPU comparison scripts in `bench/legacy/` require an explicit
 development checkout at `e6b08e2` with its original MIT multiport RAM.

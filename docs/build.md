@@ -28,7 +28,7 @@ make rtl-test
 
 [単体 RTL](../rtl/README.ja.md) のファイル一覧は `make rtl` で生成する。
 `make rtl-test` は Verilator でホストからの転送、起動、PCM 出力、FIFO 満杯と停止を試験する。
-下記の Yosys を準備すると `make rtl-export CLOCK_KHZ=27000` で Verilog を出力できる。
+下記の Yosys を準備すると `make audio-area CLOCK_KHZ=27000` で27 MHz設定の SystemVerilog をGW1N向けに合成できる。
 
 別の既存ツリーも `export LM=/path/to/LM` で指定可能。コンパイラを変更するときは新しい作業ツリーを使う。測定スクリプトは GCC 13.2 の命令列とスタック使用量ファイル名を想定する。
 
@@ -104,10 +104,12 @@ git -C "$SCREENV/external/LM" submodule update --init vendor/pulp-platform/riscv
 ```
 
 既存の兄弟ディレクトリを使う場合は取得を省略し、SoundV ルートから実行する。
+ScreenV 側の LM は ScreenV のビルド内だけで使う。SoundV 側は公開版 Goma LM を使う。
 
 ```sh
 export SCREENV="$(realpath "${SCREENV:-../ScreenV}")"
-export LM="$SCREENV/external/LM"
+unset LM
+make lm
 make test
 make audio-test
 make screen-test

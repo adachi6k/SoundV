@@ -31,8 +31,11 @@ static void tick(uint32_t addr = base + 4, bool write = false,
       require(!dut.left && !dut.right, "unexpected sound before PLAY");
       ++silent;
     } else if (dut.left || dut.right) {
-      if (!played)
+      if (!played) {
         printf("First PCM L=%d R=%d\n", (int16_t)dut.left, (int16_t)dut.right);
+        require((int16_t)dut.left == -814 && (int16_t)dut.right == -730,
+                "unexpected first stereo frame");
+      }
       ++played;
     }
   }
@@ -65,10 +68,10 @@ static void write_port(unsigned offset, uint32_t value) {
   }
 }
 
-int main(int argc, char **argv) {
+int main() {
   const sv_io io = {status, write_port};
   std::array<uint32_t, GAME_WORDS> game;
-  std::ifstream f(argc > 1 ? argv[1] : "build/game/game.bin", std::ios::binary);
+  std::ifstream f("build/game/game.bin", std::ios::binary);
   require(f.read(reinterpret_cast<char *>(game.data()), sizeof game) &&
               f.peek() == EOF,
           "game.bin size");

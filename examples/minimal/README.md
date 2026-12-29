@@ -22,9 +22,8 @@ recovery after one bad upload, and a safe stop after two failures.
 
 ## Wire the host
 
-Set `CLOCK_KHZ` to the actual input clock frequency in kHz. For the
-[flattened export](../../rtl/README.md#export-a-single-verilog-module),
-set the frequency during export and define `SOUNDV_EXPORTED` for `top.sv`. Use only one copy of the DUT.
+Use the [SystemVerilog file list](../../rtl/README.md#add-soundv-to-a-project)
+and add `top.sv`. Set `CLOCK_KHZ` to the actual input clock frequency in kHz.
 
 The example decodes a 32-byte window at `0x10000200`. Change both `BASE`
 and the address in `player.c` if relocating it. Drive synchronous active-high

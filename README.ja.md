@@ -65,7 +65,7 @@ flowchart LR
 負荷は48 kHz、50 MHzを仮定した計算値です。27 MHzでの予算は
 **562.5サイクル/フレーム**で、全音源同時処理の平均を下回ります。
 実機デモは [ゲーム用ファームウェア](src/game_audio.c) を使い、
-27 MHzのRTL試験で35,552フレームがC参照版と一致しました。
+27 MHzの[両曲ループ試験](docs/regression.md#full-game-loops-at-27-mhz-7)で5,072,893フレームがC参照版と一致し、欠損は0件でした。
 
 ## 実機デモ
 
@@ -99,14 +99,15 @@ make game-demo
 **SoundV本体の外部RTL依存はGoma LM v0.1.0だけです。** 公式のLM Smallを直接使用します。 LMのサブモジュール初期化は不要です。
 比較用ベンチマークや実機デモの依存関係は [用途別の一覧](THIRD_PARTY.ja.md) を参照してください。
 
-[LM とツールの準備](docs/build.md) 後、次のコマンドで [SoundV 本体](rtl/README.ja.md) を試験し、
-27 MHz 向けの単一ファイル `build/rtl/soundv.v` を生成できます。
+[ツールの準備](rtl/README.ja.md) 後、次のコマンドで SystemVerilog のソース一覧を生成し、動作を確認します。
 
 ```sh
 make lm
 make rtl-test
-make rtl-export CLOCK_KHZ=27000
 ```
+
+`build/rtl/soundv.f` のソースとコンパイル設定を使い、[接続例](examples/minimal/top.sv)に従って
+`soundv` をインスタンス化します。入力が27 MHzなら `CLOCK_KHZ` に `27000` を指定します。
 
 起動前のfault確認と異常時の復旧手順は [ホストからの復旧](rtl/README.ja.md#ホストからの復旧) を参照してください。
 
@@ -129,18 +130,14 @@ LMとVerilatorがあれば `make boot-test` で27 MHzの公開端子を検証で
 
 | やりたいこと | 手順・成果 |
 |---|---|
-| ゲームからBGMや効果音を制御する | [Phase 1 のコマンド仕様](docs/game-audio.md)・[C API](src/game_audio.h) |
+| ゲームからBGMや効果音を制御する | [Phase 1 のコマンド仕様](docs/game-audio.md)・[ホストAPI](src/soundv_host.h) |
 | TangConsole 138K C で音源を交換する | [JTAG ローダー](docs/loader.md) |
 | ScreenV と組み合わせる | [Phase 2 の実機デモ Starfall Pass](docs/quest.md)・[協調シミュレーション](docs/screenv-audio.md) |
 | 楽曲を試聴する | [蒼天の稜線](docs/ridge.md)・[FM Recital](docs/recital.md) |
 | RTL、性能、面積を再測定する | [ツールとビルド手順](docs/build.md)・[測定条件](docs/architecture.md)・[小面積版](docs/compact-lm.md) |
 
-## 単体配布用ZIP
-
-RTL・ファームウェア用ツールと `unzip` を導入し、変更のないGitチェックアウトで
-`make package` を実行すると、現在のコミットから `build/soundv-27mhz.zip` を生成します。
-[同梱手順書](docs/standalone.md) に従い、展開先で `make check` を実行してください。
-Make、GCC、Verilatorだけで試験できます。LMやScreenVの取得は不要です。
+公開前の検証には `make release-test` を使います。ホスト、ファームウェア、ローダー、SystemVerilog をまとめて試験します。
+[回帰試験ガイド](docs/regression.md)に長時間再生と合成後RAMの追加試験も記載しています。
 
 ## 実証範囲
 
@@ -148,10 +145,9 @@ TangConsole 138K C で画面と音声のHDMI出力、再合成なしの音源交
 ゲーム操作とBGM・効果音の連動を確認しました。録音経路での左右分離は未確認です。
 実機版は外部のScreenV配布版とGowinのツールに依存します。
 
-GW1N向けの周辺込み合成は Goma LM v0.1.0、27 MHz 設定で元の SystemVerilog が
-**4,046 LUT**、配布用 `soundv.v` が **4,353 LUT** です。いずれも RAM16SDP4 は73個、
-SP は8個、MULT18X18 は4個です。50 MHz 設定の元 RTL は4,242 LUTです。
-`make export-area` で[27 MHz の比較](docs/regression.md#source-and-exported-verilog-area)を再現できます。
+Goma LM v0.1.0 の SystemVerilog を使った[GW1N向けの周辺込み合成](docs/regression.md#gw1n-synthesis)は
+27 MHz 設定で **4,046 LUT**、50 MHz 設定で **4,242 LUT** です。いずれも RAM16SDP4 は73個、
+SP は8個、MULT18X18 は4個です。周波数はサンプルタイマーの設定値です。
 138K実機結果は従来の試作版によるものです。
 暫定目標の2,000 LUTには未達です。
 Tang Nano 9K、専用RTLとの面積効率比較、P拡張は[長期課題](docs/roadmap.md)です。

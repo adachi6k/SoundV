@@ -18,16 +18,13 @@ ScreenV、サブモジュール、LMソースの書き換えは不要。空白�
 bash rtl/setup.sh
 bash rtl/files.sh build/rtl
 verilator --lint-only --top soundv -f build/rtl/soundv.f
-CLOCK_KHZ=27000 bash rtl/export.sh build/rtl
 ```
 
 - `files.sh` は Verilator 用の絶対パス一覧を生成する。作業場所を移したら再生成する。
   公式の `target/small/rtl.f` に従い、1サイクルRAM用のLM Smallと2R1Wレジスタファイルを使う。
-- `export.sh` は slang 付き Yosys と Yosys を使う。生成した
-  `build/rtl/soundv.v` はクロック設定済みで、この1ファイルだけをホスト側に追加できる。
-  別の LM を含む設計でもモジュール名が衝突しない。生成物の扱いは
-  [外部依存とライセンス](../THIRD_PARTY.ja.md) を参照。
-- SystemVerilog を直接使う場合はパラメータ `CLOCK_KHZ` に入力クロックの周波数を
+- `build/rtl/soundv.f` の順に SystemVerilog を登録し、`SYNTHESIS` の定義と
+  LM の `src/` インクルードパスを設定する。ホスト側の LM との名前の重複に注意する。
+- [接続例](../examples/minimal/top.sv) に従い、パラメータ `CLOCK_KHZ` に入力クロックの周波数を
   kHz 単位で設定する。既定は `50000`、TangConsole 138K のデモは `27000`。
   48 kHz に間に合うかはファームウェアの処理量にも依存する。
 

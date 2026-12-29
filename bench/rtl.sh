@@ -60,8 +60,14 @@ hdmi-il)
 hdmi-sim)
     verilator --cc --exe --build -j 4 -Wno-fatal -Wno-WIDTH -Wno-CASEINCOMPLETE --Mdir build/hdmi/obj --top demo -GFRAMES=2 $flags "${files[@]}" bench/hdmi/demo.sv build/hdmi/tx.v bench/hdmi/serializer.sv "$PWD/bench/hdmi/test.cpp" ;;
 sound-area)
+    khz=${CLOCK_KHZ:-50000}
+    if ! [[ $khz =~ ^[1-9][0-9]{1,4}$ ]] || ((khz < 48 || khz > 65536)); then
+        echo "CLOCK_KHZ must be an integer from 48 to 65536" >&2
+        exit 1
+    fi
+    echo "SoundV SystemVerilog GW1N synthesis at CLOCK_KHZ=$khz"
     mkdir -p build/screen
-    "${SLANG_YOSYS:-$HOME/oss-cad-suite/bin/yosys}" -m slang -p "read_slang --top soundv --single-unit --allow-use-before-declare $flags ${files[*]}; write_rtlil build/screen/sound.il" >build/screen/elab.log
+    "${SLANG_YOSYS:-$HOME/oss-cad-suite/bin/yosys}" -m slang -p "read_slang --top soundv --single-unit --allow-use-before-declare -G CLOCK_KHZ=$khz $flags ${files[*]}; write_rtlil build/screen/sound.il" >build/screen/elab.log
     yosys -p "read_rtlil build/screen/sound.il; synth_gowin -top soundv -json build/screen/sound.json; stat" >build/screen/synth.log
     tail -32 build/screen/synth.log ;;
 game)

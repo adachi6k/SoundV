@@ -162,18 +162,9 @@ quest-test: game
 check: test game-host
 	python3 -m unittest discover -s tests
 
-.PHONY: rtl rtl-export rtl-test
-CLOCK_KHZ ?= 50000
+.PHONY: rtl rtl-test
 rtl:
 	bash rtl/files.sh build/rtl
-rtl-export:
-	CLOCK_KHZ=$(CLOCK_KHZ) bash rtl/export.sh build/rtl
-
-.PHONY: export-area
-export-area: CLOCK_KHZ = 27000
-export-area: lm
-	CLOCK_KHZ=$(CLOCK_KHZ) bash rtl/export.sh build/export-area
-	python3 bench/export_area.py build/export-area $(CLOCK_KHZ) "$(KIT_ZIP)"
 
 rtl-test: rtl
 	verilator --binary -j 4 -Wno-fatal --Mdir build/rtl/obj --top tb_soundv -f build/rtl/soundv.f tests/tb_soundv.sv
@@ -192,10 +183,6 @@ example-test: game rtl
 .PHONY: lm
 lm:
 	bash rtl/setup.sh
-
-.PHONY: package
-package: lm
-	bash scripts/package.sh
 
 GOWIN_SIM ?= /opt/gowin_edu/IDE/simlib/gw1n/prim_sim.v
 .PHONY: ram-test

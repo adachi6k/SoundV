@@ -49,16 +49,30 @@ In a full SoundV checkout, `make rtl-test` runs the [interface test](../tests/tb
 using only public pins. It uploads a short program, checks playback and sample
 timing at 50 MHz, exercises FIFO overflow, and stops the processor.
 
-## Export a single Verilog module
+## Add SoundV to a project
+
+Run `make rtl` or the `files.sh` command above. Use the files in
+`build/rtl/soundv.f` in order, with the `SYNTHESIS` define and the LM
+`src/` include directory shown in that file. Translate the Verilator flags
+to your tool's project settings. Compile the sources as SystemVerilog.
+If the host already uses LM, check for duplicate module and package names
+before adding the file list.
+
+Instantiate [soundv](soundv.sv) as in the [minimal wrapper](../examples/minimal/top.sv).
+Set `CLOCK_KHZ` to the input frequency in integer kHz. The default is
+50000. The 27 MHz example sets it to 27000. Check that the firmware can
+sustain 48 kHz at the selected clock.
+
+## Optional GW1N synthesis
 
 The tested setup uses Yosys 0.54+15 with slang for elaboration and Yosys
-0.70+post for Verilog output. Point `SLANG_YOSYS` to the first executable
+0.70+post for technology mapping. Point `SLANG_YOSYS` to the first executable
 (default `$HOME/oss-cad-suite/bin/yosys`) and put the second on `PATH`.
 
 <details>
 <summary>Linux x86-64 installation example</summary>
 
-We verified the export with installed tools. The download and installation
+We verified synthesis with installed tools. The download and installation
 steps below have yet to be tested on a fresh machine.
 
 ```sh
@@ -76,19 +90,9 @@ export PATH="$PWD/build/tools/bin:$PATH"
 
 </details>
 
-Set the input clock frequency in integer kHz. The default is 50000.
-The TangConsole 138K demo uses 27000.
-
-```sh
-CLOCK_KHZ=27000 bash rtl/export.sh build/rtl
-```
-
-Add only **`build/rtl/soundv.v`** to your host project. The export fixes the
-clock setting and flattens the LM hierarchy, so the host can use its own LM.
-When integrating SystemVerilog directly, set the `CLOCK_KHZ` parameter on
-`soundv`. In either case, check that the firmware can sustain 48 kHz at
-the selected clock. See the [third-party notices](../THIRD_PARTY.md) before
-redistributing generated files.
+From a full checkout, run `make audio-area CLOCK_KHZ=27000` for the
+27 MHz configuration or `make audio-area` for 50 MHz. See the
+[measurements](../docs/regression.md#gw1n-synthesis).
 
 ## Connect the host
 

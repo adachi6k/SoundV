@@ -7,13 +7,15 @@ running on a Goma LM RISC-V core mixes PCM, synthesizes PSG and FM voices,
 decodes ADPCM, and applies effects. The host can load new firmware into
 16 KiB of RAM while keeping the same FPGA bitstream.
 
+**48 kHz stereo · 16-bit PCM · 16 KiB RAM · SystemVerilog**
+
 | Start here | What you need |
 |---|---|
-| [Listen on a PC](#listen-on-your-computer) | Host C compiler and Python |
-| [Run game.bin and capture your first stereo frame](examples/minimal/README.md) | Public Goma LM, Verilator and a RISC-V toolchain |
+| [Listen on a PC](#listen-on-your-computer) | Run `make game-demo` with Make, a C compiler and Python 3 |
+| [Integrate the SystemVerilog core](#integrate-the-rtl) | Goma LM v0.1.0 and the [RTL file list](rtl/README.md#add-soundv-to-a-project) |
+| [Run game.bin and capture your first stereo frame](examples/minimal/README.md) | Verilator and a RISC-V toolchain |
 | [Write your own firmware](examples/minimal/README.md#write-your-own-firmware) | Audio CPU memory map and sample loop |
-| [Verify a build](docs/regression.md) | PR checks, exported Verilog and GW1N mapped RAM (`make ram-test`) |
-| [Test both complete game loops](docs/regression.md#full-game-loops-at-27-mhz-7) | `make game-long-test` with the 27 MHz RTL timer |
+| [Verify a build](docs/regression.md) | Source tests, full game loops and GW1N RAM checks |
 
 ## Audio specifications
 
@@ -68,14 +70,17 @@ with no timer wait. The measurements use [Goma LM v0.1.0, LM Small](https://gith
 Load is calculated for 48,000 frames/s at 50 MHz.
 At 27 MHz the budget is **562.5 cycles/frame**, below the full mix average.
 The [game demo](src/game_audio.c) uses different firmware. Its 27 MHz RTL
-test matched the C reference for 35,552 frames.
+[full-loop test](docs/regression.md#full-game-loops-at-27-mhz-7) matched
+5,072,893 stereo frames against the C reference with zero underruns.
 
 ## Hardware demo
 
 [![A swordsman collecting crystals in Starfall Pass on the TangConsole 138K C](docs/images/starfall-pass.png)](docs/quest.md)
 
-HDMI capture from [Starfall Pass](docs/quest.md). ScreenV runs the game and
-renders the scene. SoundV plays the music and sound effects.
+HDMI capture from an earlier [Starfall Pass](docs/quest.md) prototype on
+TangConsole 138K C. ScreenV runs the game and renders the scene. SoundV
+plays the music and sound effects. The board bitstream is separate from
+the standalone core.
 
 **Known issue** — Audible noise has been reported repeatedly during HDMI
 capture. The source is still unknown. Captured audio is also nearly mono.
@@ -111,12 +116,13 @@ are required. Run these commands after installing the [RTL tools](rtl/README.md)
 ```sh
 make lm
 make rtl-test
-make rtl-export CLOCK_KHZ=27000
 ```
 
-Add **`build/rtl/soundv.v`** to your FPGA project and instantiate `soundv`.
-[Host startup and recovery](rtl/README.md#host-recovery) covers the required
-pre-start fault check and bounded polling. The module outputs 48 kHz stereo PCM. Your design provides the audio transport,
+Use the SystemVerilog files and compiler options in **`build/rtl/soundv.f`**.
+Instantiate `soundv` with `CLOCK_KHZ` set to your clock in kHz, for example
+`soundv #(.CLOCK_KHZ(27000)) audio (...);` for 27 MHz. See the
+[example wrapper](examples/minimal/top.sv) and the [host recovery guide](rtl/README.md#host-recovery)
+for the pre-start fault check and bounded polling. The module outputs 48 kHz stereo PCM. Your design provides the audio transport,
 such as HDMI or I²S.
 
 ## Build the game firmware
@@ -141,20 +147,9 @@ the bank. This restarts playback state from scratch. `SV_STOP` only stops
 background music. Run `make boot-test` with LM and Verilator to check the
 27 MHz public interface.
 
-## Build a standalone kit
-
-From a clean Git checkout with the RTL and firmware tools above, run
-
-```sh
-sudo apt-get install -y unzip
-make package
-```
-
-This builds and tests **`build/soundv-27mhz.zip`** from the current commit.
-The [kit](docs/standalone.md) includes the exported 27 MHz core, firmware,
-host example, licenses and a build manifest. Run `make check` inside the
-extracted kit with Make, GCC and Verilator. It needs no external RTL,
-cross-compiler, Yosys, or network access.
+Run `make release-test` from a clean source checkout to repeat the host,
+firmware, loader and SystemVerilog checks. See the [regression guide](docs/regression.md)
+for optional long playback and mapped RAM tests.
 
 ## Hardware results and limits
 
@@ -163,13 +158,12 @@ with the same bitstream, and music and effects triggered by gameplay. We have
 yet to verify left and right channel separation through the recording path.
 The board build requires an external ScreenV distribution and Gowin tools.
 
-GW1N synthesis with Goma LM v0.1.0 used **4,046 LUTs** for the 27 MHz
-SystemVerilog design and **4,353 LUTs** for the 27 MHz kit's `soundv.v`.
-Both used 73 RAM16SDP4 cells, 8 SP blocks and 4 MULT18X18 cells.
-The 50 MHz source used 4,242 LUTs. Run `make export-area` for the
-[27 MHz comparison](docs/regression.md#source-and-exported-verilog-area).
-These are synthesis counts. The 138K hardware results above apply to the
-earlier prototype.
+GW1N synthesis of the SystemVerilog core with peripherals and Goma LM
+v0.1.0 used **4,046 LUTs at the 27 MHz setting** and **4,242 LUTs at the
+50 MHz setting**. Both used 73 RAM16SDP4 cells, 8 SP blocks and 4 MULT18X18
+cells. These are [synthesis counts](docs/regression.md#gw1n-synthesis).
+The clock parameter configures the sample timer. Board timing is unverified
+for this revision.
 The provisional target is 2,000 LUTs. Tang Nano 9K support, an area comparison
 with dedicated PCM hardware, and the RISC-V P extension remain on the roadmap.
 
@@ -178,7 +172,7 @@ with dedicated PCM hardware, and the RISC-V P extension remain on the roadmap.
 | Directory | Contents |
 |---|---|
 | [rtl/](rtl/README.md) | Synthesizable processor, LM adapter, and export scripts |
-| [src/](src/) | Audio firmware and [host API](src/game_audio.h) |
+| [src/](src/) | Audio firmware and [host API](src/soundv_host.h) and [game commands](src/game_audio.h) |
 | [tests/](tests/) | Regression tests |
 | [bench/](bench/) | Benchmarks, demos, and board tools |
 | [docs/](docs/) | Specifications and measurements, primarily in Japanese |

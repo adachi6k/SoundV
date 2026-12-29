@@ -9,18 +9,18 @@ SoundV のソースは [Apache License 2.0](LICENSE) を採用する。
 ## SoundV 単体
 
 外部 RTL は Goma LM のみ。LM のサブモジュール初期化は不要。
-`make rtl-test`、`make rtl-export`、`make audio-test`、`make game-test`、`make audio-area` は ScreenV や PULP を使用しない。
+`make rtl-test`、`make audio-test`、`make game-test`、`make audio-area` は ScreenV や PULP を使用しない。
 
 | 依存先 | 使用箇所 | 参照した表示 |
 |---|---|---|
 | [Goma LM](https://github.com/adachi6k/goma-lm/tree/v0.1.0) | 公式LM Small、2R1W RFを無変更で使用 | Apache-2.0 |
 
-単体配布用の `make package` は両リポジトリのライセンス本文と、出典・生成情報を同梱する。
-ボード向けの成果物は対象外。配布時は個別の依存先を確認する。
+SoundV は SystemVerilog ソースで提供し、Goma LM は別途取得する。
+両方を再配布する場合はそれぞれのライセンスと表示を含める。ボード向けの成果物には個別の依存先も確認する。
 
 ## 比較評価・デモ用の追加依存
 追加試験 `make ram-test` はローカルにインストールした Gowin の GW1N 用
-`prim_sim.v` をベンダーの利用条件に従って参照する。リポジトリや単体配布物には含めない。
+`prim_sim.v` をベンダーの利用条件に従って参照する。SoundV には同梱しない。
 
 OBI比較はv0.1.0同梱のPULP型定義を利用。旧版の比較実験のみ開発版 LM `e6b08e2` を利用。Gowin JTAG と multiport RAM に MIT 表示がある。
 
