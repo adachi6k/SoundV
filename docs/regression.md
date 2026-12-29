@@ -57,7 +57,13 @@ after all checks pass. Inspect `manifest.json` for provenance.
 
 ## Goma LM v0.1.0 verification
 
-The public tag resolves to `cbac437fadbc44829a045ae73e03737960669455`.
+The public tag now resolves to `ccb74db4c8518eaacdc5a72e49b2a1da01ab1675`.
+The measurements below used the original tag at
+`cbac437fadbc44829a045ae73e03737960669455`. We compared both checkouts.
+All of `src/`, the Small RTL file list, its design sources and the license
+are byte-identical. Only documentation and upstream test files changed.
+If setup rejects an older cached checkout, preserve it by moving
+`build/goma-lm` to an unused backup path and rerun `make lm`.
 We used Verilator 5.020, RISC-V GCC 13.2, slang with Yosys 0.54+15,
 and Yosys 0.70+post.
 
