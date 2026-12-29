@@ -12,9 +12,9 @@ or add effects without rebuilding the FPGA bitstream.
 
 ## Listen on your computer
 
-**[▶ Open the keyboard demo (MP4, 18.9 s)](docs/audio/demo.mp4?raw=true)** · [Audio only (MP3)](docs/audio/demo.mp3?raw=true)
+https://github.com/user-attachments/assets/563a53b8-faaa-49ed-b3a1-88c0894f3acd
 
-[![SoundV part monitor with five keyboards, percussion and effect indicators, and stereo peak meters](docs/images/monitor.png)](docs/audio/demo.mp4?raw=true)
+18.9 s · [Download video (MP4)](docs/audio/demo.mp4?raw=true) · [Audio only (MP3)](docs/audio/demo.mp3?raw=true)
 
 The C reference renders the audio. An offline visualizer shows the active notes
 and stereo PCM peaks. The demo runs without ScreenV or an FPGA.

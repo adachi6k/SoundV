@@ -12,9 +12,9 @@ FPGAを再合成せずに、PCMミックス、PSG、FM合成やエフェクト�
 
 ## PCで試聴する
 
-**[▶ 鍵盤デモを開く（MP4・18.9秒）](docs/audio/demo.mp4?raw=true)** · [音声のみ（MP3）](docs/audio/demo.mp3?raw=true)
+https://github.com/user-attachments/assets/563a53b8-faaa-49ed-b3a1-88c0894f3acd
 
-[![5段の鍵盤で各パートの発音を示すSoundVの試聴動画。ドラム、効果音、左右のピークも表示します。](docs/images/monitor.png)](docs/audio/demo.mp4?raw=true)
+18.9秒 · [動画をダウンロード（MP4）](docs/audio/demo.mp4?raw=true) · [音声のみ（MP3）](docs/audio/demo.mp3?raw=true)
 
 音声はC参照版で生成し、発音データと左右のPCMピークをPC上で映像化しました。
 ScreenVやFPGAは不要です。
