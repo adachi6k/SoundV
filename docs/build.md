@@ -93,7 +93,7 @@ make embedded-test
 
 ## 複合音源と ScreenV デモ
 
-[動作、コマンド、実測結果](screenv-audio.md)。上記のツールと初期化済みの ScreenV `2d9af31`、LM `e6b08e2`、V9968_Cartridge `df8a0f1` を使う。既存の ScreenV は読み取り専用。新規取得する場合だけ次を実行する。
+[動作、コマンド、実測結果](screenv-audio.md)。上記のツールと初期化済みの ScreenV `2d9af31`、LM `e6b08e2`、V9968_Cartridge `df8a0f1` を使う。ScreenV は非公開で、以下の手順はアクセス権を持つ利用者向け。SoundV 単体のビルドには不要。既存の ScreenV は読み取り専用。新規取得する場合だけ次を実行する。
 
 ```sh
 export SCREENV="$PWD/build/ScreenV"

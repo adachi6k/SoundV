@@ -1,12 +1,12 @@
 # SoundV
 
-[日本語](README.ja.md) · [Listen](#listen-on-your-computer) · [RTL](#integrate-the-rtl) · [Results](#performance-and-area) · [Apache-2.0](LICENSE)
+[日本語](README.ja.md) · [Download IP v0.1.0](https://github.com/adachi6k/SoundV/releases/download/v0.1.0/soundv.sv) · [Listen](#listen-on-your-computer) · [RTL](#integrate-the-rtl) · [Results](#performance-and-area) · [Apache-2.0](LICENSE)
 
 **SoundV is a programmable audio processor for small FPGAs.** Its SystemVerilog
 core runs RISC-V firmware. Switch between PCM mixing, PSG and FM synthesis,
 or add effects without rebuilding the FPGA bitstream.
 
-> **Experimental project:** SoundV explores what a small RISC-V CPU can do as a programmable audio processor on an FPGA. It is not intended to claim superiority over dedicated audio RTL. See the [design vision and current progress](docs/vision.md).
+**Experimental project.** See the [design goals and comparison with dedicated audio RTL](docs/vision.md).
 
 **48 kHz stereo · 16-bit PCM · 16 KiB RAM**
 
@@ -70,17 +70,21 @@ No submodules, ScreenV checkout or board tools are required.
 
 ### Single-file release
 
-For a host that already uses Goma LM, add only **`build/release/soundv.sv`**
-as SystemVerilog and instantiate **`soundv`** as usual. It includes LM Small.
-Morty prefixes internal modules and packages with `soundv_` (for example,
-`soundv_LM` and `soundv_obi_pkg`). The ports and `CLOCK_KHZ` are unchanged.
-Skip step 1 under “Connect your FPGA” when using this file.
+Download [**soundv.sv** (v0.1.0)](https://github.com/adachi6k/SoundV/releases/download/v0.1.0/soundv.sv) and verify the SHA-256 in the [release notes](https://github.com/adachi6k/SoundV/releases/tag/v0.1.0).
+Add this file alone to the FPGA project and instantiate `soundv`. Load firmware separately.
+The download includes LM Small. The source file `rtl/soundv.sv` requires the LM file list.
+Choose one integration path to avoid duplicate definitions.
+
+Morty prefixes internal modules and packages with `soundv_` so a host can use
+its own LM. For a single-file build, start at step 2 of [Connect your FPGA](#connect-your-fpga).
+The commands below build `build/release/soundv.sv` from your checkout.
+Use the v0.1.0 tag to reproduce the published file.
 
 To build it with [Morty 0.9.0](https://github.com/pulp-platform/morty/releases/tag/v0.9.0)
 on Ubuntu 24.04 x86-64, install the host tools above and run the following.
 
 ```sh
-sudo apt-get install -y curl verilator
+sudo apt-get install -y curl verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf
 mkdir -p build
 curl -fL https://github.com/pulp-platform/morty/releases/download/v0.9.0/morty-ubuntu.22.04-x86_64.tar.gz -o build/morty.tar.gz
 echo 'fc4665d329ec18b106825dfbb1d0ccf600d1d052508ba33cec89709448fbb32b  build/morty.tar.gz' | sha256sum -c -
@@ -89,8 +93,8 @@ make package-test MORTY=./build/morty
 ```
 
 With Morty on `PATH`, run `make package` to generate and lint the file.
-`make package-test` also runs the public-pin simulation and checks that the
-file compiles alongside unprefixed LM Small.
+`make package-test` also checks the public pins at 50 MHz, game boot and recovery
+at 27 MHz, and compilation alongside unprefixed LM Small.
 
 ### Check the first stereo frame
 
@@ -109,10 +113,11 @@ and checks the first nonzero stereo frame at 27 MHz. Expect
 
 ### Connect your FPGA
 
-1. Run `make rtl-test` to generate **`build/rtl/soundv.f`** and test the public pins.
+1. Run `make lm` and then `make rtl-test` to generate **`build/rtl/soundv.f`** and test the public pins.
    Add the [SystemVerilog sources and compiler settings](rtl/README.md#add-soundv-to-a-project) to your project.
 2. Instantiate [soundv](rtl/soundv.sv) with `CLOCK_KHZ` set to the input
-   frequency in kHz. The [example wrapper](examples/minimal/top.sv) uses
+   frequency in integer kHz (48–65,536). Check the [clock and throughput limits](rtl/README.md#add-soundv-to-a-project).
+   The [example wrapper](examples/minimal/top.sv) uses
    `27000` and a 32-byte host window at `0x10000200`.
 3. Capture both channels on each `sample_valid` pulse. Each channel is signed.
    The low 16 bits of `sample` carry left and the high 16 bits carry right. There is no
@@ -175,21 +180,24 @@ excluding timer waits. Load uses the mean cost at 48,000 frames/s.
 
 **GW1N synthesis.** These counts include the processor and SoundV peripherals.
 
-| Timer setting | LUT1–4 | FF | ALU | MULT18X18 | RAM16SDP4 | SP |
-|---|---:|---:|---:|---:|---:|---:|
-| 27 MHz | 4,046 | 1,867 | 441 | 4 | 73 | 8 |
-| 50 MHz | 4,242 | 1,866 | 439 | 4 | 73 | 8 |
+| Build | Timer setting | LUT1–4 | FF | ALU | MULT18X18 | RAM16SDP4 | SP |
+|---|---|---:|---:|---:|---:|---:|---:|
+| v0.1.0 | 27 MHz | 4,472 | 1,867 | 441 | 4 | 73 | 8 |
+| v0.1.0 | 50 MHz | 4,791 | 1,866 | 439 | 4 | 73 | 8 |
+| main | 27 MHz | 4,046 | 1,867 | 441 | 4 | 73 | 8 |
+| main | 50 MHz | 4,242 | 1,866 | 439 | 4 | 73 | 8 |
 
-The timer setting specifies the intended input clock. Placement, timing
-and hardware playback remain unverified for this revision.
+For each revision, the source build and the single-file build agreed.
+Changing the internal CPU instance name from `u_lm` to `dsp` reduced the
+mapped LUT count with this toolchain. The timer setting specifies the intended
+input clock. Placement, timing and hardware playback remain unverified for this revision.
 [Reproduce the synthesis](docs/regression.md#gw1n-synthesis) with
 `make audio-area CLOCK_KHZ=27000` or `make audio-area` for 50 MHz.
 The provisional 2,000 LUT target, Tang Nano 9K support, dedicated PCM
 comparison and RISC-V P extension remain on the [roadmap](docs/roadmap.md).
 
-**Hardware integration.** SoundV played music and effects for [Starfall Pass](https://github.com/adachi6k/ScreenV/pull/8) on a
-TangConsole 138K C running an earlier [ScreenV](https://github.com/adachi6k/ScreenV)
-prototype. See the [HDMI capture noise investigation](docs/hdmi-capture.md).
+**Hardware integration.** SoundV played music and effects for Starfall Pass on a
+TangConsole 138K C running an earlier prototype of ScreenV (private). See the [HDMI capture noise investigation](docs/hdmi-capture.md).
 
 ## Verification
 
@@ -197,6 +205,7 @@ Run these commands after installing the host and simulation tools above.
 
 ```sh
 sudo apt-get install -y iverilog
+make lm
 make release-test
 ```
 
@@ -214,5 +223,5 @@ playback test and GW1N mapped RAM test.
 - [docs/](docs/) includes Japanese guides to the [JTAG loader](docs/loader.md), [ScreenV simulation](docs/screenv-audio.md), [music demo](docs/ridge.md), [FM Recital](docs/recital.md), [benchmarks](docs/build.md) and [LM configuration](docs/compact-lm.md).
 - `build/` holds local outputs and hardware captures outside Git.
 
-SoundV is licensed under [Apache-2.0](LICENSE). See [third-party notices](THIRD_PARTY.md)
-for external RTL, music sources and board distribution considerations.
+SoundV is licensed under [Apache-2.0](LICENSE). See [IP dependencies and media sources](THIRD_PARTY.md)
+and [optional benchmark and board dependencies](bench/README.md).

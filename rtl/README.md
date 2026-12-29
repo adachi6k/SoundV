@@ -66,9 +66,12 @@ If the host already uses LM, check for duplicate module and package names
 before adding the file list.
 
 Instantiate [soundv](soundv.sv) as in the [minimal wrapper](../examples/minimal/top.sv).
-Set `CLOCK_KHZ` to the input frequency in integer kHz. The default is
-50000. The 27 MHz example sets it to 27000. Check that the firmware can
-sustain 48 kHz at the selected clock.
+Set `CLOCK_KHZ` to the actual input clock in integer kHz, from 48 through
+65,536 (default 50,000). The 16-bit timer sets this range. For a 100 MHz
+host, supply a suitable slower clock and handle clock-domain crossings.
+The parameter range guarantees neither timing closure nor firmware throughput.
+At 27 MHz the average budget is 562.5 cycles per stereo frame. Check the
+workload and monitor the underrun flag during playback.
 
 ## Optional GW1N synthesis
 

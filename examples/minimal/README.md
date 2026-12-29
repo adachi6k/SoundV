@@ -86,6 +86,10 @@ per generated frame. Queued PCM stays unchanged. The engine ignores
 unknown commands and out-of-range arguments. Other firmware can define
 its own command set.
 
+Send `SV_PLAY` once per track change. Repeated restarts can exhaust the
+PCM FIFO at 27 MHz even when the command FIFO has room. Monitor fault
+during playback and test the command rate your application uses.
+
 ## Handle failures
 
 Keep the caller's `game_log`. Each failed attempt saves an `sv_report`

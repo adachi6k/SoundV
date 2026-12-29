@@ -1,12 +1,12 @@
 # SoundV
 
-[English](README.md) · [試聴](#pcで試聴する) · [RTL](#fpgaに組み込む) · [性能](#性能と面積) · [Apache-2.0](LICENSE)
+[English](README.md) · [IP v0.1.0 を取得](https://github.com/adachi6k/SoundV/releases/download/v0.1.0/soundv.sv) · [試聴](#pcで試聴する) · [RTL](#fpgaに組み込む) · [性能](#性能と面積) · [Apache-2.0](LICENSE)
 
 **SoundV は小規模FPGA向けのプログラマブル音源です。**
 SystemVerilogで記述したコアがRISC-Vファームウェアを実行します。
 FPGAを再合成せずに、PCMミックス、PSG、FM合成やエフェクトを組み替えられます。
 
-> **実験的プロジェクト：** SoundV は、小規模 FPGA 上の RISC-V CPU でどこまでプログラマブルな音源・音声処理を実現できるかを試すプロジェクトです。専用音源 RTL に対する優位性を前提としません。[設計構想と現在の達成状況](docs/vision.ja.md) を参照してください。
+**実験的プロジェクトです。** [設計目標と専用音源RTLとの比較](docs/vision.ja.md)を参照してください。
 
 **48 kHz ステレオ · 16ビットPCM · 16 KiB RAM**
 
@@ -68,17 +68,19 @@ RTLツールには空白を含まないパスを使い、以降のコマンド�
 
 ### リリース版を1ファイルで組み込む
 
-ScreenVなど、すでにGoma LMを使っている設計には **`build/release/soundv.sv`** だけを
-SystemVerilogとして追加します。LM Smallも含まれています。トップ名は **`soundv`** のままで、
-ポートと `CLOCK_KHZ` も変わりません。Mortyが内部モジュール名とパッケージ名に
-`soundv_` を付けます（例：`soundv_LM`、`soundv_obi_pkg`）。
-この場合は「ホストとオーディオ出力を接続する」の手順1を省略してください。
+[**soundv.sv**（v0.1.0）](https://github.com/adachi6k/SoundV/releases/download/v0.1.0/soundv.sv) を取得し、[リリースノート](https://github.com/adachi6k/SoundV/releases/tag/v0.1.0)のSHA-256と照合します。
+この1ファイルを追加して `soundv` をインスタンス化し、ファームウェアを別途転送します。
+配布版にはLM Smallが含まれます。ソース版の `rtl/soundv.sv` はLMのファイル一覧が必要です。両版を同時に登録すると定義が重複します。
+
+Mortyが内部モジュール名とパッケージ名に `soundv_` を付けるため、ホスト側でもLMを使えます。
+単一ファイル版は「ホストとオーディオ出力を接続する」の手順2から進めてください。
+以下の手順では手元のソースから `build/release/soundv.sv` を生成します。配布品を再現するにはv0.1.0タグを使用します。
 
 Ubuntu 24.04 x86-64で自分で生成する場合は、上記のホスト用ツールに加えて
 [Morty 0.9.0](https://github.com/pulp-platform/morty/releases/tag/v0.9.0) を次の手順で使います。
 
 ```sh
-sudo apt-get install -y curl verilator
+sudo apt-get install -y curl verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf
 mkdir -p build
 curl -fL https://github.com/pulp-platform/morty/releases/download/v0.9.0/morty-ubuntu.22.04-x86_64.tar.gz -o build/morty.tar.gz
 echo 'fc4665d329ec18b106825dfbb1d0ccf600d1d052508ba33cec89709448fbb32b  build/morty.tar.gz' | sha256sum -c -
@@ -87,7 +89,7 @@ make package-test MORTY=./build/morty
 ```
 
 Mortyが `PATH` にあれば `make package` で生成とlintができます。
-`make package-test` では公開端子のシミュレーションと、元のLM Smallとの同時読み込みも確認します。
+`make package-test` では50 MHzでの公開端子、27 MHzでのゲーム起動と復旧、元のLM Smallとの同時読み込みを確認します。
 
 ### 左右の最初のサンプルを確認する
 
@@ -105,8 +107,8 @@ make example-test
 
 ### ホストとオーディオ出力を接続する
 
-1. `make rtl-test` で公開端子を試験し、**`build/rtl/soundv.f`** の[ソース一覧と設定](rtl/README.ja.md)をプロジェクトに追加します。
-2. 入力クロックをkHz単位で `soundv` の `CLOCK_KHZ` に指定します。[接続例](examples/minimal/top.sv)では `27000` とし、ホスト側の32バイトの窓を `0x10000200` に配置します。
+1. `make lm` の後に `make rtl-test` で公開端子を試験し、**`build/rtl/soundv.f`** の[ソース一覧と設定](rtl/README.ja.md)をプロジェクトに追加します。
+2. 入力クロックをkHz単位の整数（48～65,536）で `soundv` の `CLOCK_KHZ` に指定します。[接続例](examples/minimal/top.sv)では `27000` とし、ホスト側の32バイトの窓を `0x10000200` に配置します。
 3. `sample_valid` が立つたびに `sample` の下位16ビットを左、上位16ビットを右として同時に受け取ります。左右とも符号付きです。受け取りを待たせる機能はありません。I²SやHDMIへの出力とクロック境界の処理は接続先で用意します。
 
 ## ファームウェアを作る
@@ -159,17 +161,20 @@ Goma LM（RV32I_Zmmul）は16 KiBのRAMをコード、サンプル、状態、�
 
 **GW1N向け合成**にはCPUとSoundVの周辺回路を含みます。
 
-| タイマー設定 | LUT1–4 | FF | ALU | MULT18X18 | RAM16SDP4 | SP |
-|---|---:|---:|---:|---:|---:|---:|
-| 27 MHz | 4,046 | 1,867 | 441 | 4 | 73 | 8 |
-| 50 MHz | 4,242 | 1,866 | 439 | 4 | 73 | 8 |
+| 版 | タイマー設定 | LUT1–4 | FF | ALU | MULT18X18 | RAM16SDP4 | SP |
+|---|---|---:|---:|---:|---:|---:|---:|
+| v0.1.0 | 27 MHz | 4,472 | 1,867 | 441 | 4 | 73 | 8 |
+| v0.1.0 | 50 MHz | 4,791 | 1,866 | 439 | 4 | 73 | 8 |
+| main | 27 MHz | 4,046 | 1,867 | 441 | 4 | 73 | 8 |
+| main | 50 MHz | 4,242 | 1,866 | 439 | 4 | 73 | 8 |
 
+各版とも分割ソースと単一ファイルで同じ結果です。内部のCPUインスタンス名を `u_lm` から `dsp` に変更すると、このツール構成ではLUT数が減りました。
 周波数はタイマーの設定値です。現行版の配置配線、タイミング、実機再生は未検証です。
 [合成結果](docs/regression.md#gw1n-synthesis)を再現するには、27 MHzは `make audio-area CLOCK_KHZ=27000`、
 50 MHzは `make audio-area` を使います。暫定目標の2,000 LUT、Tang Nano 9K対応、
 専用PCM回路との比較、P拡張は[今後の課題](docs/roadmap.md)です。
 
-**組み込み実績**　[ScreenV](https://github.com/adachi6k/ScreenV) の旧試作版で、[Starfall Pass](https://github.com/adachi6k/ScreenV/pull/8) のBGMと効果音をTangConsole 138K C上で再生しました。[HDMI録音のノイズと測定結果](docs/hdmi-capture.md)も記録しています。
+**組み込み実績**　TangConsole 138K C上で、ScreenV（非公開）の旧試作版に組み込み、Starfall PassのBGMと効果音を再生しました。[HDMI録音のノイズと測定結果](docs/hdmi-capture.md)も記録しています。
 
 ## 検証
 
@@ -177,6 +182,7 @@ Goma LM（RV32I_Zmmul）は16 KiBのRAMをコード、サンプル、状態、�
 
 ```sh
 sudo apt-get install -y iverilog
+make lm
 make release-test
 ```
 
@@ -191,5 +197,5 @@ C参照版、ファームウェア、ローダー、単体RTL、起動と復旧�
 - `bench/` に評価環境、デモとボード用ツール、`docs/` に[仕様](docs/specification.md)と実測記録があります。
 - `build/` はローカルの生成物と実機収録の保存先です。Gitには含めません。
 
-SoundV のライセンスは [Apache-2.0](LICENSE) です。依存するRTLや楽譜の出典と
-実機版の配布上の注意は [THIRD_PARTY.ja.md](THIRD_PARTY.ja.md) を参照してください。
+SoundV のライセンスは [Apache-2.0](LICENSE) です。
+[外部依存と素材の出典（英語）](THIRD_PARTY.md)と[評価・ボード用の追加依存（英語）](bench/README.md)を参照してください。

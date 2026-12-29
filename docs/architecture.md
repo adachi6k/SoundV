@@ -10,7 +10,7 @@
 
 - LM の `src/LM.sv` は RV32IM を基本とし、`dvu` が常設。Zmmul 専用の切替はない。`src/mlu.sv` は 16×16 の部分積 4 個と符号補正を使う。9K の `rtl.f` から単一要求の `lsu_area.sv` と `rf_2r2w_multiport.sv` を含む CPU 部分を使用した。
 - `cosim/README.md` に Whisper と cosim-arch-checker による命令照合環境がある。今回はサイクル計測に Verilator の実 RTL を使い、機能はホスト C と比較。ISS 照合は未実施。LM の `target/tangnano9k/scripts` に OSS と Gowin EDA の両フロー、`scripts/uart_loader.py` に転送手段がある。ボード全体のビルドは実行していない。
-- [ScreenV](https://github.com/adachi6k/ScreenV/tree/2d9af31) の Makefile は Verilator と RISC-V GCC を使用。`sim/screenv_sim.sv` は LM の統合 OBI、obi_cut、64 KiB SRAM (0x20000000)、描画窓 (0x10000100、32 B) を接続する。`docs/memory-map.md` の 0x10000200〜0x100002ff は予約。現状のシミュレータに音源デコードはない。統合には領域属性、デコーダ、応答順序、未実装アドレスのエラー試験が必要。
+- ScreenV の Makefile は Verilator と RISC-V GCC を使用。`sim/screenv_sim.sv` は LM の統合 OBI、obi_cut、64 KiB SRAM (0x20000000)、描画窓 (0x10000100、32 B) を接続する。`docs/memory-map.md` の 0x10000200〜0x100002ff は予約。現状のシミュレータに音源デコードはない。統合には領域属性、デコーダ、応答順序、未実装アドレスのエラー試験が必要。
 
 ## 本体の初期案
 

@@ -1,68 +1,42 @@
-# External dependencies and asset sources
+# SoundV dependencies and asset sources
 
-English · [日本語](THIRD_PARTY.ja.md)
+SoundV is licensed under [Apache-2.0](LICENSE). **Goma LM Small is the only
+external RTL used by the standalone IP.** The single-file release includes it.
 
-SoundV is licensed under [Apache-2.0](LICENSE). The following notes identify
-the sources used by each build. External checkouts, transformed RTL, FPGA
-images, and recordings are excluded from Git.
-
-## Standalone SoundV
-
-**[Goma LM v0.1.0](https://github.com/adachi6k/goma-lm/tree/v0.1.0) is the only external RTL dependency.**
-The [pinned commit](rtl/lm.env) supplies the unmodified
-[LM Small source list](https://github.com/adachi6k/goma-lm/blob/v0.1.0/target/small/rtl.f),
-including its local memory adapter. The CPU includes `src/rf_2r1w.sv`.
-These sources use [Apache-2.0](https://github.com/adachi6k/goma-lm/blob/v0.1.0/LICENSE).
-The earlier MIT multiport RAM, PULP debug logic, JTAG, VDP and HDMI are
-outside the standalone core. SoundV ships SystemVerilog sources. The build
-fetches Goma LM separately and checks its revision.
-
-[Morty 0.9.0](https://github.com/pulp-platform/morty) is a build tool for
-the single-file release. That file embeds the pinned LM Small sources with
-expanded includes and renamed internal symbols under Apache-2.0.
-
-| Task | External RTL needed |
+| What you use | What you need |
 |---|---|
-| Host tests and WAV preview (`make check game-demo`) | None |
-| Core simulation (`make rtl-test`) | Goma LM only |
-| Audio profiling, game simulation, and core area (`make audio-test game-test audio-area`) | Goma LM only |
-| Reference CPU comparison (`make bench synth`) | Goma LM v0.1.0 including its bundled PULP debug package |
-| ScreenV co-simulation (`make screen-test`) | SoundV core plus ScreenV, its LM with PULP debug types, and V9968_Cartridge |
+| [Released `soundv.sv`](https://github.com/adachi6k/SoundV/releases/tag/v0.1.0) | A SystemVerilog toolchain. The file contains the CPU and SoundV peripherals. Load firmware separately. |
+| [RTL source tree](rtl/README.md) | Run `make lm` to fetch and verify Goma LM. |
+| Host tests and WAV demo | A C compiler, Make and Python 3. No RTL checkout is needed. |
 
-If you redistribute SoundV with Goma LM, include the applicable licenses
-and notices from both projects. Board artifacts require a separate
-dependency review.
+## RTL in the release
 
-## Optional benchmarks and board demos
-The optional `make ram-test` target uses the GW1N `prim_sim.v` simulation library
-from a local Gowin installation under its vendor terms. SoundV does not
-redistribute this library.
+[Goma LM v0.1.0](https://github.com/adachi6k/goma-lm/tree/v0.1.0/target/small)
+is pinned to `ccb74db4c8518eaacdc5a72e49b2a1da01ab1675` in [rtl/lm.env](rtl/lm.env).
+The [Small file list](https://github.com/adachi6k/goma-lm/blob/v0.1.0/target/small/rtl.f)
+selects the CPU and local memory adapter. The selected sources use
+[Apache-2.0](https://github.com/adachi6k/goma-lm/blob/v0.1.0/LICENSE).
 
-Historical CPU comparison scripts in `bench/legacy/` require an explicit
-development checkout at `e6b08e2` with its original MIT multiport RAM.
-For the v0.1.0 OBI and JTAG sources, see the [upstream notices](https://github.com/adachi6k/goma-lm/blob/v0.1.0/OBI.md).
+The [packaging script](rtl/package.sh) uses [Morty 0.9.0](https://github.com/pulp-platform/morty/releases/tag/v0.9.0)
+to expand includes with `SYNTHESIS` defined and prefix internal names.
+The generated file identifies the LM revision and transformations and includes
+the Apache-2.0 license text. Morty is only needed to rebuild the package.
 
+## Audio and images in this repository
 
-| Source | Use and notices |
-|---|---|
-| [PULP riscv-dbg](https://github.com/pulp-platform/riscv-dbg) | LM's reference OBI wrapper and ScreenV simulation use debug types from `src/dm_pkg.sv`. Solderpad Hardware License 0.51, ETH Zurich and University of Bologna. |
-| [ScreenV](https://github.com/adachi6k/ScreenV) | Co-simulation at `2d9af31`, 138K board definitions, and the game host. The separate hardware distribution lists Apache-2.0. Check its LICENSE, THIRD_PARTY.md, and file headers. |
-| [V9968_Cartridge](https://github.com/hra1129/V9968_Cartridge/tree/df8a0f1cc4d410968a1e6298f0ee2464521c9f4c) | VDP, Geo3D, and HDMI. The root lists MIT. Geo3D includes an MIT notice from Alex Monks. See the VDP exceptions below. |
-| J-7SYSTEM WORKS LIMITED | `hdmi_tx_gw_patched.vhd` in the above tree carries an MIT notice, Copyright (c) 2022 J-7SYSTEM WORKS LIMITED. Review HDMI rights separately. |
+- The [MP4](docs/audio/demo.mp4) and [MP3](docs/audio/demo.mp3) use SoundV’s
+  [original score](bench/ridge/score.py), [sound bank and town theme](bench/game/bank.c)
+  and [C renderer](src/game_audio.c). FFmpeg encodes the output of
+  [the demo sequence](bench/game/demo.c). No hardware recording is used.
+- The [keyboard monitor](bench/game/monitor.py) draws the video and
+  [poster](docs/images/monitor.png) using NumPy, Pillow and locally installed
+  DejaVu fonts. The repository contains the rendered media, not the font files.
+- The separate [FM Recital](bench/music/score.py) example adapts Christian
+  Petzold’s Minuet in G (1894 edition) and Scott Joplin’s Maple Leaf Rag
+  (John Stark edition). See the [score sources and arrangement notes](docs/recital.md#楽譜の出典).
 
-The board build uses `vdp_command.v`, `vdp_timing_control_ssg.v`, and
-`vdp_color_palette.v` with individual upstream headers. Before distributing
-board artifacts, review those headers and the ScreenV distribution's
-`docs/notices/VDP-header.txt` for attribution and written permission
-conditions for commercial use.
+## Optional tests and board integrations
 
-## Software and assets
-
-- The [MP4](docs/audio/demo.mp4) and [MP3](docs/audio/demo.mp3) previews are FFmpeg encodes of the C reference
-  output using the project’s [score](bench/ridge/score.py) and [sound bank](bench/game/bank.c).
-  The video and poster use Pillow, NumPy and locally installed DejaVu fonts.
-- FM Recital uses the 1894 Minuet edition and the John Stark edition of
-  Maple Leaf Rag. See the [score sources and arrangement notes](docs/recital.md#楽譜の出典).
-  External recordings are excluded.
-- Gowin EDA, FTDI D2XX, FFmpeg, and other tool binaries are installed separately.
-  See the [build guide](docs/build.md).
+The [benchmark and board notes](bench/README.md) identify additional inputs
+used for CPU comparisons, mapped RAM tests, ScreenV co-simulation and HDMI
+output. These inputs are outside the standalone IP and its release file.
