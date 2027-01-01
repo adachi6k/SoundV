@@ -37,6 +37,11 @@ jobs:
           sudo apt-get install -y verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf
       - name: Check public pins, game startup and reference PCM
         run: make pr-test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: soundv-d2-audit
+          path: build/d2/audit.json
+          if-no-files-found: error
       - name: Test packaged RTL at 50 and 27 MHz and lint alongside Goma LM
         run: |
           mkdir -p build

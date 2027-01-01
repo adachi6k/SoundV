@@ -37,11 +37,15 @@ def test_events():
 def test_preview(tmp):
     name = tmp.name
     out = ROOT / "previews" / name
-    base = ["--name", name, "--frames", "48000"]
+    fixtures = Path("tests/fixtures/d2-preview")
+    golden = json.loads((fixtures / "sha256.json").read_text())
+    base = ["--name", name, "--frames", "96000"]
     run(*base)
     manifest = out / "manifest.json"
     before = manifest.read_bytes()
     data = json.loads(before)
+    for filename, expected in golden["multi"].items():
+        assert data["sha256"][filename] == expected
     assert sum(data["bank_bytes"].values()) == 25624
     assert sum(data["ram_bytes"].values()) == 32768
     assert data["score"]["live_bytes"] == 188
@@ -50,12 +54,12 @@ def test_preview(tmp):
     bank = (out / "packed.bank").read_bytes()
     levels = []
     for label in ("bgm", "mix"):
-        pcm = subprocess.check_output([ROOT / "render-multi", "48000",
+        pcm = subprocess.check_output([ROOT / "render-multi", "96000",
                                        out / f"{label}.txt"], input=bank)
         assert pcm == (out / f"{label}.raw").read_bytes()
         with wave.open(str(out / f"{label}.wav")) as f:
-            assert f.getparams()[:4] == (2, 2, 48000, 48000)
-            assert f.readframes(48000) != pcm
+            assert f.getparams()[:4] == (2, 2, 48000, 96000)
+            assert f.readframes(96000) != pcm
         levels.append(data["tracks"][label]["preview"]["lufs"])
     assert abs(levels[0] - levels[1]) <= 0.5
     assert (out / "bgm.raw").read_bytes() != (out / "mix.raw").read_bytes()
@@ -84,17 +88,18 @@ def test_preview(tmp):
     run(*base, "--frames", "1073741824", reject="RIFF size limit")
     assert manifest.read_bytes() == good
 
-    fixtures = Path("tests/fixtures/d2-preview")
     run(*base, "--profile", "scene", "--origin", "diagnostic",
         "--plan", fixtures / "plan.json", "--events", fixtures / "events.txt")
     scene = json.loads(manifest.read_bytes())
+    for filename, expected in golden["scene"].items():
+        assert scene["sha256"][filename] == expected
     assert scene["profile"] == "scene" and scene["score"]["orders"] == 4
     assert (out / "mix.txt").read_bytes() == (fixtures / "events.txt").read_bytes()
     bgm = [line for line in (out / "mix.txt").read_text().splitlines()
            if not line.split()[1].startswith("03")]
     assert (out / "bgm.txt").read_text().splitlines() == bgm
     for label in ("bgm", "mix"):
-        pcm = subprocess.check_output([ROOT / "render-scene", "48000",
+        pcm = subprocess.check_output([ROOT / "render-scene", "96000",
                                        out / f"{label}.txt"],
                                       input=(out / "packed.bank").read_bytes())
         assert pcm == (out / f"{label}.raw").read_bytes()
