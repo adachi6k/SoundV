@@ -15,7 +15,7 @@ cmp build/checked.bin build/d2/audio.bin
 ```
 
 For a local D2 bank, pass `D2_BANK=/path/to/music.bank` to make. Otherwise
-both D2 images use the diagnostic bank. See [shared patterns](d2-multi.md)
+all D2 images use the diagnostic bank. See [shared patterns](d2-multi.md)
 for score limits and `D2_PLAN`. Distribute only the selected files
 with their section tables and notes intact.
 
@@ -23,6 +23,7 @@ with their section tables and notes intact.
 - `build/images/game32.elf`
 - `build/images/d2.elf`
 - `build/images/d2multi.elf`
+- `build/images/d2scene.elf` for [scene controls](d2-commands.md)
 
 Avoid recursive packaging. Older builds may still contain rejected test
 files in subdirectories of `build/images/`. Intermediate `engine.elf`
@@ -39,6 +40,7 @@ capacity. Reject unknown hardware and unsupported generations.
 | --- | ---: | --- | ---: | ---: | ---: | ---: |
 | game16 | 1 | small, d2-min or small-dsp | 16384 | 4096 | 4096 | 10048 |
 | game32 | 1 | small, d2-min or small-dsp | 32768 | 8192 | 4096 | 10048 |
+| d2scene | 4 | d2-min or small-dsp | 32768 | 8192 | 6144 | 25624 |
 | d2multi | 3 | d2-min or small-dsp | 32768 | 8192 | 6144 | 25624 |
 | d2 | 2 | d2-min or small-dsp | 32768 | 8192 | 6144 | 25624 |
 
@@ -59,7 +61,7 @@ capabilities provisioned independently from the ELF.
 
 ## LM ISA supplement
 
-Both D2 profiles follow the [Goma LM v0.2.1 ELF specification](https://github.com/adachi6k/goma-lm/blob/v0.2.1/ELF.md).
+All D2 profiles follow the [Goma LM v0.2.1 ELF specification](https://github.com/adachi6k/goma-lm/blob/v0.2.1/ELF.md).
 The extractor loads [scripts/lm_isa.py](https://github.com/adachi6k/goma-lm/blob/v0.2.1/scripts/lm_isa.py)
 from `build/goma-lm` or the checkout named by `LM`. It verifies the
 script SHA-256 before loading. Use `make lm` first. With an older local
@@ -67,7 +69,7 @@ checkout, [select the new pin](../rtl/README.md) before rebuilding.
 The LM checker combines standard attributes and the optional LM note.
 SoundV passes a required minimum to `check` and also verifies the exact
 split between attributes and supplements for each profile. Game images
-require `rv32i@2.1` and `zmmul@1.0`. Both D2 images add `zba@1.0`
+require `rv32i@2.1` and `zmmul@1.0`. All D2 images add `zba@1.0`
 and the eight requirements below. Additional CPU capabilities such as
 `zicsr@2.0` do not relax the image contract.
 Older D2 executables without this note are rejected. Game16 and game32
@@ -99,7 +101,7 @@ p@0.61:pack
 Only two of the eight RV32 Zilx instructions are needed. The five P
 operations do not imply full P support. The PC rejects an absent,
 duplicate, malformed, unknown or conflicting declaration, including
-different draft versions. Both D2 builds must declare the exact
+different draft versions. All D2 builds must declare the exact
 supplement above. A target may implement more instructions. The note
 cannot weaken the standard attributes. A future compiler that also
 advertises these extensions will need an explicit profile update.

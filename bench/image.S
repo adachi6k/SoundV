@@ -6,6 +6,8 @@
 .incbin "build/d2/audio.bin",6144,25624
 #elif GENERATION == 3
 .incbin "build/d2/multi.bin",6144,25624
+#elif GENERATION == 4
+.incbin "build/d2/scene.bin",6144,25624
 #else
 #error Unknown SoundV generation
 #endif
@@ -18,7 +20,7 @@
 .balign 4
 .long GENERATION, RAM_BYTES, RAM_CRC
 
-#if GENERATION == 2 || GENERATION == 3
+#if GENERATION == 2 || GENERATION == 3 || GENERATION == 4
 // LM ISA supplement. The descriptor excludes alignment padding.
 .section .note.lm.isa,"",@note
 .balign 4

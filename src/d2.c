@@ -6,7 +6,36 @@
 #include "d2_mix.h"
 
 static uint32_t phase[6], step[6], gain[6], sharp, flat;
-static unsigned row, remaining, kick, snare, hat, crash;
+static unsigned remaining, kick, snare, hat, crash;
+#ifdef D2_SCENES
+#include "d2_scene.h"
+static int countdown = HALTED;
+static uint32_t request;
+static void drums_off(void) { kick = snare = hat = crash = 65536; }
+static void gate(unsigned mask) {
+  for (int i = 0; i < 6; ++i)
+    if (mask & (1u << i))
+      gain[i] = 0;
+  if (mask & 64)
+    kick = snare = 65536;
+  if (mask & 128)
+    hat = crash = 65536;
+}
+static void snapshot(int restore) {
+  static unsigned saved[24];
+  unsigned *fields[] = {phase, step,   gain, &sharp, &flat,
+                        &kick, &snare, &hat, &crash};
+  unsigned n = 0;
+  for (unsigned i = 0; i < 9; ++i)
+    for (unsigned j = 0; j < (i < 3 ? 6u : 1u); ++j, ++n)
+      if (restore)
+        fields[i][j] = saved[n];
+      else
+        saved[n] = fields[i][j];
+}
+#else
+static unsigned row;
+#endif
 static enum { STOPPED, PLAYING, PAUSED } playback;
 static int16_t delay[D2_DELAY];
 static unsigned cursor;
@@ -16,6 +45,10 @@ void d2_command(uint32_t word, const D2Bank *b) {
 #else
 void d2_command(uint32_t word) {
 #endif
+#ifdef D2_SCENES
+  (void)b;
+  request = word;
+#else
   switch (word >> 24) {
 #ifdef D2_MULTI
   case D2_SONG:
@@ -44,6 +77,7 @@ void d2_command(uint32_t word) {
       playback = PLAYING;
     break;
   }
+#endif
 }
 
 static void advance(const D2Bank *b) {
@@ -114,8 +148,22 @@ static inline Mix fm(const D2Bank *b) {
 
 uint32_t d2_frame(const D2Bank *b) {
   int l = 0, r = 0;
-  if (playback == PLAYING && !remaining)
+#ifdef D2_SCENES
+  if (request || !countdown) {
+    countdown = scene_control(b, countdown, request);
+    request = 0;
+    playback = countdown < 0 ? STOPPED : PLAYING;
+    remaining = countdown < 0 ? 0 : (unsigned)countdown;
+  }
+#endif
+  if (playback == PLAYING && !remaining) {
     advance(b);
+#ifdef D2_SCENES
+    if (playback != PLAYING)
+      countdown = HALTED;
+    gate(muted);
+#endif
+  }
   if (playback == PLAYING) {
     --remaining;
     Mix sum = fm(b);
@@ -145,6 +193,12 @@ uint32_t d2_frame(const D2Bank *b) {
       metal += b->crash[crash++ >> 1] * 21;
     l += mid + metal;
     r += mid + ((metal * 3) >> 2);
+#ifdef D2_SCENES
+    countdown = remaining;
+    int g = scene_gain();
+    l = (l * g) >> 8;
+    r = (r * g) >> 8;
+#endif
   }
   int se = (effect_frame(b) * 5) >> 3;
   return output(((l * 5) >> 3) + se, ((r * 5) >> 3) + se);

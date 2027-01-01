@@ -27,7 +27,9 @@ $(D2)/plain.elf $(D2)/scheduled.elf: D2_MODE := plain
 $(D2)/trap.elf: D2_MODE := trap
 D2_MODE := indexed
 $(D2)/multi.elf: D2_OPTS := -DD2_MULTI
-$(D2_ELFS) $(D2)/multi.elf: src/d2_sequence.h src/d2_control.c src/d2_stream.S src/d2.h src/d2_commands.h src/d2_effects.h \
+$(D2)/scene.elf: D2_OPTS := -DD2_MULTI -DD2_SCENES
+$(D2)/scene.elf: src/d2_scene.h
+$(D2_ELFS) $(D2)/multi.elf $(D2)/scene.elf: src/d2_sequence.h src/d2_control.c src/d2_stream.S src/d2.h src/d2_commands.h src/d2_effects.h \
             bench/start.S bench/d2/engine.ld bench/d2/build.mk bench/d2/disasm.py | $(D2)
 	$(CROSS)gcc $(D2_STREAM_FLAGS) $(D2_OPTS) bench/start.S src/d2_control.c src/d2_stream.S -o $@.tmp
 	$(CROSS)size $@.tmp
@@ -87,3 +89,14 @@ d2-multi: $(D2)/multi.elf $(D2_BANK)
 
 d2-multi-test: $(D2)/fixture.bank d2 d2-multi $(D2)/render $(D2)/render-multi d2-probe
 	python3 -B tests/d2_multi.py "$(D2_BANK)" "$(D2_PLAN)"
+
+$(D2)/render-scene: $(D2_SRC) src/d2_sequence.h src/d2_scene.h bench/d2/render.c | $(D2)
+	$(CC) $(CFLAGS) -DD2_MULTI -DD2_SCENES src/d2.c bench/d2/render.c -o $@
+
+.PHONY: d2-scene d2-scene-test
+d2-scene: $(D2)/scene.elf $(D2_BANK)
+	$(CROSS)objcopy -O binary $< $(D2)/scene-code.bin
+	python3 -B bench/multi.py "$(D2_BANK)" $(D2)/scene-code.bin $(D2)/scene.bin $(if $(D2_PLAN),"$(D2_PLAN)")
+
+d2-scene-test: d2-scene $(D2)/render-scene $(D2)/fixture.bank d2-probe
+	python3 -B tests/d2_scene.py

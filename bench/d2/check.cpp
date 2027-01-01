@@ -49,9 +49,19 @@ int main(int argc, char **argv) {
   bool pending = next();
   unsigned pushes = 0, n = 0, mx = 0, run = 0, longest = 0, low = 8, stack = 0;
   unsigned period = argc == 7 ? std::stoul(argv[6]) : 0, row_max = 0;
+  uint64_t warning = 0, transition = 0;
+  unsigned warning_at = 0, transition_at = 0;
   uint64_t first = 0, last = 0;
   for (uint64_t i = 1; i < frames * 1200ULL + 100000; i++) {
     if (pending && at <= pushes && !(s.status & 2)) {
+      if (cmd == 0x03000014) {
+        warning = i;
+        warning_at = at;
+      }
+      if (cmd >> 24 == 0x12 && !(cmd & 0xffff00)) {
+        transition = i;
+        transition_at = at;
+      }
       cycle(8, cmd);
       pending = next();
     } else
@@ -77,6 +87,12 @@ int main(int argc, char **argv) {
       low = std::min(low, unsigned(s.level));
     uint32_t word;
     require(bool(ref.read((char *)&word, 4)), "short reference");
+    if (!s.fast && warning && n == warning_at + 1)
+      printf("warning write to frame %u: %llu clocks\n", n,
+             (unsigned long long)(i - warning));
+    if (!s.fast && transition && n == transition_at)
+      printf("jingle write to frame %u: %llu clocks\n", n,
+             (unsigned long long)(i - transition));
     if (word != s.sample) {
       fprintf(stderr, "frame %u expected %08x got %08x\n", n, word, s.sample);
       return 1;

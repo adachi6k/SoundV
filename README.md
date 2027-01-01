@@ -165,6 +165,7 @@ This optional engine mixes six FM voices, four PCM drums, four prioritized
 effect lanes and a stereo delay return. The test bank contains diagnostic
 patterns. Use `make d2 D2_BANK=/path/to/input.bank` to package a D2 bank.
 Run `make d2-multi-test` to verify [multi-song playback and shared patterns](docs/d2-multi.md).
+Run `make d2-scene-test` for [beat and bar changes, jingles, layers and fades](docs/d2-commands.md#clock-and-replacement-rules).
 The following specifications refer to the original game demo.
 
 ## Audio specifications

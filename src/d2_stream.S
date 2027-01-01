@@ -1,5 +1,5 @@
 // RV32 Small DSP. This is the non-returning firmware task, entered once
-// after reset. Only d2_control is called, at frame boundaries. No gp/tp use.
+// after reset. C calls save all live caller-saved registers. No gp/tp use.
 // s0 state, s1 sine, s2 waves, s3 I/O, s4 countdown, s5 delay index,
 // s6 effect lane, s7 effects sum, s8 noise, s9..s11 envelope coefficients.
 #ifdef D2_TRAP_TEST
@@ -311,6 +311,17 @@ d2_stream:
     srai a2,a2,2
     add a1,a1,a2
 
+#ifdef D2_SCENES
+    sw t4,68(s0)
+    sw t5,72(s0)
+    sw t6,76(s0)
+    sw ra,80(s0)
+    call d2_scale
+    lw t4,68(s0)
+    lw t5,72(s0)
+    lw t6,76(s0)
+    lw ra,80(s0)
+#endif
     // One effect lane per frame. Use the patch and lane layout
     // checked by the C control path.
 .Leffect:
