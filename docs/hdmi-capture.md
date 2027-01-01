@@ -1,5 +1,7 @@
 # HDMI capture audio
 
+> These recordings use earlier board builds. For the [standard firmware](standard.md), the IP boundary is signed stereo PCM with a valid strobe. HDMI encoding and capture are downstream.
+
 The user reports recurring audible noise during HDMI capture. We have yet to
 locate the source or match the symptom to a specific interval in a recording.
 The saved captures also show very little stereo separation. Whether these two

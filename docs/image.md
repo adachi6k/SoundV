@@ -5,19 +5,30 @@ The GNU linker builds a complete executable with symbols and a read-only
 sound bank. The PC extracts a flat RAM image. No ELF parser, note or new
 protocol is needed on the FPGA.
 
+## Standard image
+
+For the [standard music demo](standard.md), run the following from the
+repository root. The ELF profile identifier remains `d2scene` to preserve
+the generation 4 on-disk format.
+
 ```sh
 make lm
-make images
-make image-test
-riscv64-unknown-elf-readelf -h -l -A -n build/images/d2.elf
-python3 bench/image.py d2 build/images/d2.elf build/checked.bin --cpu small-dsp
-cmp build/checked.bin build/d2/audio.bin
+make standard-image
+riscv64-unknown-elf-readelf -h -l -A -n build/standard/soundv.elf
+python3 bench/image.py d2scene build/standard/soundv.elf build/checked.bin --cpu small-dsp
+cmp build/checked.bin build/standard/soundv.bin
 ```
 
-For a local D2 bank, pass `D2_BANK=/path/to/music.bank` to make. Otherwise
-all D2 images use the diagnostic bank. See [shared patterns](d2-multi.md)
-for score limits and `D2_PLAN`. Distribute only the selected files
-with their section tables and notes intact.
+Distribute the ELF with its section tables and notes intact. Upload
+the checked 32,768-byte flat image, including padding, to 32 KiB Small DSP.
+
+## Diagnostic and compatibility builds
+
+`make images` and `make image-test` build and exercise the profile matrix.
+These targets can overwrite intermediate `build/images/` files.
+Their generation 2–4 inputs default to diagnostic signals. For a local
+bank, pass `D2_BANK=/path/to/music.bank` to those targets. See
+[shared patterns](d2-multi.md) for score limits and `D2_PLAN`.
 
 - `build/images/game16.elf`
 - `build/images/game32.elf`
@@ -36,7 +47,7 @@ or verified board identifier. The SoundV port cannot report these values.
 Do not infer them from the incoming file. Each profile specifies a single
 capacity. Reject unknown hardware and unsupported generations.
 
-| Profile / ELF stem | Generation | CPU | RAM bytes | Upload words | Bank offset | Bank bytes |
+| Profile / matrix ELF stem | Generation | CPU | RAM bytes | Upload words | Bank offset | Bank bytes |
 | --- | ---: | --- | ---: | ---: | ---: | ---: |
 | game16 | 1 | small, d2-min or small-dsp | 16384 | 4096 | 4096 | 10048 |
 | game32 | 1 | small, d2-min or small-dsp | 32768 | 8192 | 4096 | 10048 |
@@ -51,17 +62,17 @@ eight RV32 Zilx instructions implemented by Small DSP. Both presets
 require only the five listed P operations.
 
 ```sh
-python3 bench/image.py d2 build/images/d2.elf build/min.bin --cpu d2-min
+python3 bench/image.py d2scene build/standard/soundv.elf build/min.bin --cpu d2-min
 ```
 
 Generation selects the bank and command ABI. The compiler attributes
-require RV32I and Zmmul for game firmware and additionally Zba for D2.
-D2 also has a mandatory LM instruction supplement. Match both against
+require RV32I and Zmmul for generation 1 and additionally Zba for generations 2–4.
+Generations 2–4 also require an LM instruction supplement. Match both against
 capabilities provisioned independently from the ELF.
 
 ## LM ISA supplement
 
-All D2 profiles follow the [Goma LM v0.2.1 ELF specification](https://github.com/adachi6k/goma-lm/blob/v0.2.1/ELF.md).
+Generations 2–4 follow the [Goma LM v0.2.1 ELF specification](https://github.com/adachi6k/goma-lm/blob/v0.2.1/ELF.md).
 The extractor loads [scripts/lm_isa.py](https://github.com/adachi6k/goma-lm/blob/v0.2.1/scripts/lm_isa.py)
 from `build/goma-lm` or the checkout named by `LM`. It verifies the
 script SHA-256 before loading. Use `make lm` first. With an older local
@@ -69,10 +80,10 @@ checkout, [select the new pin](../rtl/README.md) before rebuilding.
 The LM checker combines standard attributes and the optional LM note.
 SoundV passes a required minimum to `check` and also verifies the exact
 split between attributes and supplements for each profile. Game images
-require `rv32i@2.1` and `zmmul@1.0`. All D2 images add `zba@1.0`
+require `rv32i@2.1` and `zmmul@1.0`. Generations 2–4 add `zba@1.0`
 and the eight requirements below. Additional CPU capabilities such as
 `zicsr@2.0` do not relax the image contract.
-Older D2 executables without this note are rejected. Game16 and game32
+Earlier generation 2–4 executables without this note are rejected. Game16 and game32
 use only standard attributes and carry no LM note.
 
 Instructions encoded with `.insn` may be absent from `Tag_RISCV_arch`.
@@ -85,7 +96,7 @@ Order is immaterial. Each requirement is either `extension@major.minor`
 or `extension@major.minor:instruction`. The descriptor size excludes
 the final zero padding to a four-byte boundary.
 
-D2 emits the following eight requirements (111 descriptor bytes).
+Firmware generations 2–4 emit the following eight requirements (111 descriptor bytes).
 
 ```text
 zicond@1.0
@@ -101,7 +112,7 @@ p@0.61:pack
 Only two of the eight RV32 Zilx instructions are needed. The five P
 operations do not imply full P support. The PC rejects an absent,
 duplicate, malformed, unknown or conflicting declaration, including
-different draft versions. All D2 builds must declare the exact
+different draft versions. These builds must declare the exact
 supplement above. A target may implement more instructions. The note
 cannot weaken the standard attributes. A future compiler that also
 advertises these extensions will need an explicit profile update.

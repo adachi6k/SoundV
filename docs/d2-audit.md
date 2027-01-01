@@ -1,4 +1,8 @@
-# D2 timing and PCM regression
+# Diagnostic timing and PCM regression
+
+For the [standard music demo](standard.md), run `make standard-audit`.
+The separate regression below keeps its original synthetic stimuli and
+profile identifiers so that revisions can be compared.
 
 With the [usual host and RTL tools](regression.md), run
 

@@ -1,9 +1,22 @@
 # Regression checks
 
+## Standard firmware
+
+Use the [standard guide](standard.md) for prerequisites. From a clean
+checkout, run `make demo`, `make lm` and `make standard-image`.
+Use `make standard-example-test` for the generation 4 host example,
+`make standard-package-example-test` with Morty for single-file RTL
+and `make standard-audit` for the music workload. See the
+[standalone comparison](../bench/gowin/README.md) for post-route
+utilization, clock constraints and warnings. Keep actual music,
+synthetic tests and historical results separate.
+
+## CI and compatibility tests
+
 The standalone CI job runs on pushes and pull requests without external RTL.
 It installs FFmpeg for `make d2-preview-test`, which checks generation 3 and 4
 reference PCM, bank assembly and [listening copies](d2-preview.md).
-The RTL job also runs [the D2 timing and PCM audit](d2-audit.md) and
+The RTL job also runs [the diagnostic timing and PCM audit](d2-audit.md) and
 publishes its JSON report as `soundv-d2-audit`.
 `make check` includes the [host callback tests](../tests/test_host.c).
 The RTL job runs on pull requests, manual dispatch and pushes of `v*` tags.
@@ -24,9 +37,10 @@ MUL, MULH, MULHSU and MULHU, a RAM round trip and PCM word `0x7fffffeb`.
 The DSP path also checks SH2ADD, CZERO.EQZ, LXSW, all five selected P
 operations and the saturation flag. A simulation monitor requires fetches
 concurrent with both a load and a store. Both profiles then run the same
-game boot, restart, reload and FIFO fault recovery tests.
+generation 1 game boot, restart, reload and FIFO fault recovery tests.
 
-At 50 MHz with Yosys 0.70+post targeting GW1N, the single-port profile
+In the 16 KiB comparison at 50 MHz with Yosys 0.70+post targeting GW1N,
+the single-port profile
 used 4,184 LUT1–4 and eight SP blocks. The dual-port DSP profile used
 5,062 LUT1–4 and eight DPB blocks. Both used four MULT18X18 cells.
 These are synthesis counts, not placed timing results.
@@ -44,13 +58,13 @@ make pr-test
 ```
 
 The PR target runs `rtl-test` at 50 MHz and `boot-test`, `game-test` and `example-test` at
-27 MHz. The game test compares command order and PCM against the C reference.
+27 MHz. The generation 1 game test compares command order and PCM against the C reference.
 Inspect `build/pr-test.log` for the LM revision, target selection, tool versions,
 clock settings and results.
 
 ## Before each release
 
-Use a clean checkout with the tools above, Icarus Verilog and
+Use a clean checkout with the tools above, Icarus Verilog, FFmpeg and
 [Morty 0.9.0](../README.md#single-file-release) on `PATH`.
 
 ```sh
@@ -64,11 +78,11 @@ and recovery test against the single file. It also checks for name conflicts
 with unprefixed LM Small. For a release, verify `sha256sum -c SHA256SUMS`
 inside the extracted CI artifact. Match `COMMIT` to the intended tag, attach
 the verified file, and include its SHA-256 and source commit in the release notes.
-After making the repository public, check the asset download and the English
+Before announcing a release, check the asset download and the English
 and Japanese README players while signed out. Confirm playback with sound
 after unmuting, and check the MP4 and MP3 fallback links.
 
-The separate `release-test` target runs the host tests, WAV preview, loader tests and the full PR suite
+The `release-test` target runs the host tests, WAV preview, loader tests and the full PR suite
 against the same SystemVerilog file list used for integration. The 27 MHz
 boot test checks silent startup, PLAY, both PCM channels, 562/563-clock
 intervals, stop, warm restart, reload and fault recovery. The minimal
@@ -78,6 +92,11 @@ firmware hashes. The long playback, synthesis and mapped RAM checks
 below are separate. Board timing and physical audio need hardware tests.
 
 ## Goma LM v0.1.1 verification
+
+This section documents previous releases. To reproduce a specific
+release, check out its tag in a separate directory and use the
+dependency versions and build instructions from that checkout.
+For the current hardware use [the standard guide](standard.md).
 
 The [upstream fix](https://github.com/adachi6k/goma-lm/releases/tag/v0.1.1)
 adds `(* syn_ramstyle = "rw_check" *)` to the register file. SoundV uses the
@@ -126,8 +145,9 @@ and packaged SystemVerilog intact. The following counts use this Yosys flow.
 
 Install the [synthesis tools](../rtl/README.md#optional-gw1n-synthesis).
 Run `make audio-area CLOCK_KHZ=27000` for the game clock setting or
-`make audio-area` for the default 50 MHz setting. Each run replaces
-`build/screen/synth.log`. Both measurements were reproduced with LM
+`make audio-area` for the default 50 MHz setting. In the v0.1.1 checkout
+each run replaces `build/screen/synth.log`. Current Small DSP builds
+use `build/screen-32/synth.log` by default. Both measurements were reproduced with LM
 `cefb024`. Use `make audio-test` for workloads and `make small4` for
 the CPU alone. These are Yosys `synth_gowin` cell counts.
 The LUT total sums LUT1 through LUT4. ALUs and distributed RAM are separate.
@@ -170,7 +190,7 @@ a measurement of v0.1.1. Placement, timing and hardware playback for this
 release remain unverified. The optional `make bench synth` targets use
 the standard OBI CPU for comparison.
 
-### GW1N mapped RAM test (#8)
+## GW1N mapped RAM test (#8)
 
 Run `make lm` and `make ram-test` with the synthesis tools above, Icarus
 Verilog 12.0 and the GW1N simulation library from a local Gowin installation.
@@ -180,7 +200,7 @@ The library (header version 1.9.20 here) stays outside SoundV.
 For a like-for-like dual-port run at 27 MHz use
 
 ```sh
-make ram-test CLOCK_KHZ=27000
+make ram-test CLOCK_KHZ=27000 RAM_KIB=16
 make ram-test CLOCK_KHZ=27000 RAM_KIB=32
 ```
 
@@ -208,7 +228,11 @@ With Goma LM v0.1.0, all 32 responses matched at 750.94 µs simulated
 time, including the untouched bytes. Rebuilding from synthesis reproduced
 the result. The four warnings remain in the synthesis log.
 
-### Full game loops at 27 MHz (#7)
+## Full game loops at 27 MHz (#7)
+
+This test uses the original generation 1 game and a 16 KiB configuration.
+The numbers below describe an earlier Goma LM v0.1.0 run. They do not
+measure the current standard demo.
 
 Run `make lm` and `make game-long-test` with the same tools as the PR job.
 Allow about 35 minutes on the tested Ryzen 7 5700X. The default

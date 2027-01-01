@@ -1,5 +1,7 @@
 # Tang Console 138K での HDMI 音源テスト
 
+> 旧16 KiB基板実験の記録。後述のshow版の入力更新と当時の実機測定は別の版に対応する。標準音源の[配置配線比較](../bench/gowin/README.md)にHDMIや基板回路は含まない。 新規導入は[標準音源ガイド](standard.md)を参照。
+
 Tang Console Dock と Tang Mega 138K SOM の GW5AST-LV138PG484AC1/I0、Device Version C を対象とする。SoundV の small4、16 KiB RAM、ファームウェア転送回路、テスト画面、HDMI 送信器を搭載する。[ScreenV との協調試験](screenv-audio.md) は別構成。今回は ScreenV のホスト CPU、VDP、Geo3D、DDR3 は搭載していない。
 
 実機で映像と 5 音源を確認した構成は [show 版](#実機で確認したデモ版-show)。以下の通常版は実機でカラーバーとなった。show 版の合成には [追加の基板ファイル](#診断版の再現手順)を使う。
