@@ -66,7 +66,17 @@ static inline int effect_frame(const D2Bank *b) {
     const Patch *p = v->patch;
     int noise = (int)((seed = seed * 1664525u + 1013904223u) >> 24) - 128;
     v->low += (noise - v->low) >> p->filter;
-    int tone = b->sine[(v->phase += v->rate) >> 24];
+    unsigned rate = v->rate;
+#ifdef SOUNDV_STANDARD
+    if (p->lane == 3) {
+      unsigned age = p->ticks - v->left;
+      if (age < 768)
+        rate += (768 - age) << 16;
+      if (age < 192)
+        v->low += (noise - v->low) >> 1;
+    }
+#endif
+    int tone = b->sine[(v->phase += rate) >> 24];
     v->rate += p->delta;
     int dry = tone * p->tone + v->low * p->noise;
     effects -= v->out;

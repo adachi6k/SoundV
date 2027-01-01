@@ -9,6 +9,7 @@ enum {
   D2_CAP_MIX = 2,
   D2_CAP_SONG = 4,
   D2_CAP_SCENE = 8,
+  D2_CAP_ROOM = 16,
   D2_CURRENT = D2_CAP_STOP,
   D2_MULTI_CAPS = D2_CURRENT | D2_CAP_SONG,
   D2_SCENE_CAPS = D2_MULTI_CAPS | D2_CAP_SCENE | D2_CAP_MIX
@@ -59,6 +60,11 @@ static inline sv_result d2_encode(unsigned caps, d2_request q, uint32_t *word) {
   case D2_EFFECT:
     if (!q.value || q.value > D2_WARNING || q.detail)
       return SV_BAD_COMMAND;
+    break;
+  case D2_ROOM:
+    if (q.value > 1 || q.detail)
+      return SV_BAD_COMMAND;
+    need = D2_CAP_ROOM;
     break;
   case D2_VOLUME:
     if (q.detail)

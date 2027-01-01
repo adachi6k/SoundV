@@ -23,10 +23,13 @@ The renderer checks the length and rejects either signed rail.
 | Time (s) | What changes |
 | ---: | --- |
 | 0 | Skyline Ridge starts at 160 BPM. |
+| 2.7 | Underground reflections turn on for the music and effects. |
 | 3.0 / 4.5 | A descending strike and a rising sweep play over the score. |
 | 6.0–6.2 | Hit, warning, fire and drone requests arrive in quick succession. |
 | 7.125 | A beat-synchronized layer change leaves the lead, bass and drums. |
+| 8.9 | The room returns to outdoors. |
 | 9.0 | All layers are enabled again. Notes enter on their next trigger. |
+| 9.6 | A boss explosion starts with a bright noise burst and a falling pitch. |
 | 12.0 | The town cue takes over on a bar boundary at 100 BPM. |
 | 14.4–15.9 | A one-bar jingle interrupts the town cue, then playback resumes. |
 | 17.1 | A chime sounds over the town cue. |
@@ -61,12 +64,12 @@ patterns and 58 of 256 order entries. The jingle shares its two patterns
 with the ending. The packer rejects scores that exceed either limit.
 
 The six pitched parts are lead, answer, bass, arpeggio and the two outer
-chord tones. The bass carries the root. The lead uses phase modulation.
+chord tones. The bass carries the root. All six parts use phase modulation.
 The six stereo tables reuse the original wave shapes with fixed panning.
 The kick and snare use linear interpolation from 6 to 24 kHz. The hat and
 crash use two rendered noise tails. The scene player uses its own effect
 patches. The original falling sword, rising cue and low hit are represented
-by fire (1), missile (5) and hurt (7). The warning (20), drone (8) and
+by fire (1), missile (5) and hurt (7). The warning (20), drone (8), boss (9) and
 chime (17) demonstrate additional patches. The old lead instrument swap
 has been replaced by layer changes.
 
@@ -81,10 +84,16 @@ Find `demo.mp4`, `demo.mp3` and `monitor.png` under `build/standard/`.
 Use an FFmpeg build with libx264, AAC and libmp3lame. Set `FFMPEG` to
 an alternate executable path if needed.
 
+When replacing the demo, attach the newly generated MP4 to the SoundV
+issue on GitHub. Put its bare GitHub attachment URL on a separate line
+in both READMEs so GitHub displays a player. Keep the repository MP4 and
+MP3 links for other Markdown viewers. Verify that both previews play the
+same clip and show the room changes.
+
 The [monitor](../bench/standard/monitor.c) samples the mixer state once
 per 1,600 frames. A byte comparison against the normal render checks that
 tracing leaves the audio unchanged. The [visualizer](../bench/standard/monitor.py)
-shows the current cue, row within the bar, six pitch registers with
+shows the selected room, current cue, row within the bar, six pitch registers with
 an envelope threshold, drum cursors and active effect lanes. The left
 and right meters use the actual peaks over each video frame. Very short
 events can fall between snapshots. Compressed copies are for listening.

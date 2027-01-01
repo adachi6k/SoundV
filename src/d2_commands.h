@@ -12,7 +12,8 @@ enum {
   D2_SONG = 16,
   D2_SCENE = 17,
   D2_JINGLE = 18,
-  D2_LAYERS = 19
+  D2_LAYERS = 19,
+  D2_ROOM = 20
 };
 
 enum { D2_WARNING = 20 };

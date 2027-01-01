@@ -126,6 +126,18 @@ int main() {
   auto send = [&](sv_request q) {
     require(audio_command(&io, q).result == SV_OK, "command rejected");
   };
+  // Only opt in after identifying the exact image under test.
+  auto room = [&](unsigned value) {
+    sv_request q{SV_OP_ROOM, value, 0};
+    require(audio_command(&io, q).result == SV_UNSUPPORTED,
+            "base capabilities accepted room selection");
+    require(sv_try_send(&io, SV_SCENE_CAPS | SV_CAP_ROOM, q).result == SV_OK,
+            "room selection rejected");
+  };
+  room(SV_UNDERGROUND);
+  wait_frames(4608);
+  room(SV_OUTDOORS);
+  wait_frames(1056);
   send({SV_OP_PAUSE, 0, 0});
   wait_frames(24);
   send({SV_OP_RESUME, 0, 0});
@@ -151,5 +163,5 @@ int main() {
   wait_frames(24);
   send(retry);
   wait_frames(24);
-  printf("PASS %u stereo frames, scene, warning, retry and recovery\n", frames);
+  printf("PASS %u stereo frames, room, scene, warning, retry and recovery\n", frames);
 }

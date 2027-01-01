@@ -24,6 +24,12 @@ static int due_now(unsigned when, int count) {
 static int scene_control(const D2Bank *b, int count, uint32_t word) {
   unsigned op = word >> 24, id = word & 255, when = (word >> 8) & 65535;
   switch (op) {
+#ifdef SOUNDV_STANDARD
+  case D2_ROOM:
+    if (!when && id <= 1)
+      room_target = id * 128;
+    break;
+#endif
   case D2_EFFECT:
     trigger(id);
     break;

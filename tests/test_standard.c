@@ -1,9 +1,56 @@
+#include "d2_room.h"
 #include "soundv.h"
 #include <assert.h>
+
+static void room_impulse(void) {
+  // Do not leak outdoor input when the room is first enabled.
+  for (int i = 0; i < 8; ++i)
+    assert(room_frame(12000, 12000) == (12000ull << 32 | 12000));
+  room_target = 128;
+  for (int i = 0; i < 8192; ++i)
+    assert(room_frame(0, 0) == 0);
+  for (int i = 0; i < 8; ++i)
+    assert(room_frame(12000, 12000) == (12000ull << 32 | 12000));
+  for (int i = 1; i <= 8192; ++i) {
+    uint64_t y = room_frame(0, 0);
+    if (i < 3072)
+      assert(y == 0);
+    if (i == 3072)
+      assert((int32_t)y == 1500);
+    if (i < 4096)
+      assert((y >> 32) == 0);
+    if (i == 4096)
+      assert((y >> 32) == 1500);
+    if (i == 8192)
+      assert((y >> 32) >= 750 && (y >> 32) <= 753);
+  }
+  room_target = 0;
+  for (int i = 0; i < 1024; ++i)
+    room_frame(0, 0);
+  for (int i = 0; i < 8192; ++i)
+    assert(room_frame(0, 0) == 0);
+}
+
+static void room_commands(void) {
+  unsigned caps = SV_SCENE_CAPS | SV_CAP_ROOM;
+  sv_request q = {SV_OP_ROOM, SV_UNDERGROUND, 0};
+  uint32_t word = 42;
+  assert(sv_encode(SV_SCENE_CAPS, q, &word) == SV_UNSUPPORTED && word == 42);
+  assert(sv_encode(caps, q, &word) == SV_OK && word == 0x14000001);
+  q.value = SV_OUTDOORS;
+  assert(sv_encode(caps, q, &word) == SV_OK && word == 0x14000000);
+  q.value = 2;
+  assert(sv_encode(caps, q, &word) == SV_BAD_COMMAND && word == 0x14000000);
+  q.value = 0;
+  q.detail = 1;
+  assert(sv_encode(caps, q, &word) == SV_BAD_COMMAND && word == 0x14000000);
+}
 
 _Static_assert(SV_RAM_WORDS == 8192, "default RAM capacity");
 
 int main(void) {
+  room_commands();
+  room_impulse();
   const sv_request commands[] = {{SV_OP_PLAY, 0, 0},
                                  {SV_OP_PAUSE, 0, 0},
                                  {SV_OP_RESUME, 0, 0},

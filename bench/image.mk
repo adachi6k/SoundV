@@ -4,9 +4,8 @@ STD_ELF := build/standard/soundv.elf
 .PHONY: standard-image
 standard-image: $(STD_ELF)
 
-# The standard score never writes diagnostic scene artifacts. Share only
-# the read-only engine target within make's dependency graph.
-build/standard/reference.bin: $(D2)/scene.elf demo-bank
+# Keep the standard and diagnostic scene objects separate.
+build/standard/reference.bin: $(D2)/standard.elf demo-bank
 	$(CROSS)objcopy -O binary $< build/standard/scene-code.bin
 	python3 -B bench/multi.py build/standard/source.bank build/standard/scene-code.bin $@ build/standard/plan.json
 

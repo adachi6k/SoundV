@@ -32,8 +32,8 @@ black = {1, 3, 6, 8, 10}
 out = Path(sys.argv[1])
 pcm = np.fromfile(out / "mix.raw", "<i2").reshape(-1, 1600, 2).astype(float)
 trace = np.loadtxt(out / "trace.txt", int)
-if trace.shape != (len(pcm), 19):
-    raise ValueError("Expected 19 trace fields per 1600 stereo frames")
+if trace.shape != (len(pcm), 20):
+    raise ValueError("Expected 20 trace fields per 1600 stereo frames")
 
 command = [sys.argv[2], "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
            "-s", "960x540", "-r", "30", "-i", "-", "-i", out / "mix.wav",
@@ -47,6 +47,7 @@ with subprocess.Popen(command, stdin=subprocess.PIPE) as encoder:
         song, beat, queued, muted = v[:4]
         text(24, 33, "SoundV", white, 30, True)
         text(176, 35, "SCENE PLAYER", mint, 16)
+        text(471, 35, "UNDERGROUND" if v[19] else "OUTDOORS", mint, 16, anchor="mm")
         text(935, 33, "48 kHz  /  16-bit stereo", dim, 16, anchor="rm")
         box(24, 62, 912, 1, edge)
         text(24, 91, songs[song], white, 22, True)
