@@ -7,7 +7,7 @@ bench = Path(__file__).resolve().parents[1] / "bench"
 sys.path[:0] = [str(bench), str(bench / "loader")]
 from test_loader import MockCable
 from soundv_load import upload
-from image import BASE, DSP, EHDR, PHDR, PROFILES, SMALL, extract
+from image import BASE, DSP, EHDR, PHDR, PROFILES, SMALL, check_reference, extract
 
 root = Path("build/images")
 
@@ -29,6 +29,17 @@ def cases(profile):
     assert raw == (root / f"{profile}.bin").read_bytes()
     assert raw == extract(data, profile, DSP)
     assert zlib.crc32(b"123456789") == 0xcbf43926
+    original = raw if generation == 2 else raw[:bank + length]
+    check_reference(raw, profile, original)
+    invalid = [original[:-1], original + b"\0"]
+    if generation == 2:
+        invalid.append(original[:-1] + b"\x01")
+    for bad in invalid:
+        try:
+            check_reference(raw, profile, bad)
+        except ValueError:
+            continue
+        raise AssertionError("invalid raw comparison input")
     reject(raw, profile, cpu)
     for other in PROFILES.keys() - {profile}:
         reject(data, other, DSP)

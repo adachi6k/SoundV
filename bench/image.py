@@ -25,6 +25,14 @@ def require(ok, message):
         raise ValueError(message)
 
 
+def check_reference(data, profile, raw):
+    generation, capacity, offset, size = PROFILES[profile]
+    expected = offset + size if generation == 1 else capacity
+    require(len(raw) == expected, "wrong raw firmware length")
+    require(not any(raw[offset + size:]), "nonzero initial stack")
+    require(data == raw.ljust(capacity, b"\0"), "ELF differs from raw firmware")
+
+
 def extract(elf, profile, available):
     """Only accept the static, little-endian ILP32 layout built by this tree."""
     generation, capacity, bank, length = PROFILES[profile]
@@ -108,8 +116,7 @@ if __name__ == "__main__":
     try:
         data = extract(args.source.read_bytes(), args.profile, CPUS[args.cpu])
         if args.compare:
-            require(data == args.compare.read_bytes().ljust(len(data), b"\0"),
-                    "ELF differs from raw firmware")
+            check_reference(data, args.profile, args.compare.read_bytes())
         require(args.output.resolve() != args.source.resolve(), "same input and output")
     except ValueError as error:
         parser.error(str(error))
