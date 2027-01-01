@@ -14,7 +14,7 @@ if [[ $revision != "$LM_COMMIT" ]]; then
     echo "Expected Goma LM $LM_TAG ($LM_COMMIT), found $revision in $lm" >&2
     exit 1
 fi
-git -C "$lm" diff --exit-code --quiet HEAD -- src target/small || {
+git -C "$lm" diff --exit-code --quiet HEAD -- src target/small scripts/lm_isa.py || {
     echo "Modified LM source in $lm" >&2
     exit 1
 }

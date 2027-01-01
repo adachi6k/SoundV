@@ -76,6 +76,14 @@ int main(void) {
     assert(d2_encode(future, requests[i], &w) == SV_OK && w == expected[i]);
   }
   uint32_t w = 42;
+  assert(d2_encode(D2_MULTI_CAPS, (d2_request){D2_SONG, 7, D2_NOW}, &w) ==
+         SV_OK);
+  assert(w == 0x10000007);
+  assert(d2_encode(D2_MULTI_CAPS, (d2_request){D2_SONG, 8, D2_NOW}, &w) ==
+         SV_BAD_COMMAND);
+  assert(d2_encode(D2_MULTI_CAPS, (d2_request){D2_SONG, 1, D2_NEXT_BEAT}, &w) ==
+         SV_UNSUPPORTED);
+  w = 42;
   const d2_request invalid[] = {{D2_PLAY, 1, 0},       {D2_EFFECT, 21, 0},
                                 {D2_VOLUME, 256, 0},   {D2_FADE, 0, 0},
                                 {D2_FADE, 255, 65536}, {D2_SONG, 0, 3},

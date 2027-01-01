@@ -27,7 +27,7 @@ Unknown opcodes are consumed and ignored. Legacy raw commands ignore
 unused bits. The checked API rejects nonzero unused fields.
 
 Use `D2_LEGACY` (zero) for pre-STOP D2 images. Select `D2_CURRENT`
-for the firmware built here. It adds only `D2_CAP_STOP`. Choose the
+for the single-song build. It adds only `D2_CAP_STOP`. Choose the
 feature mask from the known firmware release. Neither the hardware
 status nor ELF generation 2 distinguishes these two revisions.
 When uncertain about the revision, use the legacy set.
@@ -67,14 +67,16 @@ to the game event and clear them on image replacement. A warning cannot
 evict an already queued word. Its lane priority applies after dequeue.
 Use `sv_send` with a finite retry count for a synchronous legacy caller.
 
-## Reserved capability contracts
+## Song selection and reserved commands
 
-These formats let hosts prepare requests for future sequencers. Current
-firmware advertises none of these flags. Enabling a flag in a host cannot
-add the feature to an existing engine. Use `d2_encode` for offline
-validation. The checked sender rejects these requests with the current
-mask. Implementation of song selection belongs to #22 and transitions,
-mix automation and jingles to #23.
+For [generation 3](d2-multi.md) use `D2_MULTI_CAPS` (STOP and SONG).
+Only immediate song IDs 0–7 are supported. Use `D2_NOW` and confirm
+that the selected slot exists in the bank. PLAY restarts the selected
+song. The single-song build rejects SONG through the checked API.
+
+The remaining contracts describe future engines. Both current builds
+reject scheduled changes, mix automation, scenes, layers and jingles
+through the checked API. Enabling a host flag cannot add engine support.
 
 | Capability | Opcode (hex) | Value | Detail |
 | --- | --- | --- | --- |
@@ -89,7 +91,7 @@ Timing is 0 for immediate, 1 for next beat, 2 for next bar. SoundV owns
 the musical clock. Apply immediately if no song is active. Musical
 boundaries and fades freeze during pause. A new gain or fade replaces
 the previous ramp. Gain 255 is unity, 0 is silent, effects are independent.
-A millisecond spans 48 stereo frames. IDs are bank-local 0–255. Ignore
+A millisecond spans 48 stereo frames. The wire format reserves bank-local IDs 0–255. Ignore
 missing IDs and unsupported layer bits. Song starts at its first row.
 Scene selects a bank-defined transition. A jingle temporarily replaces
 music and returns to the saved position. Play and stop cancel pending

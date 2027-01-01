@@ -14,7 +14,8 @@ static void require(bool ok, const char *msg) {
 }
 
 int main(int argc, char **argv) {
-  require(argc == 6, "image reference events frames fast");
+  require((argc == 6 || argc == 7),
+          "image reference events frames fast [period]");
   Vprobe s;
   std::ifstream image(argv[1], std::ios::binary),
       ref(argv[2], std::ios::binary), events(argv[3]);
@@ -47,6 +48,7 @@ int main(int argc, char **argv) {
   };
   bool pending = next();
   unsigned pushes = 0, n = 0, mx = 0, run = 0, longest = 0, low = 8, stack = 0;
+  unsigned period = argc == 7 ? std::stoul(argv[6]) : 0, row_max = 0;
   uint64_t first = 0, last = 0;
   for (uint64_t i = 1; i < frames * 1200ULL + 100000; i++) {
     if (pending && at <= pushes && !(s.status & 2)) {
@@ -81,6 +83,8 @@ int main(int argc, char **argv) {
     }
     if (n) {
       unsigned gap = i - last;
+      if (period && n % period == 0)
+        row_max = std::max(row_max, gap);
       mx = std::max(mx, gap);
       run = s.fast && gap > 562 ? run + 1 : 0;
       longest = std::max(longest, run);
@@ -89,6 +93,8 @@ int main(int argc, char **argv) {
       first = i;
     last = i;
     if (++n == frames) {
+      if (period && s.fast)
+        printf("row_max=%u ", row_max);
       printf("PASS %s frames=%u mean=%.3f max=%u streak=%u low=%d "
              "deepest_write=%u B\n",
              s.fast ? "FAST" : "FIFO", n, double(last - first) / (n - 1), mx,

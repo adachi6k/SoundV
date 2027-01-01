@@ -8,7 +8,7 @@ artifact contains the generated `soundv.sv`, `SHA256SUMS` and `COMMIT`.
 Attaching a file to a GitHub Release is a separate publication step.
 To enforce these checks at merge time, require the `rtl` job in the repository rules.
 
-CI and local runs use [Goma LM v0.2.0](https://github.com/adachi6k/goma-lm/tree/v0.2.0/target/small)
+CI and local runs use [Goma LM v0.2.1](https://github.com/adachi6k/goma-lm/tree/v0.2.1/target/small)
 without submodules or private credentials. The [dependency pin](../rtl/lm.env)
 records the tag and the commit it resolves to. Setup rejects a different
 revision. The Verilator and Yosys paths both consume the same upstream
@@ -188,7 +188,7 @@ The second DPB port is read-only. The source and package tests separately
 check one-cycle responses, host ownership, reset, full upload and overflow,
 execution in the upper half, illegal accesses and fetch/store collisions.
 For 32 KiB they also distinguish equal offsets in opposite 16 KiB halves.
-Goma LM v0.2.0 limits store forwarding to the lower 16 KiB. The upper
+Goma LM v0.2.1 limits store forwarding to the lower 16 KiB. The upper
 range is covered by the RAM tests without changing the upstream mask.
 
 Icarus runs the entire mapped netlist. The host uploads a stackless RV32I

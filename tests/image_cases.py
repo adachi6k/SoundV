@@ -95,8 +95,9 @@ def attribute_cases(data, damaged):
 
 def lm_cases(data, damaged):
     # Check the minimum CPU independently of the preset and parser tables.
+    assert SMALL == {"rv32i@2.1", "zmmul@1.0"}
     minimum = SMALL | {
-        "zba", "zicond@1.0", "zilx@0.9:lxsb", "zilx@0.9:lxsw",
+        "zba@1.0", "zicond@1.0", "zilx@0.9:lxsb", "zilx@0.9:lxsw",
         "p@0.61:padd.h", "p@0.61:pmulh.h", "p@0.61:psrli.h",
         "p@0.61:sati", "p@0.61:pack",
     }
@@ -109,6 +110,8 @@ def lm_cases(data, damaged):
     assert target.read_bytes() == (root / "d2.bin").read_bytes()
     for feature in minimum:
         reject(data, "d2", DSP - {feature})
+    for feature in ("rv32i@2.1", "zmmul@1.0", "zba@1.0", "zicond@1.0"):
+        reject(data, "d2", (DSP - {feature}) | {feature.split("@")[0] + "@9.9"})
     for feature in ("zilx@0.9:lxsb", "p@0.61:pack"):
         reject(data, "d2", (DSP - {feature}) | {feature.replace("0.", "1.")})
     reject(data, "d2", (DSP - {"p@0.61:sati"}) | {"p@0.61"})
@@ -155,16 +158,16 @@ def lm_cases(data, damaged):
 def cases(profile):
     data = (root / f"{profile}.elf").read_bytes()
     generation, capacity, bank, length = PROFILES[profile]
-    cpu = DSP if generation == 2 else SMALL
+    cpu = DSP if generation in (2, 3) else SMALL
     raw = extract(data, profile, cpu)
     assert len(raw) == capacity and not any(raw[bank + length:])
     assert raw == (root / f"{profile}.bin").read_bytes()
     assert raw == extract(data, profile, DSP)
     assert zlib.crc32(b"123456789") == 0xcbf43926
-    original = raw if generation == 2 else raw[:bank + length]
+    original = raw if generation in (2, 3) else raw[:bank + length]
     check_reference(raw, profile, original)
     invalid = [original[:-1], original + b"\0"]
-    if generation == 2:
+    if generation in (2, 3):
         invalid.append(original[:-1] + b"\x01")
     for bad in invalid:
         try:
@@ -215,6 +218,14 @@ def cases(profile):
         struct.pack_into("<I", bad, pos + field, 1)
         damaged[label] = bad
     attribute_cases(data, damaged)
+    if profile == "d2multi":
+        # Prove reference checks run even when the edited image has a valid CRC.
+        invalid = bytearray(raw)
+        bad = bytearray(data)
+        bad[sound + 708] = invalid[bank + 708] = 58
+        struct.pack_into("<I", bad, note + 8, zlib.crc32(invalid))
+        damaged["pattern-index"] = bad
+        assert extract(data, profile, CPUS["d2-min"]) == raw
     if profile == "d2":
         marker_collision(data, raw, sound, bank, length)
         lm_cases(data, damaged)
@@ -225,13 +236,14 @@ def cases(profile):
         "generation": "incompatible generation or capacity",
         "capacity": "incompatible generation or capacity",
         "crc": "RAM CRC mismatch",
+        "pattern-index": "invalid D2 song, pattern reference or score capacity",
         "note-address": "invalid NOTE",
         "note-alignment": "invalid NOTE",
-        "arch": "unexpected compiler ISA",
+        "arch": "missing or invalid RV32 architecture",
         "attr-alias": "invalid ISA attributes",
         "attr-extra-a": "invalid ISA attributes",
         "soundv-conflict": "SoundV note outside .note.soundv",
-        "lm-missing": "unexpected or missing LM ISA requirements",
+        "lm-missing": "undeclared: " + ", ".join(sorted(CPUS["d2-min"] - SMALL - {"zba@1.0"})),
         "lm-misplaced": "LM note outside .note.lm.isa",
         "lm-alias": "LM note outside .note.lm.isa",
         "lm-hidden": "LM note outside .note.lm.isa",

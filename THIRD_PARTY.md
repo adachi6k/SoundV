@@ -13,11 +13,14 @@ external RTL used by the standalone IP.** The single-file release includes it.
 
 The published SoundV v0.1.1 file embeds Goma LM v0.1.1. The following pin applies to new builds.
 
-[Goma LM v0.2.0](https://github.com/adachi6k/goma-lm/tree/v0.2.0/target/small)
-is pinned to `30316fead9973d469155e99a83d37bf3c1d54be8` in [rtl/lm.env](rtl/lm.env).
-The [Small file list](https://github.com/adachi6k/goma-lm/blob/v0.2.0/target/small/rtl.f)
+[Goma LM v0.2.1](https://github.com/adachi6k/goma-lm/tree/v0.2.1/target/small)
+is pinned to `6609c78cbab3ab5ed672f0f11bb1ff60cc94d5dd` in [rtl/lm.env](rtl/lm.env).
+The [Small file list](https://github.com/adachi6k/goma-lm/blob/v0.2.1/target/small/rtl.f)
 selects the CPU and local memory adapter. The selected sources use
-[Apache-2.0](https://github.com/adachi6k/goma-lm/blob/v0.2.0/LICENSE).
+[Apache-2.0](https://github.com/adachi6k/goma-lm/blob/v0.2.1/LICENSE).
+
+The host ELF extractor uses [the LM ISA checker](https://github.com/adachi6k/goma-lm/blob/v0.2.1/scripts/lm_isa.py)
+directly from that checkout. The checker is not embedded in the FPGA image.
 
 The [packaging script](rtl/package.sh) uses [Morty 0.9.0](https://github.com/pulp-platform/morty/releases/tag/v0.9.0)
 to expand includes with `SYNTHESIS` defined and prefix internal names.

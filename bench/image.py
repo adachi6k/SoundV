@@ -1,7 +1,11 @@
 """Validate a linked SoundV ELF32 against a known target and emit raw RAM."""
 import argparse
+import hashlib
+import os
+import runpy
 from pathlib import Path
 import struct
+from types import SimpleNamespace
 import zlib
 
 BASE = 0x80000000
@@ -9,26 +13,31 @@ BASE = 0x80000000
 PROFILES = {
     "game16": (1, 16384, 4096, 10048),
     "game32": (1, 32768, 4096, 10048),
+    "d2multi": (3, 32768, 6144, 25624),
     "d2": (2, 32768, 6144, 25624),
 }
-SMALL = {"rv32i", "zmmul"}
-# Keep the hardware capabilities independent of the firmware's requirements.
-D2_MIN = SMALL | {
-    "zba", "zicond@1.0",
-    "zilx@0.9:lxsb", "zilx@0.9:lxsw",
-    "p@0.61:padd.h", "p@0.61:pmulh.h", "p@0.61:psrli.h",
-    "p@0.61:sati", "p@0.61:pack",
-}
-DSP = D2_MIN | {
-    "zilx@0.9:lxh", "zilx@0.9:lxw", "zilx@0.9:lxhu",
-    "zilx@0.9:lxsh", "zilx@0.9:lxsbu", "zilx@0.9:lxshu",
-}
+
+
+# Use the release script directly, including when LM points outside build/.
+def load_lm():
+    root = Path(__file__).resolve().parents[1]
+    tool = Path(os.environ.get("LM") or root / "build/goma-lm") / "scripts/lm_isa.py"
+    digest = "10875ecb89265044d26aface84dea8973f8823473306b77912eadbb79b7f2f49"
+    if not tool.is_file() or hashlib.sha256(tool.read_bytes()).hexdigest() != digest:
+        raise SystemExit("Expected Goma LM v0.2.1 scripts/lm_isa.py. Run make lm or set LM.")
+    return SimpleNamespace(**runpy.run_path(str(tool)))
+
+
+lm = load_lm()
+SMALL = {"rv32i@2.1", "zmmul@1.0"}
 D2_EXTRA = {
     "zicond@1.0", "zilx@0.9:lxsb", "zilx@0.9:lxsw",
     "p@0.61:padd.h", "p@0.61:pmulh.h", "p@0.61:psrli.h",
     "p@0.61:sati", "p@0.61:pack",
 }
-CPUS = {"small": SMALL, "d2-min": D2_MIN, "small-dsp": DSP}
+D2_MIN = SMALL | {"zba@1.0"} | D2_EXTRA
+CPUS = {**lm.CPUS, "d2-min": D2_MIN}
+DSP = CPUS["small-dsp"]
 EHDR = struct.Struct("<16sHHIIIIIHHHHHH")
 PHDR = struct.Struct("<8I")
 SHDR = struct.Struct("<10I")
@@ -41,7 +50,7 @@ def require(ok, message):
 
 
 def check_other_notes(notes):
-    """Reject aliases of either reserved owner in unrelated sections."""
+    """Reject aliases of the SoundV owner in unrelated sections."""
     pos = 0
     while pos < len(notes):
         require(len(notes) - pos >= 12, "truncated note header")
@@ -51,23 +60,6 @@ def check_other_notes(notes):
         require(pos <= len(notes), "truncated note record")
         name = notes[owner:owner + namesz].split(b"\0", 1)[0]
         require(name != b"SoundV", "SoundV note outside .note.soundv")
-        require(name != b"LM", "LM note outside .note.lm.isa")
-
-
-def lm_requirements(note):
-    """Decode the provisional LM supplement, independent of SoundV metadata."""
-    require(len(note) >= 24, "short LM note")
-    namesz, size, kind, owner, version = struct.unpack_from("<III4sI", note)
-    require((namesz, kind, owner, version) == (3, 1, b"LM\0\0", 1),
-            "unknown LM note or descriptor version")
-    end = 16 + size
-    require(size > 5 and len(note) == (end + 3) & ~3 and not any(note[end:]),
-            "invalid LM descriptor size or padding")
-    require(note[end - 1] == 0, "unterminated LM requirements")
-    entries = note[20:end - 1].decode("ascii").split("\0")
-    require(all(entries) and len(entries) == len(set(entries)),
-            "empty or duplicate LM requirement")
-    return set(entries)
 
 
 def check_reference(data, profile, raw):
@@ -81,7 +73,7 @@ def check_reference(data, profile, raw):
 def extract(elf, profile, available):
     """Only accept the static, little-endian ILP32 layout built by this tree."""
     generation, capacity, bank, length = PROFILES[profile]
-    standard = SMALL | {"zba"} if profile == "d2" else SMALL
+    standard = SMALL | {"zba@1.0"} if generation in (2, 3) else SMALL
     require(len(elf) >= EHDR.size, "short ELF header")
     (ident, kind, machine, version, entry, phoff, shoff, flags, ehsize,
      phsize, phnum, shsize, shnum, names) = EHDR.unpack_from(elf)
@@ -131,7 +123,7 @@ def extract(elf, profile, available):
             require(extra is None and typ == 7 and not flags and not addr and
                     alignment == 4 and off % 4 == 0 and off >= samples[1] + length,
                     "invalid or duplicate LM ISA section")
-            extra = lm_requirements(elf[off:off + size])
+            extra = lm.decode_note(elf[off:off + size])
         elif label == b".note.soundv":
             require(crc is None and typ == 7 and size == NOTE.size and
                     flags == 0 and addr == 0 and alignment == 4 and off % 4 == 0 and
@@ -145,23 +137,24 @@ def extract(elf, profile, available):
             require(not arch and label == b".riscv.attributes" and
                     typ == 0x70000003 and attributes == (off, size),
                     "invalid ISA attributes")
-            # GNU file attributes: 16-byte stack alignment, then Tag_RISCV_arch.
-            tag = b"rv32i2p1_zmmul1p0" + (b"_zba1p0" if generation == 2 else b"")
-            attrs = b"\x04\x10\x05" + tag + b"\0"
-            vendor = b"riscv\0\x01" + struct.pack("<I", 5 + len(attrs)) + attrs
-            expected = b"A" + struct.pack("<I", 4 + len(vendor)) + vendor
-            require(elf[off:off + size] == expected, "unexpected compiler ISA")
+            # Keep SoundV's GNU layout and stack contract. LM decodes the ISA.
+            attrs = elf[off:off + size]
+            require(attrs[16:19] == b"\x04\x10\x05" and attrs.find(b"\0", 19) == size - 1,
+                    "unexpected attribute layout")
+            require(lm.decode_arch(attrs) == standard, "unexpected compiler ISA")
             arch = True
     require(arch and crc is not None, "missing attributes or SoundV NOTE")
-    # Check the linked program's exact declaration before checking the CPU.
-    # A missing or weakened note must fail even on a more capable target.
-    require(extra == (D2_EXTRA if profile == "d2" else None),
-            "unexpected or missing LM ISA requirements")
-    require((standard | (extra or set())) <= available, "missing target ISA")
+    minimum = D2_MIN if generation in (2, 3) else SMALL
+    declared = lm.check(elf, available, minimum=minimum)
+    require(declared == minimum and extra == (D2_EXTRA if generation in (2, 3) else None),
+            "unexpected LM ISA requirements")
     ram = bytearray(capacity)
     for dest, off, size, _, _ in loads:
         ram[dest:dest + size] = elf[off:off + size]
     require(zlib.crc32(ram) == crc, "RAM CRC mismatch")
+    if generation == 3:
+        from multi import validate_multi
+        validate_multi(ram[bank:bank + length])
     return bytes(ram)
 
 

@@ -41,7 +41,11 @@ d2_stream:
     li s2,4224
     add s2,s2,a1
     li s3,0x10000000
+#ifdef D2_MULTI
+    li s4,-65536 // Stopped, distinct from all paused 16-bit periods.
+#else
     li s4,-4096 // Stopped. Paused counts are in [-4022, -1].
+#endif
     li s5,0
     mv s6,a2
     li s7,0

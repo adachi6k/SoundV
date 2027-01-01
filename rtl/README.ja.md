@@ -17,7 +17,7 @@ HDMI、I2S、クロック境界の処理は接続先で用意する。
 ## 単独ビルド
 
 [ツールの準備](../docs/build.md) 後、`make lm` または下記の `setup.sh` で
-Goma LM v0.2.0 を `build/goma-lm` に取得し、[固定SHA](lm.env) を確認する。
+Goma LM v0.2.1 を `build/goma-lm` に取得し、[固定SHA](lm.env) を確認する。
 既存のチェックアウトを使うなら `LM` に絶対パスを指定する。版が違う場合は変更せず停止する。
 ScreenV、サブモジュール、LMソースの書き換えは不要。空白のないパスに `rtl/` だけをコピーしても使える。
 
@@ -46,7 +46,7 @@ verilator --lint-only --top soundv -f build/rtl/soundv.f
 | `SMALL_DSP=1`（既定） | `core_dual #(.DSP(1))` | 命令・データ独立 | RV32I_Zmmul、Zba、Zicond、下記の草案命令 |
 | `SMALL_DSP=0` | `core` | 1ポート共有 | RV32I_Zmmul |
 
-[Small DSP](https://github.com/adachi6k/goma-lm/blob/v0.2.0/target/small/dsp.md) は
+[Small DSP](https://github.com/adachi6k/goma-lm/blob/v0.2.1/target/small/dsp.md) は
 Zilx草案0.9のRV32全8命令（LXH、LXW、LXHU、LXSB、LXSH、LXSW、LXSBU、LXSHU）と
 P草案0.61のうち5命令（PADD.H、PMULH.H、PSRLI.H、SATI、PACK）に対応する。
 乗算器はZmmulと共用する。SATIで飽和するとxsatがセットされ、xcsrからも参照できる。

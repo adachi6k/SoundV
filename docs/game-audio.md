@@ -80,7 +80,7 @@ python3 bench/game/pack.py build/game/engine.bin build/game/bank.bin build/game/
 ## 検証範囲
 
 - ホストで制御の動作と2曲のループ境界を検査。GCCの未定義動作・境界検査を有効化。
-- `make lm` で公開版 Goma LM v0.2.0 を用意し、`make game-test` で LM Small を検証する。
+- `make lm` で公開版 Goma LM v0.2.1 を用意し、`make game-test` で LM Small を検証する。
 - 27 MHz のタイマーを使ったRTL試験は20,000,000クロック。
   20命令の順序を確認し、取り出しタイミングに合わせたホストCと出力35,552フレームを照合。
   全曲の最悪処理時間は未確認。後続の Phase 2 では ScreenV 配布版と組み合わせた。

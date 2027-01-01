@@ -66,7 +66,7 @@ for the RTL tools. All commands below run from the SoundV root.
 
 ## Integrate the RTL
 
-[Goma LM v0.2.0](https://github.com/adachi6k/goma-lm/tree/v0.2.0/target/small)
+[Goma LM v0.2.1](https://github.com/adachi6k/goma-lm/tree/v0.2.1/target/small)
 is the only external RTL dependency. SoundV uses the official Small file list.
 No submodules, ScreenV checkout or board tools are required.
 
@@ -152,7 +152,7 @@ Writing 0 then 1 to CONTROL restarts the engine and clears its playback
 state while keeping the bank in RAM.
 
 - [Game commands and argument ranges](examples/minimal/README.md#game-commands)
-- [RISC-V ELF32 distribution, raw RAM extraction and CRC checks](docs/image.md) with `make images` and `make image-test`
+- [RISC-V ELF32 distribution, raw RAM extraction and CRC checks](docs/image.md) with `make lm`, `make images` and `make image-test`
 - [Host API](src/soundv_host.h) and [fault recovery](rtl/README.md#host-recovery)
 - [Write your own firmware](examples/minimal/README.md#write-your-own-firmware)
 
@@ -164,6 +164,7 @@ See the [D2 command API](docs/d2-commands.md) for playback and nonblocking FIFO 
 This optional engine mixes six FM voices, four PCM drums, four prioritized
 effect lanes and a stereo delay return. The test bank contains diagnostic
 patterns. Use `make d2 D2_BANK=/path/to/input.bank` to package a D2 bank.
+Run `make d2-multi-test` to verify [multi-song playback and shared patterns](docs/d2-multi.md).
 The following specifications refer to the original game demo.
 
 ## Audio specifications
