@@ -208,3 +208,5 @@ ram-test: audio-area
 include bench/d2/build.mk
 
 include bench/image.mk
+
+include bench/d2/preview.mk

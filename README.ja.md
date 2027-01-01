@@ -138,6 +138,8 @@ make example-test
 
 ### 32 KiB Small DSP用のD2音源
 
+FFmpegを用意して `make d2-preview` を実行すると、[PC試聴用WAV・参照PCM・バンク容量とハッシュ](docs/d2-preview.md)を生成できます。
+
 `make lm` と `make d2-test` で[D2音源](docs/d2.md)を検証できます。
 `make d2-matrix` でIndexed Loadと命令の並べ替えの効果を個別に測定できます。
 再生制御とFIFO満杯時の扱いは[D2コマンドAPI](docs/d2-commands.md)を参照してください。
