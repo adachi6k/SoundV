@@ -44,20 +44,23 @@ static unsigned row;
 // Drum counters run from -2*length to zero, relative to the end pointer.
 int d2_control(int count, uint32_t word) {
   switch (word >> 24) {
-  case 1:
+  case D2_PLAY:
     row = 0;
     count = 0;
     for (unsigned i = 0; i < 4; ++i)
       state.drum[i] = 0;
     break;
-  case 2:
+  case D2_STOP:
+    count = -4096; // Same stopped sentinel as d2_stream at reset.
+    break;
+  case D2_PAUSE:
     if (count >= 0)
       count = ~count;
     break;
-  case 3:
+  case D2_EFFECT:
     trigger(word & 255);
     break;
-  case 5:
+  case D2_RESUME:
     if (count < 0 && count >= -D2_PERIOD)
       count = ~count;
     break;

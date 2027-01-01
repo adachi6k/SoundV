@@ -160,6 +160,7 @@ state while keeping the bank in RAM.
 
 [Build and test D2](docs/d2.md) with `make lm` and `make d2-test`.
 Run `make d2-matrix` to isolate the effects of indexed loads and instruction scheduling.
+See the [D2 command API](docs/d2-commands.md) for playback and nonblocking FIFO handling.
 This optional engine mixes six FM voices, four PCM drums, four prioritized
 effect lanes and a stereo delay return. The test bank contains diagnostic
 patterns. Use `make d2 D2_BANK=/path/to/input.bank` to package a D2 bank.

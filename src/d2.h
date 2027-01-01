@@ -1,7 +1,8 @@
 #pragma once
+#include "d2_commands.h"
 #include <stdint.h>
 
-enum { D2_ROWS = 512, D2_PERIOD = 4022, D2_DELAY = 768, D2_WARNING = 20 };
+enum { D2_ROWS = 512, D2_PERIOD = 4022, D2_DELAY = 768 };
 typedef struct {
   uint32_t pitch[96];
   int8_t sine[256];
