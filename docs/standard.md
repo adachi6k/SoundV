@@ -90,6 +90,12 @@ deepest observed stack write was 72 bytes below the top of the 1,000-byte
 reservation. These values describe this workload. Compare
 [the synthetic regression](d2-audit.md) separately.
 
+The complete 21-second mix (1,008,000 stereo frames) matched the
+C reference in both RTL modes. FAST averaged 275.208 clocks, peaked at
+1,099 and exceeded the budget for at most one consecutive frame. The
+normal FIFO minimum before consumption was five. The deepest observed
+stack write was 72 bytes below the top in both modes.
+
 Run `make standard-long-test` outside routine CI for the entire demo
 in both FIFO and FAST modes and the two song loops through 64 frames
 after each wrap in FIFO mode. It writes `build/standard/long.json`.

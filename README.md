@@ -79,7 +79,9 @@ Use only **`build/release/soundv.sv`** as the synthesis input for this IP. The p
 
 ## Performance and area
 
-At 27 MHz the budget is 562.5 clocks per stereo frame. The [12,000-frame stress test](docs/standard.md#what-is-measured) with the demo bank averaged **317.004** clocks with waits removed. The 919-clock peak lasted one frame above budget. Normal playback retained at least **5 of 8** FIFO entries before consumption. The warning reached the PCM output after 196.63 µs in that test.
+All **1,008,000 stereo frames** of the 21-second demo matched the C renderer at 27 MHz in RTL simulation. The mix averaged **275.208 clocks per frame** with FIFO waits removed, about 49% of the 562.5-clock budget. The maximum was 1,099 clocks. Normal playback had zero underruns.
+
+The [12,000-frame stress test](docs/standard.md#what-is-measured) with the demo bank averaged **317.004** clocks with waits removed. The 919-clock peak lasted one frame above budget. Normal playback retained at least **5 of 8** FIFO entries before consumption. The warning reached the PCM output after 196.63 µs in that test.
 
 [GW5AST-138 Rev C placement and routing](bench/gowin/README.md) with a registered measurement shell used **5,374 Logic, 20 BSRAM and 4 DSP**. Setup and hold passed on the analyzed paths at 27 MHz. Generic clock routing and external I/O timing still need review in your board design. The audio results are RTL simulations.
 
