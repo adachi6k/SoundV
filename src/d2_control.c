@@ -41,11 +41,48 @@ _Static_assert(sizeof(Lane) == 24 && D2_DELAY == 768, "assembly strides");
 
 extern const D2Bank bank;
 static State state;
+#ifdef D2_SCENES
+#include "d2_scene.h"
+
+static void snapshot(int restore) {
+  typedef uint32_t Word __attribute__((may_alias));
+  static Word saved[26];
+  Word *live = (Word *)&state;
+  for (unsigned i = 0; i < 26; ++i) {
+    if (restore)
+      live[i] = saved[i];
+    else
+      saved[i] = live[i];
+  }
+}
+static void drums_off(void) {
+  for (unsigned i = 0; i < 4; ++i)
+    state.drum[i] = 0;
+}
+static void gate(unsigned mask) {
+  for (unsigned i = 0; i < 6; ++i)
+    if (mask & (1u << i))
+      state.gain[i] = 0;
+  for (unsigned i = 0; i < 4; ++i)
+    if (mask & (64u << (i >> 1)))
+      state.drum[i] = 0;
+}
+
+uint64_t d2_scale(int left, int right) {
+  int g = scene_gain();
+  return (uint32_t)((left * g) >> 8) |
+         ((uint64_t)(uint32_t)((right * g) >> 8) << 32);
+}
+#else
 static unsigned row;
+#endif
 
 // The complemented count preserves the position while paused.
 // Drum counters run from -2*length to zero, relative to the end pointer.
 int d2_control(int count, uint32_t word) {
+#ifdef D2_SCENES
+  count = scene_control(&bank, count, word);
+#else
   switch (word >> 24) {
 #ifdef D2_MULTI
   case D2_SONG:
@@ -83,6 +120,7 @@ int d2_control(int count, uint32_t word) {
       count = ~count;
     break;
   }
+#endif
   if (count)
     return count;
 #ifdef D2_MULTI
@@ -115,6 +153,10 @@ int d2_control(int count, uint32_t word) {
   if (r[6] & 8)
     state.drum[3] = -2 * (int)sizeof bank.crash;
 #ifdef D2_MULTI
+#ifdef D2_SCENES
+  if (muted)
+    gate(muted);
+#endif
   return bank.songs[song].period;
 #else
   return D2_PERIOD;

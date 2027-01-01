@@ -4,6 +4,9 @@
 
 // Song zero is mandatory. Never use timing bits as part of the song ID.
 static unsigned song;
+#ifdef D2_SCENES
+static unsigned beat_row, jingle;
+#endif
 
 static int valid_song(const D2Bank *b, unsigned id) {
   if (id >= 8)
@@ -21,7 +24,13 @@ static const uint8_t *next_row(const D2Bank *b, unsigned *row) {
   if (pattern >= b->patterns || pattern >= 58)
     return NULL;
   const uint8_t *r = b->rows[pattern * 8 + *row % 8];
-  if (++*row == 8u * s->length)
+  ++*row;
+#ifdef D2_SCENES
+  ++beat_row;
+  if (!jingle && *row == 8u * s->length)
+#else
+  if (*row == 8u * s->length)
+#endif
     *row = 8u * s->loop;
   return r;
 }

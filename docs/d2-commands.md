@@ -67,16 +67,21 @@ to the game event and clear them on image replacement. A warning cannot
 evict an already queued word. Its lane priority applies after dequeue.
 Use `sv_send` with a finite retry count for a synchronous legacy caller.
 
-## Song selection and reserved commands
+## Selecting the engine
 
-For [generation 3](d2-multi.md) use `D2_MULTI_CAPS` (STOP and SONG).
-Only immediate song IDs 0–7 are supported. Use `D2_NOW` and confirm
-that the selected slot exists in the bank. PLAY restarts the selected
-song. The single-song build rejects SONG through the checked API.
+Generation 3 (`D2_MULTI_CAPS`) supports STOP and immediate SONG IDs 0–7.
+Generation 4 (`D2_SCENE_CAPS`) adds the controls below. Build with
+`make lm` and `make build/images/d2scene.elf D2_PLAN=build/plan.json`.
+Use the [same order format and example plan](d2-multi.md) as generation 3.
+Use the `d2scene` ELF profile. Omitting the plan builds only song zero.
+The RAM transfer is still 32 KiB.
 
-The remaining contracts describe future engines. Both current builds
-reject scheduled changes, mix automation, scenes, layers and jingles
-through the checked API. Enabling a host flag cannot add engine support.
+```c
+sv_report switch_on_bar(const sv_io *io) {
+  d2_request change = {D2_SCENE, 7, D2_NEXT_BAR};
+  return d2_try_send(io, D2_SCENE_CAPS, change);
+}
+```
 
 | Capability | Opcode (hex) | Value | Detail |
 | --- | --- | --- | --- |
@@ -87,19 +92,59 @@ through the checked API. Enabling a host flag cannot add engine support.
 | D2_CAP_SCENE | 12 D2_JINGLE | Jingle ID | Timing |
 | D2_CAP_SCENE | 13 D2_LAYERS | Enabled layers, bit 0 first | Timing |
 
-Timing is 0 for immediate, 1 for next beat, 2 for next bar. SoundV owns
-the musical clock. Apply immediately if no song is active. Musical
-boundaries and fades freeze during pause. A new gain or fade replaces
-the previous ramp. Gain 255 is unity, 0 is silent, effects are independent.
-A millisecond spans 48 stereo frames. The wire format reserves bank-local IDs 0–255. Ignore
-missing IDs and unsupported layer bits. Song starts at its first row.
-Scene selects a bank-defined transition. A jingle temporarily replaces
-music and returns to the saved position. Play and stop cancel pending
-transitions and jingle returns. For example, scene 12 at the next bar
-encodes as `0x1100020c`.
+## Clock and replacement rules
+
+- A beat spans four rows and a bar spans four beats. Their counters
+  start at row zero on selection and continue through pattern loops.
+  Timing 0 applies on the command frame, 1 at the next beat and 2 at
+  the next bar. A request on a boundary can use that boundary.
+  A stopped engine applies a timed request immediately.
+- SONG and SCENE both select an order by ID (0–7) from its first row.
+  Give each scene its own order and reuse blocks as needed. For example,
+  scene 7 at the next bar is `0x11000207`. Missing IDs are ignored.
+- One scheduled slot covers SONG, SCENE, LAYERS and JINGLE. The newest
+  valid request replaces the previous one. PLAY and STOP clear this slot.
+  Pausing freezes the clock and gain ramp. Immediate selection starts
+  playback even when paused.
+- JINGLE plays one order once, ignoring its loop. It saves the current
+  song, beat, row, frame countdown, oscillators, envelopes and drum
+  cursors. A second jingle replaces the first while keeping the original
+  return point. The final jingle boundary can trigger a scheduled change
+  even when returning to a paused song. A boundary at the restored
+  position also qualifies. Returning restores the original playback state including
+  pause or stop. PLAY retries the background song from row zero. STOP
+  cancels the return. SONG and SCENE replace both the jingle and background.
+- LAYERS enables FM voices 0–5 with bits 0–5, kick and snare with bit 6,
+  and hat and crash with bit 7. The default is 255. Disabling a part
+  cuts its active notes, including any saved behind a jingle. Re-enabling takes effect at its next trigger.
+  Delay history is shared and can ring out across changes.
+- VOLUME sets the music gain immediately. FADE ramps from its current
+  value over 48 frames per ms. Each replaces any previous ramp. Gain
+  255 is unity and 0 is silent. Layer and volume settings persist across
+  selections. Effects continue independently during fades and pause.
 
 ## Verification
 
-Run `make test` for [legacy and checked client examples](../tests/test_d2_host.c).
-Run `make lm` and `make d2-test` for scalar and RTL comparisons including
-[stop, resume and warning playback](../bench/d2/stop.txt).
+Both `make test` and `make check` run the host API and scene tests without
+RISC-V tools or Verilator. Run `make d2-scene-test` for the
+[scene regression](../tests/d2_scene.py). The host test uses distinguishable
+drum cursors to check exact boundaries and return positions. The RTL
+comparison uses synthetic data at 27 MHz and 48 kHz. It includes a burst
+of fire every 240 frames and a warning at frame 700.
+
+| Metric | 12,000-frame diagnostic trace |
+| --- | ---: |
+| FAST average / maximum cycles | 302.473 / 1173 |
+| Longest run above 562 cycles | 1 frame |
+| Minimum FIFO level before pop | 5 |
+| Missing frames / rail samples | 0 / 0 |
+| Warning write to first changed PCM at frame 701 | 5339 clocks (198 µs) |
+| Immediate jingle write to first changed PCM at frame 1300 | 4767 clocks (177 µs) |
+| Code and BSS / reserved bytes | 5416 / 6144 |
+
+The comparison omits one event at a time to identify the first affected
+frame. The probe times writes to those frames, including queued audio.
+It excludes transport and receiver latency. The scheduled musical wait
+is separate. At 256 frames per row the first beat after playback starts
+is frame 1024 and the next bar is frame 4096. These measurements apply
+to the tested burst, not sustained command flooding.

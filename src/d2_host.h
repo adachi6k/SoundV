@@ -10,7 +10,8 @@ enum {
   D2_CAP_SONG = 4,
   D2_CAP_SCENE = 8,
   D2_CURRENT = D2_CAP_STOP,
-  D2_MULTI_CAPS = D2_CURRENT | D2_CAP_SONG
+  D2_MULTI_CAPS = D2_CURRENT | D2_CAP_SONG,
+  D2_SCENE_CAPS = D2_MULTI_CAPS | D2_CAP_SCENE | D2_CAP_MIX
 };
 
 enum { D2_NOW, D2_NEXT_BEAT, D2_NEXT_BAR };
@@ -74,6 +75,8 @@ static inline sv_result d2_encode(unsigned caps, d2_request q, uint32_t *word) {
   case D2_JINGLE:
   case D2_LAYERS:
     if (q.detail > D2_NEXT_BAR)
+      return SV_BAD_COMMAND;
+    if (q.op != D2_LAYERS && q.value >= 8 && (caps & D2_CAP_SCENE))
       return SV_BAD_COMMAND;
     if (q.op == D2_SONG && !(caps & D2_CAP_SCENE)) {
       if (q.detail != D2_NOW)

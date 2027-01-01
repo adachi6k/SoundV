@@ -54,7 +54,7 @@ static void modern_client(void) {
   state = 11;
   assert(d2_try_send(&io, D2_CURRENT, stop).result == SV_FAULT);
   assert(writes == 9);
-  d2_request scene = {D2_SCENE, 12, D2_NEXT_BAR}, shot = {D2_EFFECT, 1, 0};
+  d2_request scene = {D2_SCENE, 6, D2_NEXT_BAR}, shot = {D2_EFFECT, 1, 0};
   assert(d2_priority(stop) < d2_priority(sequence[2]));
   assert(d2_priority(sequence[2]) < d2_priority(scene));
   assert(d2_priority(scene) < d2_priority(shot));
@@ -63,13 +63,13 @@ static void modern_client(void) {
 int main(void) {
   legacy_client();
   modern_client();
-  const unsigned future = D2_CURRENT | D2_CAP_MIX | D2_CAP_SCENE | D2_CAP_SONG;
+  const unsigned future = D2_SCENE_CAPS;
   const d2_request requests[] = {
       {D2_VOLUME, 255, 0},          {D2_FADE, 128, 1000},
-      {D2_SONG, 0, D2_NOW},         {D2_SCENE, 12, D2_NEXT_BAR},
+      {D2_SONG, 0, D2_NOW},         {D2_SCENE, 6, D2_NEXT_BAR},
       {D2_JINGLE, 7, D2_NEXT_BEAT}, {D2_LAYERS, 0xaa, D2_NEXT_BAR}};
   const uint32_t expected[] = {0x040000ff, 0x0603e880, 0x10000000,
-                               0x1100020c, 0x12000107, 0x130002aa};
+                               0x11000206, 0x12000107, 0x130002aa};
   for (unsigned i = 0; i < sizeof requests / sizeof requests[0]; ++i) {
     uint32_t w = 42;
     assert(d2_encode(D2_CURRENT, requests[i], &w) == SV_UNSUPPORTED && w == 42);
@@ -84,10 +84,10 @@ int main(void) {
   assert(d2_encode(D2_MULTI_CAPS, (d2_request){D2_SONG, 1, D2_NEXT_BEAT}, &w) ==
          SV_UNSUPPORTED);
   w = 42;
-  const d2_request invalid[] = {{D2_PLAY, 1, 0},       {D2_EFFECT, 21, 0},
-                                {D2_VOLUME, 256, 0},   {D2_FADE, 0, 0},
-                                {D2_FADE, 255, 65536}, {D2_SONG, 0, 3},
-                                {D2_STOP, 0, 1}};
+  const d2_request invalid[] = {{D2_JINGLE, 8, D2_NOW}, {D2_PLAY, 1, 0},
+                                {D2_EFFECT, 21, 0},     {D2_VOLUME, 256, 0},
+                                {D2_FADE, 0, 0},        {D2_FADE, 255, 65536},
+                                {D2_SONG, 0, 3},        {D2_STOP, 0, 1}};
   for (unsigned i = 0; i < sizeof invalid / sizeof invalid[0]; ++i)
     assert(d2_encode(future, invalid[i], &w) == SV_BAD_COMMAND && w == 42);
   assert(d2_encode(future, (d2_request){255, 0, 0}, &w) == SV_UNSUPPORTED);

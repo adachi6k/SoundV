@@ -13,6 +13,7 @@ BASE = 0x80000000
 PROFILES = {
     "game16": (1, 16384, 4096, 10048),
     "game32": (1, 32768, 4096, 10048),
+    "d2scene": (4, 32768, 6144, 25624),
     "d2multi": (3, 32768, 6144, 25624),
     "d2": (2, 32768, 6144, 25624),
 }
@@ -73,7 +74,7 @@ def check_reference(data, profile, raw):
 def extract(elf, profile, available):
     """Only accept the static, little-endian ILP32 layout built by this tree."""
     generation, capacity, bank, length = PROFILES[profile]
-    standard = SMALL | {"zba@1.0"} if generation in (2, 3) else SMALL
+    standard = SMALL | {"zba@1.0"} if generation in (2, 3, 4) else SMALL
     require(len(elf) >= EHDR.size, "short ELF header")
     (ident, kind, machine, version, entry, phoff, shoff, flags, ehsize,
      phsize, phnum, shsize, shnum, names) = EHDR.unpack_from(elf)
@@ -144,15 +145,15 @@ def extract(elf, profile, available):
             require(lm.decode_arch(attrs) == standard, "unexpected compiler ISA")
             arch = True
     require(arch and crc is not None, "missing attributes or SoundV NOTE")
-    minimum = D2_MIN if generation in (2, 3) else SMALL
+    minimum = D2_MIN if generation in (2, 3, 4) else SMALL
     declared = lm.check(elf, available, minimum=minimum)
-    require(declared == minimum and extra == (D2_EXTRA if generation in (2, 3) else None),
+    require(declared == minimum and extra == (D2_EXTRA if generation in (2, 3, 4) else None),
             "unexpected LM ISA requirements")
     ram = bytearray(capacity)
     for dest, off, size, _, _ in loads:
         ram[dest:dest + size] = elf[off:off + size]
     require(zlib.crc32(ram) == crc, "RAM CRC mismatch")
-    if generation == 3:
+    if generation in (3, 4):
         from multi import validate_multi
         validate_multi(ram[bank:bank + length])
     return bytes(ram)

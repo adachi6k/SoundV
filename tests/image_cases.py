@@ -158,16 +158,16 @@ def lm_cases(data, damaged):
 def cases(profile):
     data = (root / f"{profile}.elf").read_bytes()
     generation, capacity, bank, length = PROFILES[profile]
-    cpu = DSP if generation in (2, 3) else SMALL
+    cpu = DSP if generation in (2, 3, 4) else SMALL
     raw = extract(data, profile, cpu)
     assert len(raw) == capacity and not any(raw[bank + length:])
     assert raw == (root / f"{profile}.bin").read_bytes()
     assert raw == extract(data, profile, DSP)
     assert zlib.crc32(b"123456789") == 0xcbf43926
-    original = raw if generation in (2, 3) else raw[:bank + length]
+    original = raw if generation in (2, 3, 4) else raw[:bank + length]
     check_reference(raw, profile, original)
     invalid = [original[:-1], original + b"\0"]
-    if generation in (2, 3):
+    if generation in (2, 3, 4):
         invalid.append(original[:-1] + b"\x01")
     for bad in invalid:
         try:
@@ -218,7 +218,7 @@ def cases(profile):
         struct.pack_into("<I", bad, pos + field, 1)
         damaged[label] = bad
     attribute_cases(data, damaged)
-    if profile == "d2multi":
+    if profile in ("d2multi", "d2scene"):
         # Prove reference checks run even when the edited image has a valid CRC.
         invalid = bytearray(raw)
         bad = bytearray(data)
