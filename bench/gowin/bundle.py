@@ -27,6 +27,13 @@ def git(*args):
     return subprocess.check_output(["git", *args]).decode().strip()
 
 
+def check_inputs():
+    changes = git("status", "--porcelain", "--untracked-files=all", "--",
+                  *FILES, "bench", "src", "Makefile", "rtl")
+    if changes:
+        sys.exit("Commit the inputs before recording release measurements.\n" + changes)
+
+
 def verify(path, entries):
     with zipfile.ZipFile(path) as bundle:
         check(sorted(bundle.namelist()) == sorted(entries), "unexpected archive entries")
@@ -59,8 +66,7 @@ def main(root):
     check(json.loads((root / "summary.json").read_text()) == reports, "stale summary")
     rev = git("rev-parse", "HEAD")
     check((root / "COMMIT").read_text().strip() == rev, "stale checkout")
-    check(not git("status", "--porcelain", "--", *FILES, "bench", "src", "Makefile", "rtl"),
-          "uncommitted inputs")
+    check_inputs()
     entries = {name: Path(name).read_bytes() for name in FILES}
     rtl = Path("build/release/soundv.sv").read_bytes()
     lm = Path(os.environ.get("LM") or "build/goma-lm")
@@ -89,4 +95,7 @@ def main(root):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    if sys.argv[1:] == ["--preflight"]:
+        check_inputs()
+    else:
+        main(Path(sys.argv[1]))

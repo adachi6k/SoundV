@@ -4,10 +4,7 @@ set -euo pipefail
 source rtl/files.sh
 old=1c239e2ea5e5cc8a99eb4f16a6688763c370ccc6
 test "$(git rev-parse 'v0.1.1^{commit}')" = "$old"
-git diff --quiet HEAD -- rtl LICENSE src bench/gowin || {
-    echo 'Commit the inputs before recording release measurements.' >&2
-    exit 1
-}
+python3 -B bench/gowin/bundle.py --preflight
 MORTY=$(command -v "${MORTY:-morty}")
 MORTY=$(realpath "$MORTY")
 export MORTY
