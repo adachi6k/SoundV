@@ -10,7 +10,7 @@ static unsigned remaining, kick, snare, hat, crash;
 #ifdef D2_SCENES
 #include "d2_scene.h"
 static int countdown = HALTED;
-static uint32_t request;
+static int commanded;
 static void drums_off(void) { kick = snare = hat = crash = 65536; }
 static void gate(unsigned mask) {
   for (int i = 0; i < 6; ++i)
@@ -46,8 +46,8 @@ void d2_command(uint32_t word, const D2Bank *b) {
 void d2_command(uint32_t word) {
 #endif
 #ifdef D2_SCENES
-  (void)b;
-  request = word;
+  countdown = scene_control(b, countdown, word);
+  commanded = 1;
 #else
   switch (word >> 24) {
 #ifdef D2_MULTI
@@ -149,12 +149,11 @@ static inline Mix fm(const D2Bank *b) {
 uint32_t d2_frame(const D2Bank *b) {
   int l = 0, r = 0;
 #ifdef D2_SCENES
-  if (request || !countdown) {
-    countdown = scene_control(b, countdown, request);
-    request = 0;
-    playback = countdown < 0 ? STOPPED : PLAYING;
-    remaining = countdown < 0 ? 0 : (unsigned)countdown;
-  }
+  if (!commanded && !countdown)
+    countdown = scene_control(b, 0, 0);
+  commanded = 0;
+  playback = countdown < 0 ? STOPPED : PLAYING;
+  remaining = countdown < 0 ? 0 : (unsigned)countdown;
 #endif
   if (playback == PLAYING && !remaining) {
     advance(b);

@@ -57,7 +57,12 @@ assert render({0: scene + beat + 1}) == b
 assert render({0: play, 60: pause, 61: scene + beat + 1, 160: resume}) == (
     a[:60] + (0,)*100 + a[60:1024] + b[:4876])
 assert render({0: play, 60: jingle + 2, 70: stop, 80: play})[80:] == a[:5920]
-assert render({0: play, 30: 0x06000100, 50: 0x060001ff})[97:] == a[97:]
+# Halfway through a 48-frame fade to zero the current volume is 128.
+for at in (50, 256):
+    ramp = render({0: play, at-24: 0x06000100, at: 0x060001ff})
+    baseline = render({0: play, at-1: 0x04000080, at: 0x060001ff})
+    assert ramp[at:at+48] == baseline[at:at+48]
+    assert ramp[at+47:] == a[at+47:]
 assert not any(render({0: play, 20: 0x04000000})[20:])
 print("PASS beat, bar, pause, retry, jingle return, layers and fade", flush=True)
 
@@ -93,6 +98,9 @@ for timing, blocks in [(beat, 1), (bar, 2)]:
     end = 91 + 2048*blocks
     check_return(source, {0: play, 80: pause, 91: jingle + 2,
                           end-1: scene + timing + 1}, end, b[:32])
+# The eight-row jingle ends on a beat while the saved song resumes on a bar.
+check_return(bank, {0: play, 4096: jingle + 2, 4100: scene + bar + 1},
+             6144, b[:32])
 print("PASS held-voice retry, saved mute and final jingle boundaries", flush=True)
 
 # Use the full diagnostic mix for the RTL comparison.

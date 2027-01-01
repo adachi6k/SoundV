@@ -16,6 +16,11 @@ static unsigned attenuation, target, span, distance, error;
 
 static unsigned background(void) { return jingle ? saved_song : song; }
 
+static int due_now(unsigned when, int count) {
+  return !when || count == HALTED ||
+         (!count && !(beat_row & (when == 1 ? 3 : 15)));
+}
+
 static int scene_control(const D2Bank *b, int count, uint32_t word) {
   unsigned op = word >> 24, id = word & 255, when = (word >> 8) & 65535;
   switch (op) {
@@ -64,8 +69,7 @@ static int scene_control(const D2Bank *b, int count, uint32_t word) {
   // Resolve timing against the outgoing clock before restoring a paused
   // or partially played background row.
   when = (pending >> 8) & 65535;
-  int due = !when || count == HALTED ||
-            (!count && !(beat_row & (when == 1 ? 3 : 15)));
+  int due = due_now(when, count);
   if (!count && jingle && row == 8u * b->songs[song].length) {
     snapshot(1);
     song = saved_song;
@@ -75,7 +79,8 @@ static int scene_control(const D2Bank *b, int count, uint32_t word) {
     jingle = 0;
     gate(muted | saved_cuts);
   }
-  if (!pending || (!due && count != HALTED))
+  // A short jingle may also return directly onto a background bar.
+  if (!pending || (!due && !due_now(when, count)))
     return count;
   op = pending >> 24;
   id = pending & 255;

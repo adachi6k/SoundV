@@ -110,7 +110,8 @@ sv_report switch_on_bar(const sv_io *io) {
   song, beat, row, frame countdown, oscillators, envelopes and drum
   cursors. A second jingle replaces the first while keeping the original
   return point. The final jingle boundary can trigger a scheduled change
-  even when returning to a paused song. Returning restores the original playback state including
+  even when returning to a paused song. A boundary at the restored
+  position also qualifies. Returning restores the original playback state including
   pause or stop. PLAY retries the background song from row zero. STOP
   cancels the return. SONG and SCENE replace both the jingle and background.
 - LAYERS enables FM voices 0–5 with bits 0–5, kick and snare with bit 6,
@@ -132,13 +133,13 @@ of fire every 240 frames and a warning at frame 700.
 
 | Metric | 12,000-frame diagnostic trace |
 | --- | ---: |
-| FAST average / maximum cycles | 302.247 / 1156 |
+| FAST average / maximum cycles | 302.473 / 1173 |
 | Longest run above 562 cycles | 1 frame |
 | Minimum FIFO level before pop | 5 |
 | Missing frames / rail samples | 0 / 0 |
 | Warning write to first changed PCM at frame 701 | 5339 clocks (198 µs) |
-| Immediate jingle write to first changed PCM at frame 1300 | 4774 clocks (177 µs) |
-| Code and BSS / reserved bytes | 5352 / 6144 |
+| Immediate jingle write to first changed PCM at frame 1300 | 4767 clocks (177 µs) |
+| Code and BSS / reserved bytes | 5416 / 6144 |
 
 The comparison omits one event at a time to identify the first affected
 frame. The probe times writes to those frames, including queued audio.
