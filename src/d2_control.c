@@ -58,7 +58,7 @@ int d2_control(int count, uint32_t word) {
     trigger(word & 255);
     break;
   case 5:
-    if (count < 0)
+    if (count < 0 && count >= -D2_PERIOD)
       count = ~count;
     break;
   }

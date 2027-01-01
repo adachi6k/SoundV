@@ -9,6 +9,7 @@ compare() {
     "$out/obj/Vprobe" "$image" "$out/$name.raw" "$events" "$n" "$fast"
   done
 }
+compare "$1" "$out/audio.bin" resume 64
 compare "$1" "$out/audio.bin" stress 12000
 compare "$1" "$out/audio.bin" edge 8600
 compare "$1" "$out/audio.bin" warning 4096
