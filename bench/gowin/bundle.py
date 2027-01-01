@@ -1,0 +1,73 @@
+"""Build and re-read a local integration archive after the four routes."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import zipfile
+
+from report import check, check_timing, summarize
+
+FILES = (
+    "LICENSE", "THIRD_PARTY.md", "rtl/lm.env", "rtl/README.md",
+    "src/soundv_host.h", "src/game_audio.h", "src/d2_host.h", "src/d2_commands.h",
+    "docs/image.md", "docs/d2-commands.md", "docs/d2-multi.md",
+    "bench/gowin/README.md",
+)
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args]).decode().strip()
+
+
+def verify(path, entries):
+    with zipfile.ZipFile(path) as bundle:
+        check(sorted(bundle.namelist()) == sorted(entries), "unexpected archive entries")
+        with tempfile.TemporaryDirectory(dir=path.parent) as directory:
+            bundle.extractall(directory)
+            for name, data in entries.items():
+                check((Path(directory) / name).read_bytes() == data, name)
+            subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=directory, check=True)
+
+
+def main(root):
+    reports = summarize(root)
+    check_timing(reports)
+    check(json.loads((root / "summary.json").read_text()) == reports, "stale summary")
+    rev = git("rev-parse", "HEAD")
+    check((root / "COMMIT").read_text().strip() == rev, "stale checkout")
+    check(not git("status", "--porcelain", "--", *FILES, "bench/gowin", "rtl"),
+          "uncommitted inputs")
+    entries = {name: Path(name).read_bytes() for name in FILES}
+    rtl = Path("build/release/soundv.sv").read_bytes()
+    lm = Path(os.environ.get("LM") or "build/goma-lm")
+    pin = git("-C", str(lm), "rev-parse", "HEAD")
+    check(("LM_COMMIT=" + pin) in entries["rtl/lm.env"].decode(), "LM checkout")
+    check(pin.encode() in rtl.splitlines()[0], "LM package")
+    check((lm / "LICENSE").read_bytes() == entries["LICENSE"], "review LM license")
+    check(rtl.endswith(b"".join(b"// " + line for line in
+                                entries["LICENSE"].splitlines(keepends=True))),
+          "missing embedded license")
+    check(b"Morty expanded SYNTHESIS sources" in rtl, "missing transformation notice")
+    entries["soundv.sv"] = rtl
+    entries["COMMIT"] = (rev + "\n").encode()
+    entries["BASELINE"] = (root / "BASELINE").read_bytes()
+    entries["summary.json"] = (root / "summary.json").read_bytes()
+    entries["SHA256SUMS"] = "".join(f"{digest(data)}  {name}\n"
+                                    for name, data in sorted(entries.items())).encode()
+    output = root / f"soundv-{rev[:12]}.zip"
+    with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as bundle:
+        for name, data in entries.items():
+            bundle.writestr(name, data)
+    verify(output, entries)
+    print(f"Checked {output}")
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]))

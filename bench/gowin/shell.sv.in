@@ -1,0 +1,14 @@
+module shell(input logic clk, stim, output logic outbit);
+    logic [38:0] ctl;
+    logic [64:0] sink;
+    wire [31:0] status, sample;
+    wire sample_valid;
+    always_ff @(posedge clk) begin
+        ctl <= {ctl[37:0],stim};
+        sink <= {sink[63:0],sink[64]} ^ {status,sample,sample_valid};
+    end
+    assign outbit = sink[64];
+    soundv #(.CLOCK_KHZ(27000)@OPTIONS@) dut(
+        .clk,.rst(ctl[38]),.host_we(ctl[37]),.host_addr(ctl[36:32]),
+        .host_wdata(ctl[31:0]),.status,.sample,.sample_valid);
+endmodule
