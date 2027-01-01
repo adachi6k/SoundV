@@ -2,14 +2,14 @@
 
 Use a clean SoundV checkout including tag `v0.1.1`. The [comparison](compare.sh)
 builds the old and current packages separately. Each uses its own pinned
-Goma LM checkout. It requires Linux, Git, Make, Python 3, Verilator,
+Goma LM checkout. It requires Linux, Git, Make, Python 3, a C11 compiler, Verilator,
 Morty 0.9.0 and Gowin Education 1.9.11.03. Install Morty as described
 in the [release instructions](../../README.md#single-file-release).
 
 ```sh
 export MORTY="$PWD/build/morty"
 export GW_SH=/opt/gowin_edu/IDE/bin/gw_sh
-make release-test
+make lm release-test
 make package-test
 bash bench/gowin/compare.sh
 ```
@@ -51,10 +51,36 @@ does not give an unconstrained-path count, so the JSON records null.
 Zero violations applies only to analyzed paths. The shell cannot certify
 board I/O timing, hardware playback, or the maximum operating clock.
 
+## Post-route comparison
+
+These measurements use the v0.1.1 package rebuilt with Goma LM v0.1.1
+and the current package with Goma LM v0.2.1. The script checks the rebuilt baseline against its pinned SHA-256.
+The SHA-256 of the current package for these measurements is
+`7ef76dc1006327e4c79db9cae0d02ab7f6e7d5a58b79734a0ce4b51caef1346b`.
+Each row represents one run with the settings above.
+
+| Run | Logic | LUT | FF | BSRAM | DSP | Fmax MHz | Setup ns | Hold ns | Analyzed paths |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| old | 4513 | 3843 | 1815 | 12 | 4 | 50.141 | +17.094 | +0.191 | 4897 |
+| small16 | 4510 | 3837 | 1815 | 12 | 4 | 50.361 | +17.180 | +0.175 | 4750 |
+| dsp16 | 5574 | 4831 | 1853 | 12 | 4 | 47.334 | +15.911 | +0.189 | 4996 |
+| dsp32 | 5374 | 4628 | 1854 | 20 | 4 | 50.073 | +17.066 | +0.189 | 5248 |
+
+All four runs met setup and hold at 27 MHz. Moving from dsp16 to dsp32
+used eight additional BSRAM blocks with the same DSP count. Logic and
+Fmax can change with placement and memory mapping.
+
+Each run reported EX2598 (mixed assignments, 3), EX3780 (initial values,
+2), EX3791 (width truncation, 7) and PR1014 (clock routing, 1).
+NL0002 counts for optimized-away instances were 43, 45, 41 and 41 in
+table order. Review the log for the affected nets when changing RTL.
+
 ## Integration archive
 
 The script writes a local ZIP named after the candidate commit, expands
 it in a fresh directory and checks its exact contents and hashes.
+It lints the extracted RTL and compiles the extracted host headers with
+both RAM sizes. Use the matching source checkout for linked build scripts.
 The archive contains one synthesis input, `soundv.sv`. It also includes
 the Apache license, third-party notes, source and dependency revisions,
 C headers, integration guides and post-route summary. Keep those files

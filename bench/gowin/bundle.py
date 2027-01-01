@@ -34,6 +34,14 @@ def verify(path, entries):
             for name, data in entries.items():
                 check((Path(directory) / name).read_bytes() == data, name)
             subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=directory, check=True)
+            subprocess.run(["verilator", "--lint-only", "--top", "soundv", "soundv.sv"],
+                           cwd=directory, check=True)
+            for kib in (16, 32):
+                source = ('#include "game_audio.h"\n#include "d2_host.h"\n'
+                          f'_Static_assert(SV_RAM_WORDS == {kib * 256}, "capacity");\n')
+                subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                                f"-DSV_RAM_KIB={kib}", "-Isrc", "-fsyntax-only", "-xc", "-"],
+                               cwd=directory, input=source, text=True, check=True)
 
 
 def main(root):

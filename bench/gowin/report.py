@@ -66,6 +66,11 @@ def summarize(root):
     runs = {}
     for profile, options in PROFILES.items():
         directory = root / profile
+        expected = {"soundv.sv", "shell.sv", "shell.sdc", "shell.cst", "run.tcl",
+                    "gw.log", "impl/pnr/shell.rpt.txt", "impl/pnr/shell_tr_content.html"}
+        lines = (directory / "SHA256SUMS").read_text().splitlines()
+        check(len(lines) == len(expected) and {line[66:] for line in lines} == expected,
+              f"{profile} incomplete measurement manifest")
         subprocess.run(["sha256sum", "--quiet", "-c", "SHA256SUMS"],
                        cwd=directory, check=True)
         for name in ["shell.sdc", "shell.cst", "run.tcl"]:
@@ -82,6 +87,9 @@ def summarize(root):
         row["sha256"] = hashlib.sha256(package.read_bytes()).hexdigest()
         runs[profile] = row
     check(len({r["tool"] for r in runs.values()}) == 1, "mixed tool versions")
+    check(runs["old"]["sha256"] ==
+          "6af062c60b81e28dc1a7c6fcfd2a698eababdc2552e39403a22d0ccceec371a5",
+          "unexpected v0.1.1 package")
     return runs
 
 
