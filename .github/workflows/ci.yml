@@ -15,7 +15,9 @@ jobs:
       - name: Install firmware and loader test tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf iverilog
+          sudo apt-get install -y gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf iverilog ffmpeg
+      - name: Check D2 bank, PCM and loudness-matched previews
+        run: make d2-preview-test
       - name: Build RV32 firmware and test the loader
         run: make game loader-test
 

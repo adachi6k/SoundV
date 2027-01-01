@@ -1,6 +1,8 @@
 # Regression checks
 
 The standalone CI job runs on pushes and pull requests without external RTL.
+It installs FFmpeg for `make d2-preview-test`, which checks generation 3 and 4
+reference PCM, bank assembly and [listening copies](d2-preview.md).
 `make check` includes the [host callback tests](../tests/test_host.c).
 The RTL job runs on pull requests, manual dispatch and pushes of `v*` tags.
 It runs `make pr-test` and `make package-test`. The `soundv-rtl` Actions
