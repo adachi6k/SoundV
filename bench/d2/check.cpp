@@ -16,6 +16,7 @@ static void require(bool ok, const char *msg) {
 int main(int argc, char **argv) {
   require((argc == 6 || argc == 7),
           "image reference events frames fast [period]");
+  const bool trace = std::getenv("D2_AUDIT_TRACE") != nullptr;
   Vprobe s;
   std::ifstream image(argv[1], std::ios::binary),
       ref(argv[2], std::ios::binary), events(argv[3]);
@@ -62,6 +63,8 @@ int main(int argc, char **argv) {
         transition = i;
         transition_at = at;
       }
+      if (trace)
+        printf("WRITE %u %llu %08x\n", at, (unsigned long long)i, cmd);
       cycle(8, cmd);
       pending = next();
     } else
@@ -93,6 +96,9 @@ int main(int argc, char **argv) {
     if (!s.fast && transition && n == transition_at)
       printf("jingle write to frame %u: %llu clocks\n", n,
              (unsigned long long)(i - transition));
+    if (trace)
+      printf("PCM %u %llu %u %08x\n", n, (unsigned long long)i,
+             unsigned(s.level), unsigned(s.sample));
     if (word != s.sample) {
       fprintf(stderr, "frame %u expected %08x got %08x\n", n, word, s.sample);
       return 1;

@@ -1,0 +1,12 @@
+{
+  "multi": {
+    "bgm.raw": "516f7e6d2fc9abcbcff9d8b4dc84db4492d1c18c87ed0b368917c975ddba98ee",
+    "mix.raw": "4da750879a71bf231b7d33409f1a188931ad30c39a0123e2d75a473ec07a34e6",
+    "packed.bank": "1bd763793e7b2a86310ec5b34dcc1569fe811cf1cac6073b4503fa07fe8d2e62"
+  },
+  "scene": {
+    "bgm.raw": "0d62d1178f0523d5dd70bae0c76ceb2ffab2f89b68dbfc6db94395f4ed313033",
+    "mix.raw": "bc7c1677aa8ca8851cad11094d31194b62220878de69265f5f85bee636133665",
+    "packed.bank": "8b17982e3c2522e4c325ae7f359f4f290266ac920600edbd17725b10554df286"
+  }
+}

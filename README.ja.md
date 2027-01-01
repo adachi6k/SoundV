@@ -141,6 +141,7 @@ make example-test
 FFmpegを用意して `make d2-preview` を実行すると、[PC試聴用WAV・参照PCM・バンク容量とハッシュ](docs/d2-preview.md)を生成できます。
 
 `make lm` と `make d2-test` で[D2音源](docs/d2.md)を検証できます。
+`make d2-audit` で[PCM一致・ループ負荷・FIFO残量・効果音遅延](docs/d2-audit.md)を測定します。
 `make d2-matrix` でIndexed Loadと命令の並べ替えの効果を個別に測定できます。
 再生制御とFIFO満杯時の扱いは[D2コマンドAPI](docs/d2-commands.md)を参照してください。
 FM 6声、PCMドラム4種、優先度付き効果音4系統、左右で戻り量が異なるディレイを備えます。

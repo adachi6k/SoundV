@@ -161,6 +161,7 @@ state while keeping the bank in RAM.
 Run `make d2-preview` with FFmpeg for [PC listening copies, raw stereo PCM and a bank report](docs/d2-preview.md).
 
 [Build and test D2](docs/d2.md) with `make lm` and `make d2-test`.
+Run `make d2-audit` for [fixed PCM, FIFO and effect latency checks](docs/d2-audit.md).
 Run `make d2-matrix` to isolate the effects of indexed loads and instruction scheduling.
 See the [D2 command API](docs/d2-commands.md) for playback and nonblocking FIFO handling.
 This optional engine mixes six FM voices, four PCM drums, four prioritized

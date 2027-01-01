@@ -11,6 +11,7 @@ build/%.elf build/%.hex build/%.host &: Makefile bench/fixture.h src/mixer.c ben
 	sed -i 's/^@20000000/@00000000/' build/$*.hex
 	$(CC) $(CFLAGS) -DCHANNELS=$* bench/main.c src/mixer.c -o build/$*.host
 test: build/screen/tables.h d2-scene-host-test | build
+	python3 -B tests/test_d2_audit.py
 	$(CC) $(CFLAGS) tests/test_host.c -o build/test-host
 	build/test-host
 	$(CC) $(CFLAGS) -DSV_RAM_KIB=32 tests/test_host.c -o build/test-host-32
@@ -206,6 +207,7 @@ ram-test: audio-area
 	vvp $(RAM_DIR)/sim +image=$(RAM_DIR)/image.hex
 
 include bench/d2/build.mk
+include bench/d2/audit.mk
 
 include bench/image.mk
 
