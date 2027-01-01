@@ -61,6 +61,40 @@ assert render({0: play, 30: 0x06000100, 50: 0x060001ff})[97:] == a[97:]
 assert not any(render({0: play, 20: 0x04000000})[20:])
 print("PASS beat, bar, pause, retry, jingle return, layers and fade", flush=True)
 
+
+def check_return(source, plan, start, expected):
+    count = start + len(expected)
+    actual = render(plan, count, source)
+    assert actual[start:] == expected, plan
+    ref = root / "return.raw"
+    ref.write_bytes(struct.pack(f"<{count}I", *actual))
+    image = root / "return.bin"
+    image.write_bytes((root / "scene.bin").read_bytes()[:6144] + source + bytes(1000))
+    subprocess.run([root / "obj/Vprobe", image, ref, events, str(count), "0"], check=True)
+
+
+# A held background voice must not inherit a canceled jingle envelope.
+held = bytearray(raw)
+held[640:647] = bytes([255]*6 + [0])
+held[696:703] = bytes([0, 1, 0, 0, 0, 0, 0])
+held[4736:5248] = struct.pack("<hh", 2048, 2048)*128
+held_bank = pack(bytes(held), songs)
+assert render({0: jingle + 1}, 2, held_bank)[1]
+check_return(held_bank, {0: jingle + 1, 4: play}, 4, (0,)*16)
+check_return(held_bank, {0: jingle + 1, 4: stop, 6: play}, 6, (0,)*16)
+
+# A mute during a jingle cuts the saved kick until its next trigger.
+check_return(bank, {0: play, 91: jingle + 2, 120: layers, 180: layers + 255},
+             2139, (0,)*165 + a[256:264])
+
+# Honor the last boundary even if the restored song is paused mid-row.
+for timing, blocks in [(beat, 1), (bar, 2)]:
+    source = pack(bytes(raw), songs[:2] + [dict(songs[2], order=[2]*blocks)])
+    end = 91 + 2048*blocks
+    check_return(source, {0: play, 80: pause, 91: jingle + 2,
+                          end-1: scene + timing + 1}, end, b[:32])
+print("PASS held-voice retry, saved mute and final jingle boundaries", flush=True)
+
 # Use the full diagnostic mix for the RTL comparison.
 mix = bytearray((root / "fixture.bank").read_bytes())
 mix[640 + 2*56 + 6] = 1

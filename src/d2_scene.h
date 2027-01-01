@@ -8,6 +8,7 @@ static void drums_off(void);
 static void gate(unsigned mask);
 
 enum { HALTED = -65536 };
+static unsigned saved_cuts;
 static unsigned row, muted, saved_song, saved_row, saved_beat;
 static int saved_count;
 static uint32_t pending;
@@ -42,6 +43,8 @@ static int scene_control(const D2Bank *b, int count, uint32_t word) {
   case D2_STOP:
   case D2_PLAY:
     pending = 0;
+    if (jingle)
+      gate(255);
     song = background();
     jingle = 0;
     if (op == D2_STOP)
@@ -58,6 +61,11 @@ static int scene_control(const D2Bank *b, int count, uint32_t word) {
     break;
   }
 
+  // Resolve timing against the outgoing clock before restoring a paused
+  // or partially played background row.
+  when = (pending >> 8) & 65535;
+  int due = !when || count == HALTED ||
+            (!count && !(beat_row & (when == 1 ? 3 : 15)));
   if (!count && jingle && row == 8u * b->songs[song].length) {
     snapshot(1);
     song = saved_song;
@@ -65,22 +73,23 @@ static int scene_control(const D2Bank *b, int count, uint32_t word) {
     beat_row = saved_beat;
     count = saved_count;
     jingle = 0;
-    gate(muted);
+    gate(muted | saved_cuts);
   }
-  if (!pending)
-    return count;
-  when = (pending >> 8) & 65535;
-  if (when && count != HALTED && (count || (beat_row & (when == 1 ? 3 : 15))))
+  if (!pending || (!due && count != HALTED))
     return count;
   op = pending >> 24;
   id = pending & 255;
   pending = 0;
   if (op == D2_LAYERS) {
     muted = id ^ 255;
+    // A re-enabled part waits for a new trigger in both mixers.
+    if (jingle)
+      saved_cuts |= muted;
     gate(muted);
     return count;
   }
   if (op == D2_JINGLE && !jingle) {
+    saved_cuts = 0;
     saved_song = song;
     saved_row = row;
     saved_beat = beat_row;

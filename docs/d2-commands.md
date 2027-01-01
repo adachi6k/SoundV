@@ -109,12 +109,13 @@ sv_report switch_on_bar(const sv_io *io) {
 - JINGLE plays one order once, ignoring its loop. It saves the current
   song, beat, row, frame countdown, oscillators, envelopes and drum
   cursors. A second jingle replaces the first while keeping the original
-  return point. Returning restores the original playback state including
+  return point. The final jingle boundary can trigger a scheduled change
+  even when returning to a paused song. Returning restores the original playback state including
   pause or stop. PLAY retries the background song from row zero. STOP
   cancels the return. SONG and SCENE replace both the jingle and background.
 - LAYERS enables FM voices 0–5 with bits 0–5, kick and snare with bit 6,
   and hat and crash with bit 7. The default is 255. Disabling a part
-  cuts its active notes. Re-enabling takes effect at its next trigger.
+  cuts its active notes, including any saved behind a jingle. Re-enabling takes effect at its next trigger.
   Delay history is shared and can ring out across changes.
 - VOLUME sets the music gain immediately. FADE ramps from its current
   value over 48 frames per ms. Each replaces any previous ramp. Gain
@@ -131,13 +132,13 @@ of fire every 240 frames and a warning at frame 700.
 
 | Metric | 12,000-frame diagnostic trace |
 | --- | ---: |
-| FAST average / maximum cycles | 302.218 / 1140 |
+| FAST average / maximum cycles | 302.247 / 1156 |
 | Longest run above 562 cycles | 1 frame |
 | Minimum FIFO level before pop | 5 |
 | Missing frames / rail samples | 0 / 0 |
-| Warning write to first changed PCM at frame 701 | 5330 clocks (197 µs) |
-| Immediate jingle write to first changed PCM at frame 1300 | 4773 clocks (177 µs) |
-| Code and BSS / reserved bytes | 5252 / 6144 |
+| Warning write to first changed PCM at frame 701 | 5339 clocks (198 µs) |
+| Immediate jingle write to first changed PCM at frame 1300 | 4774 clocks (177 µs) |
+| Code and BSS / reserved bytes | 5352 / 6144 |
 
 The comparison omits one event at a time to identify the first affected
 frame. The probe times writes to those frames, including queued audio.
