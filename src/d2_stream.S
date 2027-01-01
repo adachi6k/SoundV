@@ -1,3 +1,4 @@
+.file "d2_stream.S"
 // RV32 Small DSP. This is the non-returning firmware task, entered once
 // after reset. C calls save all live caller-saved registers. No gp/tp use.
 // s0 state, s1 sine, s2 waves, s3 I/O, s4 countdown, s5 delay index,

@@ -60,7 +60,7 @@ synth)
     yosys -p "read_rtlil $out/core.il; $yosys_ram_fix $prep synth_gowin $opts -top core -json $out/core.json; stat" > "$out/synth.log"
     tail -32 "$out/synth.log" ;;
 hdmi-il)
-    "${SLANG_YOSYS:-$HOME/oss-cad-suite/bin/yosys}" -m slang -p "read_slang --top soundv --single-unit --allow-use-before-declare -G CLOCK_KHZ=27000 $flags ${files[*]}; rename soundv sound; write_rtlil ${HDMI_OUT}/sound.il" >"$HDMI_OUT/elab.log" ;;
+    "${SLANG_YOSYS:-$HOME/oss-cad-suite/bin/yosys}" -m slang -p "read_slang --top soundv --single-unit --allow-use-before-declare -G CLOCK_KHZ=27000 -G RAM_KIB=16 $flags ${files[*]}; rename soundv sound; write_rtlil ${HDMI_OUT}/sound.il" >"$HDMI_OUT/elab.log" ;;
 hdmi-sim)
     verilator --cc --exe --build -j 4 -Wno-fatal -Wno-WIDTH -Wno-CASEINCOMPLETE --Mdir build/hdmi/obj --top demo -GFRAMES=2 $flags "${files[@]}" bench/hdmi/demo.sv build/hdmi/tx.v bench/hdmi/serializer.sv "$PWD/bench/hdmi/test.cpp" ;;
 sound-area)
@@ -75,7 +75,7 @@ sound-area)
         1) area=build/screen ;;
         *) echo "SMALL_DSP must be 0 or 1" >&2; exit 1 ;;
     esac
-    kib=${RAM_KIB:-16}
+    kib=${RAM_KIB:-32}
     case "$kib" in
         16) ;;
         32) area=$area-32 ;;

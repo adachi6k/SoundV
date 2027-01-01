@@ -1,5 +1,7 @@
 # SoundV の 16 レジスタ版と P 拡張
 
+> 旧small4・small4eの検討記録。以下のP仕様の記述も当時の調査に基づく。[現在のSmall DSP](../rtl/README.ja.md)はZba、Zicond、Zilx草案0.9のRV32全8命令、P草案0.61の5命令と飽和フラグを実装している。 新規導入は[標準音源ガイド](standard.md)を参照。
+
 2026-12-27 の比較。基準は [small4](compact-lm.md)。いずれも 4 エントリ IFU、縮小 CSR、2R1W、固定遅延 1 ポート RAM、Zmmul、同じパイプラインを使用した。P 命令は含めていない。
 
 ## 合成実測

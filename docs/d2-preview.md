@@ -1,4 +1,7 @@
-# Build a D2 bank and listen on a PC
+# Preview custom banks and diagnostic signals on a PC
+
+Run `make demo` for the [standard music demo](standard.md). The targets
+below are for testing the renderer and preparing custom inputs.
 
 The preview uses the same [pattern packer](../bench/multi.py) as the
 embedded image and the [C11 reference mixer](../src/d2.c). The default

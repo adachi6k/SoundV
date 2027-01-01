@@ -1,8 +1,10 @@
-# Shared patterns for D2
+# Shared patterns and song slots
 
-Generation 3 uses the existing 32 KiB Small DSP target. It shares all
-instruments, waves and drums across eight song slots. Generation 2
-remains available with `make d2` for uncompressed single songs.
+The [standard firmware](standard.md) and its generation 3 predecessor
+share instruments, waves and drums across eight song slots. All slots
+together can use 58 distinct eight-row blocks and 256 order entries.
+Use `make standard-image` for the bundled music. The following section
+shows how to supply your own material.
 
 ## Build
 
@@ -18,17 +20,16 @@ after running `make lm`.
 ```
 
 ```sh
-make build/images/d2multi.elf D2_PLAN=build/plan.json D2_BANK=/path/to/input.bank
-python3 -B bench/image.py d2multi build/images/d2multi.elf build/verified.bin --cpu small-dsp
-cmp build/verified.bin build/d2/multi.bin
-make d2-multi-test
+make build/images/d2scene.elf D2_PLAN=build/plan.json D2_BANK=/path/to/input.bank
+python3 -B bench/image.py d2scene build/images/d2scene.elf build/verified.bin --cpu small-dsp
+cmp build/verified.bin build/d2/scene.bin
 ```
 
 Omit `D2_BANK` to try the diagnostic fixture. Its blocks are identical.
 Omit `D2_PLAN` to preserve the original song in slot zero at 4,022
 frames per row. The packer rejects scores that exceed capacity.
-Use `make build/images/d2.elf` for dense single songs with more than
-58 distinct blocks. No source patterns or tempo values are approximated.
+A generation 2 single-song image (`make build/images/d2.elf`) can
+store all 64 distinct blocks at the cost of scene control. No source patterns or tempo values are approximated.
 
 Each order entry selects a source block by index (0–63). A loop points
 to an **order position**, counted from zero. Song 7 plays blocks 2, 1, 0
@@ -39,7 +40,8 @@ IDs must be unique in 0–7 and include zero.
 Send `0x10000007` to start song 7 immediately. PLAY restarts the selected
 song, initially zero. Selection resets the row and drum cursors while
 preserving oscillator phases, delay history and effects. Invalid or
-absent IDs and nonzero timing fields leave playback unchanged.
+absent IDs leave playback unchanged. Generation 4 also accepts timing 1
+(next beat) and 2 (next bar). Generation 3 ignores timed selections.
 See the [host API](d2-commands.md) for capability checks.
 
 ## Binary layout
@@ -61,7 +63,8 @@ Always validate before transfer. Use trusted inputs for raw uploads.
 
 ## Reproducing the checks
 
-`make d2-multi-test` compares 4,118,529 stereo frames against generation 2,
+`make d2-scene-test` exercises [generation 4 controls](d2-commands.md#verification).
+The compatibility test `make d2-multi-test` compares 4,118,529 stereo frames against generation 2,
 including two wraps, then checks a nonzero loop against explicitly
 expanded blocks. The RTL probe compares every sample with the C reference.
 It runs the first 36,199 frames with the same effect burst in both builds,

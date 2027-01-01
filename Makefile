@@ -1,3 +1,4 @@
+.DEFAULT_GOAL := demo
 CROSS ?= riscv64-unknown-elf-
 CFLAGS = -std=c11 -O2 -Wall -Wextra -Werror -Isrc
 RV = -march=rv32im -mabi=ilp32 -mno-relax -msmall-data-limit=0 -ffreestanding -fstack-usage
@@ -15,8 +16,10 @@ test: build/screen/tables.h d2-scene-host-test | build
 	python3 -B tests/test_gowin_report.py
 	$(CC) $(CFLAGS) tests/test_host.c -o build/test-host
 	build/test-host
-	$(CC) $(CFLAGS) -DSV_RAM_KIB=32 tests/test_host.c -o build/test-host-32
-	build/test-host-32
+	$(CC) $(CFLAGS) -DSV_RAM_KIB=16 tests/test_host.c -o build/test-host-16
+	build/test-host-16
+	$(CC) $(CFLAGS) tests/test_standard.c -o build/test-standard
+	build/test-standard
 	$(CC) $(CFLAGS) tests/test_d2.c src/d2.c -o build/test-d2
 	build/test-d2
 	$(CC) $(CFLAGS) tests/test_d2_host.c -o build/test-d2-host
@@ -185,7 +188,7 @@ pr-test release-test: | build
 .PHONY: example-test
 example-test: game rtl
 	$(CC) $(CFLAGS) -c examples/minimal/player.c -o build/rtl/player.o
-	verilator --cc --exe --build -j 4 --top top -GCLOCK_KHZ=27000 --Mdir build/rtl/minimal -f build/rtl/soundv.f examples/minimal/top.sv -CFLAGS "-I$(CURDIR)/src -I$(CURDIR)/examples/minimal" $(CURDIR)/tests/minimal.cpp $(CURDIR)/build/rtl/player.o
+	verilator --cc --exe --build -j 4 --top top -GRAM_KIB=16 -GCLOCK_KHZ=27000 --Mdir build/rtl/minimal -f build/rtl/soundv.f examples/minimal/top.sv -CFLAGS "-I$(CURDIR)/src -I$(CURDIR)/examples/minimal" $(CURDIR)/tests/minimal.cpp $(CURDIR)/build/rtl/player.o
 	build/rtl/minimal/Vtop
 
 .PHONY: lm
@@ -194,7 +197,7 @@ lm:
 
 GOWIN_SIM ?= /opt/gowin_edu/IDE/simlib/gw1n/prim_sim.v
 .PHONY: ram-test
-RAM_KIB ?= 16
+RAM_KIB ?= 32
 RAM_SUFFIX = $(if $(filter 0,$(SMALL_DSP)),-small)$(if $(filter 32,$(RAM_KIB)),-32)
 RAM_DIR = build/ram$(RAM_SUFFIX)
 RAM_AREA = build/screen$(RAM_SUFFIX)
@@ -213,3 +216,10 @@ include bench/d2/audit.mk
 include bench/image.mk
 
 include bench/d2/preview.mk
+
+include bench/standard/demo.mk
+
+.PHONY: standard-audit standard-long-test
+standard-audit standard-long-test: demo standard-image d2-probe
+	python3 -B tests/standard_audit.py $(if $(filter standard-long-test,$@),--full)
+include bench/standard/example.mk

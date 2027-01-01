@@ -2,7 +2,30 @@
 
 [SoundV の概要](../README.ja.md) に戻る。以下はすべてリポジトリ直下で実行する。
 
+## 標準音源の試聴と組み込み
+
+新規導入は[標準音源ガイド](standard.md)を参照する。Ubuntu 24.04 のクリーンな作業ツリーで、
+次の順に試す。PC試聴までなら外部RTL、RISC-Vツール、FPGAは不要。追加の動画・音声変換は[デモ再生成手順](standard-demo.md)を参照。
+
+```sh
+sudo apt-get update
+sudo apt-get install -y build-essential git python3
+make demo
+sudo apt-get install -y gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf verilator
+make lm
+make standard-image
+make standard-example-test
+make standard-audit
+```
+
+[標準ELFと転送用bin](image.md)は `build/standard/` に生成する。
+既定は2ポートSmall DSP・32 KiB。16 KiBの旧ローダーは使えない。
+CPUとRAM容量の切替は[RTLガイド](../rtl/README.ja.md)、公開前の試験と追加ツールは
+[回帰試験](regression.md#before-each-release)を参照する。
+
 ## 再現手順
+
+以下の `make all` は初期のRV32IMミキサー評価用。標準音源のイメージ生成は上記の `make standard-image` を使う。
 
 Ubuntu 24.04 相当で使用した版は GNU Make 4.3、GCC/G++ 13.3、Python 3.12、RISC-V GCC 13.2、binutils 2.42、Verilator 5.020、clang-format 18。基本テストには Python の追加パッケージは不要。演奏版と実機録音の解析には NumPy を使用する。
 
@@ -116,11 +139,13 @@ make screen-test
 make audio-area
 ```
 
-- `make audio-test` は small4 の単体試験。LM と Verilator を使う。試聴用の `build/screen/preview.wav` はホスト C で生成した 4.9 秒の診断音。最初は小音量で再生する。
+- `make audio-test` は16 KiBの評価用FWを使った単体試験。LM と Verilator を使う。試聴用の `build/screen/preview.wav` はホスト C で生成した 4.9 秒の診断音。最初は小音量で再生する。
 - `make screen-test` は CPU 2 個の協調シミュレーション。画面は `build/screen/frames/`、実際の FIFO 出力は `build/screen/screenv.wav`、トレースは `build/screen/run.log` に残る。映像 3 フレーム分の短い試験。
-- `make audio-area` は前述の 2 種類の Yosys を使用。ScreenV を除いた SoundV 本体を合成する。測定ログは `build/screen/synth.log`。
+- `make audio-area` は前述の 2 種類の Yosys を使用。ScreenV を除いた SoundV 本体を合成する。既定の32 KiB Small DSPの測定ログは `build/screen-32/synth.log`。`RAM_KIB=16` を明示した場合は `build/screen/synth.log`。
 
 ## Tang Console 138K の HDMI 音源デモ
+
+この節は従来の16 KiB基板実験の再現用。標準音源の配置配線結果は[単体IP比較](../bench/gowin/README.md)を参照する。
 
 実機で 5 音源を確認した [show 版の再現手順](console138k.md#診断版の再現手順)は、下の `make console138k-test` の後に ScreenV 配布版の基板ファイルを使う。`make console138k` と `make console138k-sram` は実機で映像が出なかった OSER10 版を対象とする。実機録音でのステレオ分離は未確認。
 

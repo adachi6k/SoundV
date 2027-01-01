@@ -4,7 +4,7 @@
 
 The directory name `bench/screenv/` also covers standalone audio fixtures.
 `make audio-test`, `make game-test` and `make audio-area` use only Goma LM
-Small as external RTL. [D2](../docs/d2.md) uses the same dependency and generates its diagnostic bank locally. The table lists extra inputs for other targets.
+Small as external RTL. The [standard firmware](../docs/standard.md) uses the same dependency. Its music demo and the [diagnostic fixtures](../docs/d2-audit.md) have separate inputs. The table lists extra inputs for other targets.
 
 | Target | Additional inputs |
 |---|---|

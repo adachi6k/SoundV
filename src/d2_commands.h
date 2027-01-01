@@ -1,6 +1,6 @@
 #pragma once
 
-// D2 wire opcodes (high byte). The game demo uses a different protocol.
+// Scene wire opcodes (high byte). The legacy game firmware uses a different protocol.
 enum {
   D2_PLAY = 1,
   D2_PAUSE = 2,

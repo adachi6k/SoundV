@@ -7,7 +7,10 @@ processor, 16 or 32 KiB of RAM, command and PCM FIFOs, and a 48 kHz
 sample timer. The host design handles HDMI or I²S output and any clock
 domain crossings.
 
-[Run the minimal host and PCM example](../examples/minimal/README.md) without ScreenV.
+The [standard firmware](../docs/standard.md) requires the default dual-port
+Small DSP and 32 KiB. Use `make standard-example-test` for the
+[host and PCM example](../examples/minimal/README.md) without ScreenV.
+The optional 16 KiB setting is for smaller programs.
 
 ## Single-file integration
 
@@ -60,14 +63,14 @@ LXSH, LXSW, LXSBU, LXSHU) and five instructions from P draft 0.61
 (PADD.H, PMULH.H, PSRLI.H, SATI, PACK). The multiplier is shared with
 Zmmul. SATI sets the sticky saturation flag (xsat, also accessible through
 xcsr). This is partial P support. Rebuild experimental binaries for these
-encodings. The existing game firmware works with either profile.
+encodings. The generation 1 game firmware works with either profile.
 
 ## RAM sizing
 
 | `RAM_KIB` | CPU byte addresses | Last upload offset | Words | C host |
 | --- | --- | --- | ---: | --- |
-| 16 (default) | `0x80000000`–`0x80003fff` | `0x3ffc` | 4,096 | default |
-| 32 | `0x80000000`–`0x80007fff` | `0x7ffc` | 8,192 | `-DSV_RAM_KIB=32` |
+| 16 | `0x80000000`–`0x80003fff` | `0x3ffc` | 4,096 | `-DSV_RAM_KIB=16` |
+| 32 (default) | `0x80000000`–`0x80007fff` | `0x7ffc` | 8,192 | default |
 
 Use `soundv #(.CLOCK_KHZ(27000), .RAM_KIB(32))` for dual-port Small DSP
 with 32 KiB. Both ports see the same bytes with one-cycle responses.
@@ -77,9 +80,10 @@ upload cursor without clearing RAM. The cursor stops one word past the
 end. A further write sets FAULT and cannot wrap to word zero.
 
 Match the host build to the IP. Capacity is fixed at synthesis and is
-not reported in STATUS. The existing game linker script and board loader
-still target 16 KiB. A 32 KiB image needs its own linker layout and a host
-that transfers all 8,192 words including padding.
+not reported in STATUS. Rebuild the FPGA when changing capacity.
+For the [standard ELF](../docs/image.md), transfer the verified flat
+image in full, including padding (8,192 words). The [ER2 board
+loader](../docs/loader.md) accepts only 16 KiB.
 
 Upload only while
 stopped. Keep code separate from writable data, including speculative
@@ -162,7 +166,7 @@ The [ScreenV example](../docs/screenv-audio.md) uses base address `0x10000200`.
 | `0x00` | Write | Stop with bit 0 clear or start with bit 0 set. Either write clears both FIFOs, the upload pointer, and the fault flag. |
 | `0x04` | Read | Map `status[31:0]` here. Bits 0 through 3 indicate running, command FIFO full, playing, and fault, respectively. |
 | `0x08` | Write | Queue one command while running and the four-word command FIFO has space. |
-| `0x0c` | Write | While stopped, select a word-aligned RAM byte offset from `0x0000` to `0x3ffc` or `0x7ffc` (32 KiB). |
+| `0x0c` | Write | While stopped, select a word-aligned RAM byte offset from `0x0000` to `0x7ffc` (or `0x3ffc` at 16 KiB). |
 | `0x10` | Write | While stopped, upload one word and advance the pointer by four bytes. |
 
 ## Load firmware and receive audio
@@ -178,11 +182,11 @@ The [ScreenV example](../docs/screenv-audio.md) uses base address `0x10000200`.
    is `sample[15:0]` and the right channel is `sample[31:16]`. Both carry
    signed 16-bit PCM. The receiver must accept each frame immediately.
 
-For the current game firmware, CONTROL stop/start preserves the loaded bank
-and resets all BSS state, including effects. With no commands, the engine
-emits silence at volume 224. Send `0x01000000` to play the first song.
-Playback starts from the beginning. Other firmware must
-initialize its own state. Use `make boot-test` to exercise both restart paths.
+The standard firmware boots silently. The playing bit reports PCM output,
+including silence. Send PLAY (`0x01000000`) to start song zero after reset.
+Use the [command reference](../docs/d2-commands.md) for musical pause
+and stop. Stopping and starting the CPU through CONTROL clears both FIFOs.
+The firmware initializes its state on both cold and warm starts.
 
 Playback begins once the eight-frame PCM FIFO holds four frames. An underrun
 outputs silence and sets the fault flag. Invalid uploads and command overflow
@@ -190,26 +194,31 @@ also set the flag. It stays set until reset or the next write to `0x00`.
 
 ## Host recovery
 
-Use the [C host API](../src/soundv_host.h) with one writer and ordered MMIO.
-The [ScreenV example](../bench/screenv/audio_host.h) supplies the status read
-and byte-offset write callbacks. The following example assumes a word-aligned
-game image and a configured `sv_io`. Each wait performs one read plus at most
-`retries` further reads. Choose the budget for the host and audio clocks.
-The bus must complete each access. A stalled bus needs its own timeout.
+Use [soundv.h](../src/soundv.h) with one writer, ordered MMIO and
+a configured `sv_io`. The following example expects a verified, aligned
+32 KiB image in host word order. Each wait performs one read plus at most
+`retries` further reads. The bus must complete each access. A stalled bus
+needs its own timeout.
 
 ```c
-sv_report boot_game(const sv_io *io, const uint32_t *image, unsigned words,
-                    unsigned retries) {
-  sv_report r = sv_load(io, image, words, retries);
+#include "soundv.h"
+
+sv_report boot_standard(const sv_io *io, const uint32_t *image,
+                        unsigned retries) {
+  sv_report r = sv_load(io, image, SV_RAM_WORDS, retries);
   if (r.result == SV_OK)
     r = sv_wait_playing(io, retries);
-  if (r.result == SV_OK)
-    r = sv_send(io, SV_PLAY, retries);
+  if (r.result == SV_OK) {
+    sv_request play = {SV_OP_PLAY, 0, 0};
+    r = sv_try_send(io, SV_SCENE_CAPS, play);
+  }
   return r;
 }
 ```
 
-Include `soundv_host.h` and `game_audio.h`. The game emits silent PCM on boot.
+The checked send makes one attempt. Keep an unsent request on `SV_FULL`
+and retry it later without rebooting. `SV_OP_PLAY` is an opcode. To use
+`sv_send` directly, first pack the command with `sv_encode`.
 Firmware that needs a mode command to produce its first frame must receive
 that command **before** waiting for playback.
 
@@ -222,7 +231,7 @@ that command **before** waiting for playback.
 | `SV_RUNNING` / `SV_BAD_IMAGE` | Correct the upload sequence or image size before retrying. |
 
 Save `stage`, `words`, `status`, and `result` before recovery. For example,
-in the default 16 KiB configuration a 4,097th streamed word produces `SV_UPLOAD`, 4097, `0x8`, and `SV_FAULT`.
+in the default 32 KiB configuration an 8,193rd streamed word produces `SV_UPLOAD`, 8193, `0x8`, and `SV_FAULT`.
 `sv_load` rejects oversized images and pads valid images to `SV_RAM_WORDS` (4,096 or 8,192).
 For a custom transfer, call `sv_start_uploaded` with the attempted word count.
 Status detects access faults but cannot verify image contents.
@@ -231,8 +240,8 @@ With a working clock and MMIO path, CONTROL=0 holds the audio CPU in reset
 and clears both FIFOs and fault. No external interrupt or board reset is
 required. After a failed upload, underrun, or unresponsive firmware, retry
 once with a known-good image using `sv_load`. If recovery fails, save the
-new report, stop the CPU and return the error to the caller. The existing
-`sv_try_send` still returns 1 for a queued command and 0 otherwise.
+new report, stop the CPU and return the error to the caller.
+`sv_try_send` returns a `sv_report`. A successful send means queued.
 
 `make boot-test` exercises these failures at the public pins and checks that
-a fresh game image produces silence and then audible PCM after each recovery.
+a fresh generation 1 game image produces silence and then audible PCM after each recovery.

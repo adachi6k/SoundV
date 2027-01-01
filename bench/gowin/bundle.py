@@ -1,4 +1,4 @@
-"""Build and re-read a local integration archive after the four routes."""
+"""Build and re-read a local integration archive after the five routes."""
 import hashlib
 import json
 import os
@@ -12,8 +12,9 @@ from report import check, check_timing, summarize
 
 FILES = (
     "LICENSE", "THIRD_PARTY.md", "rtl/lm.env", "rtl/README.md",
-    "src/soundv_host.h", "src/game_audio.h", "src/d2_host.h", "src/d2_commands.h",
+    "src/soundv.h", "src/soundv_host.h", "src/game_audio.h", "src/d2_host.h", "src/d2_commands.h",
     "docs/image.md", "docs/d2-commands.md", "docs/d2-multi.md",
+    "docs/standard.md", "docs/migration.md", "docs/standard-demo.md",
     "bench/gowin/README.md",
 )
 
@@ -26,6 +27,13 @@ def git(*args):
     return subprocess.check_output(["git", *args]).decode().strip()
 
 
+def check_inputs():
+    changes = git("status", "--porcelain", "--untracked-files=all", "--",
+                  *FILES, "bench", "src", "Makefile", "rtl")
+    if changes:
+        sys.exit("Commit the inputs before recording release measurements.\n" + changes)
+
+
 def verify(path, entries):
     with zipfile.ZipFile(path) as bundle:
         check(sorted(bundle.namelist()) == sorted(entries), "unexpected archive entries")
@@ -36,6 +44,14 @@ def verify(path, entries):
             subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=directory, check=True)
             subprocess.run(["verilator", "--lint-only", "--top", "soundv", "soundv.sv"],
                            cwd=directory, check=True)
+            subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                            "-Isrc", "-fsyntax-only", "-xc", "-"], cwd=directory,
+                           input='#include "soundv.h"\n_Static_assert(SV_RAM_WORDS == 8192, "standard");\n',
+                           text=True, check=True)
+            subprocess.run([sys.executable, "-B", "bench/image.py", "d2scene",
+                            str(Path(directory) / "soundv.elf"), str(Path(directory) / "verified.bin"),
+                            "--cpu", "small-dsp", "--compare", str(Path(directory) / "soundv.bin")],
+                           check=True)
             for kib in (16, 32):
                 source = ('#include "game_audio.h"\n#include "d2_host.h"\n'
                           f'_Static_assert(SV_RAM_WORDS == {kib * 256}, "capacity");\n')
@@ -50,8 +66,7 @@ def main(root):
     check(json.loads((root / "summary.json").read_text()) == reports, "stale summary")
     rev = git("rev-parse", "HEAD")
     check((root / "COMMIT").read_text().strip() == rev, "stale checkout")
-    check(not git("status", "--porcelain", "--", *FILES, "bench/gowin", "rtl"),
-          "uncommitted inputs")
+    check_inputs()
     entries = {name: Path(name).read_bytes() for name in FILES}
     rtl = Path("build/release/soundv.sv").read_bytes()
     lm = Path(os.environ.get("LM") or "build/goma-lm")
@@ -64,6 +79,8 @@ def main(root):
           "missing embedded license")
     check(b"Morty expanded SYNTHESIS sources" in rtl, "missing transformation notice")
     entries["soundv.sv"] = rtl
+    for name in ("soundv.bin", "soundv.elf"):
+        entries[name] = (Path("build/standard") / name).read_bytes()
     entries["COMMIT"] = (rev + "\n").encode()
     entries["BASELINE"] = (root / "BASELINE").read_bytes()
     entries["summary.json"] = (root / "summary.json").read_bytes()
@@ -78,4 +95,7 @@ def main(root):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    if sys.argv[1:] == ["--preflight"]:
+        check_inputs()
+    else:
+        main(Path(sys.argv[1]))
