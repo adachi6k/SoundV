@@ -9,7 +9,16 @@ compare() {
     "$out/obj/Vprobe" "$image" "$out/$name.raw" "$events" "$n" "$fast"
   done
 }
-compare "$1" "$out/audio.bin" resume 64
+# Row zero has pitched voices but no drums. Resume before start must be silent.
+python3 -c 'from pathlib import Path
+b = bytearray(Path("build/d2/fixture.bank").read_bytes())
+b[646] = 0
+Path("build/d2/resume.bank").write_bytes(b)'
+python3 bench/d2/bank.py "$out/resume.bank" "$out/engine.bin" "$out/resume.bin"
+compare "$out/resume.bank" "$out/resume.bin" resume 4200
+python3 -c 'from pathlib import Path
+pcm = Path("build/d2/resume.raw").read_bytes()
+assert not any(pcm[:32]) and any(pcm[32:40])'
 compare "$1" "$out/audio.bin" stress 12000
 compare "$1" "$out/audio.bin" edge 8600
 compare "$1" "$out/audio.bin" warning 4096

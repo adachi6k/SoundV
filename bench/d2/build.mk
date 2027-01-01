@@ -28,10 +28,11 @@ $(D2)/trap.elf: D2_MODE := trap
 D2_MODE := indexed
 $(D2_ELFS): src/d2_control.c src/d2_stream.S src/d2.h src/d2_effects.h \
             bench/start.S bench/d2/engine.ld bench/d2/build.mk bench/d2/disasm.py | $(D2)
-	$(CROSS)gcc $(D2_STREAM_FLAGS) $(D2_OPTS) bench/start.S src/d2_control.c src/d2_stream.S -o $@
-	$(CROSS)size $@
-	$(CROSS)objdump -d -M numeric,no-aliases $@ >$@.dump
+	$(CROSS)gcc $(D2_STREAM_FLAGS) $(D2_OPTS) bench/start.S src/d2_control.c src/d2_stream.S -o $@.tmp
+	$(CROSS)size $@.tmp
+	$(CROSS)objdump -d -M numeric,no-aliases $@.tmp >$@.dump
 	python3 bench/d2/disasm.py $(D2_MODE) <$@.dump >$(@:.elf=.dis)
+	mv $@.tmp $@
 
 $(D2)/compiler.elf: $(D2_SRC) bench/start.S bench/d2/engine.ld bench/d2/build.mk | $(D2)
 	$(CROSS)gcc $(D2_FLAGS) bench/start.S src/d2.c -o $@
@@ -48,6 +49,7 @@ d2-probe: rtl | $(D2)
 
 .PHONY: d2-probe d2-compare
 d2-test: d2 $(D2)/render $(D2)/fixture.bank d2-probe
+	python3 tests/d2_disasm.py
 	bash bench/d2/check.sh "$(D2_BANK)"
 
 # Change only the mixer. Both firmware builds retain Zilx and Zicond.
