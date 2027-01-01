@@ -71,8 +71,48 @@ static void test_sequence(void) {
   }
 }
 
+static void test_stop(void) {
+  static D2Bank b;
+  b.rows[0][6] = 1;
+  b.kick[0] = 2;
+  b.kick[1] = -2;
+  for (int paused = 0; paused < 2; ++paused) {
+    d2_command(0x01000000);
+    assert(d2_frame(&b) == 0x005f005f);
+    assert(d2_frame(&b) == 0x005f005f);
+    if (paused)
+      d2_command(0x02000000);
+    d2_command(0x07000000);
+    assert(d2_frame(&b) == 0);
+    d2_command(0x05000000);
+    assert(d2_frame(&b) == 0);
+    d2_command(0x01000000);
+    assert(d2_frame(&b) == 0x005f005f);
+  }
+
+  for (int after = 0; after < 2; ++after) {
+    d2_command(0x01000000);
+    if (!after) {
+      d2_command(0x03000001);
+      (void)d2_frame(&b);
+    }
+    d2_command(0x07000000);
+    if (after)
+      d2_command(0x03000001);
+    uint32_t audible = 0;
+    for (int i = 0; i < 64; ++i)
+      audible |= d2_frame(&b);
+    assert(audible);
+    for (int i = 0; i < 48000; ++i)
+      (void)d2_frame(&b);
+    assert(d2_frame(&b) == 0);
+  }
+}
+
 int main(void) {
   test_sequence();
+  test_stop();
+  puts("PASS D2 STOP, restart and independent effects");
   puts("PASS D2 reset, resume, delay, drums and row 511 wrap");
   // Products not divisible by 65536 must round toward minus infinity.
   Mix m = accumulate((Mix){0, 0}, 0x0001ffffu, 0x40004000u);

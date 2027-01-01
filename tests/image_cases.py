@@ -121,12 +121,17 @@ def lm_cases(data, damaged):
     foreign = struct.pack("<III4s4s", 4, 3, 1, b"GNU\0", b"abc\0")
     assert extract(other_notes(data, foreign), "d2", DSP) == extract(data, "d2", DSP)
     lm = data[off:off + size]
+    # Remove the section header and payload, keeping other section indices.
+    missing = bytearray(data)
+    missing[pos:pos + SHDR.size] = bytes(SHDR.size)
+    missing[off:off + size] = bytes(size)
+    damaged["lm-missing"] = missing
     damaged["lm-alias"] = other_notes(data, lm)
     damaged["lm-hidden"] = other_notes(data, foreign + lm.replace(b"lxsb", b"xxxx"))
     damaged["lm-truncated"] = other_notes(data, foreign + lm[:-4])
     damaged["lm-short-header"] = other_notes(data, foreign + lm[:8])
     for label, field, value in (
-        ("missing", pos, 0), ("type", pos + 4, 1), ("allocated", pos + 8, 2),
+        ("misplaced", pos, 0), ("type", pos + 4, 1), ("allocated", pos + 8, 2),
         ("alignment", pos + 32, 1), ("short", pos + 20, size - 1),
         ("owner", off + 12, 0), ("version", off + 16, 2),
         ("length", off + 4, 112), ("kind", off + 8, 2),
@@ -200,7 +205,11 @@ def cases(profile):
         fields[7] = 1
         PHDR.pack_into(bad, samples, *fields)
         damaged[name] = bad
-    pos, _ = section(data, b".note.soundv")
+    pos, sound_note = section(data, b".note.soundv")
+    off, size = sound_note[4:6]
+    second = bytearray(data[off:off + size])
+    second[20] ^= 1
+    damaged["soundv-conflict"] = other_notes(data, second)
     for label, field in (("note-address", 12), ("note-alignment", 32)):
         bad = bytearray(data)
         struct.pack_into("<I", bad, pos + field, 1)
@@ -221,6 +230,9 @@ def cases(profile):
         "arch": "unexpected compiler ISA",
         "attr-alias": "invalid ISA attributes",
         "attr-extra-a": "invalid ISA attributes",
+        "soundv-conflict": "SoundV note outside .note.soundv",
+        "lm-missing": "unexpected or missing LM ISA requirements",
+        "lm-misplaced": "LM note outside .note.lm.isa",
         "lm-alias": "LM note outside .note.lm.isa",
         "lm-hidden": "LM note outside .note.lm.isa",
         "lm-truncated": "truncated note record",

@@ -17,6 +17,8 @@ test: build/screen/tables.h | build
 	build/test-host-32
 	$(CC) $(CFLAGS) tests/test_d2.c src/d2.c -o build/test-d2
 	build/test-d2
+	$(CC) $(CFLAGS) tests/test_d2_host.c -o build/test-d2-host
+	build/test-d2-host
 	$(CC) $(CFLAGS) tests/test_mixer.c src/mixer.c -o build/test
 	build/test
 	$(CC) $(CFLAGS) -Ibuild/screen tests/test_synth.c src/mixer.c src/synth.c -o build/test-synth

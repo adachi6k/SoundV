@@ -14,7 +14,9 @@ typedef enum {
   SV_FAULT,
   SV_TIMEOUT,
   SV_BAD_IMAGE,
-  SV_RUNNING
+  SV_RUNNING,
+  SV_BAD_COMMAND,
+  SV_UNSUPPORTED
 } sv_result;
 
 typedef enum { SV_HALT, SV_UPLOAD, SV_START, SV_COMMAND, SV_PLAYBACK } sv_stage;

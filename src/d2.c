@@ -10,19 +10,22 @@ static unsigned cursor;
 
 void d2_command(uint32_t word) {
   switch (word >> 24) {
-  case 1:
+  case D2_PLAY:
     row = remaining = 0;
     kick = snare = hat = crash = 65536;
     playback = PLAYING;
     break;
-  case 2:
+  case D2_STOP:
+    playback = STOPPED;
+    break;
+  case D2_PAUSE:
     if (playback == PLAYING)
       playback = PAUSED;
     break;
-  case 3:
+  case D2_EFFECT:
     trigger(word & 255);
     break;
-  case 5:
+  case D2_RESUME:
     if (playback == PAUSED)
       playback = PLAYING;
     break;

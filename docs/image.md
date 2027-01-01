@@ -96,7 +96,7 @@ The LM descriptor has no audio, RAM or CRC fields.
 Only the single record in `.note.lm.isa` may declare LM requirements.
 The extractor walks all records in other SHT_NOTE sections using the
 four-byte alignment of this ELF profile. It rejects truncated records
-and any LM owner there, including a duplicate after an unrelated note.
+and any LM or SoundV owner outside its canonical section, including a duplicate after an unrelated note.
 Well-formed records from other owners are allowed.
 
 ## PC validation and extraction

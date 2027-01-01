@@ -19,6 +19,13 @@ compare "$out/resume.bank" "$out/resume.bin" resume 4200
 python3 -c 'from pathlib import Path
 pcm = Path("build/d2/resume.raw").read_bytes()
 assert not any(pcm[:32]) and any(pcm[32:40])'
+# Stop drops the resume position, but does not mute the effect lanes.
+compare "$out/resume.bank" "$out/resume.bin" stop 512
+python3 -c 'from pathlib import Path
+pcm = Path("build/d2/stop.raw").read_bytes()
+assert any(pcm[:32*4]) and not any(pcm[32*4:64*4])
+assert any(pcm[64*4:96*4]) and not any(pcm[96*4:128*4])
+assert any(pcm[128*4:160*4]) and any(pcm[160*4:])'
 compare "$1" "$out/audio.bin" stress 12000
 compare "$1" "$out/audio.bin" edge 8600
 compare "$1" "$out/audio.bin" warning 4096

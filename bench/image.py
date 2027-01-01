@@ -41,7 +41,7 @@ def require(ok, message):
 
 
 def check_other_notes(notes):
-    """Only .note.lm.isa may carry an LM declaration, even in a mixed section."""
+    """Reject aliases of either reserved owner in unrelated sections."""
     pos = 0
     while pos < len(notes):
         require(len(notes) - pos >= 12, "truncated note header")
@@ -50,6 +50,7 @@ def check_other_notes(notes):
         pos = owner + ((namesz + 3) & ~3) + ((descsz + 3) & ~3)
         require(pos <= len(notes), "truncated note record")
         name = notes[owner:owner + namesz].split(b"\0", 1)[0]
+        require(name != b"SoundV", "SoundV note outside .note.soundv")
         require(name != b"LM", "LM note outside .note.lm.isa")
 
 
@@ -131,15 +132,15 @@ def extract(elf, profile, available):
                     alignment == 4 and off % 4 == 0 and off >= samples[1] + length,
                     "invalid or duplicate LM ISA section")
             extra = lm_requirements(elf[off:off + size])
-        elif typ == 7:
-            check_other_notes(elf[off:off + size])
-        if label == b".note.soundv":
+        elif label == b".note.soundv":
             require(crc is None and typ == 7 and size == NOTE.size and
                     flags == 0 and addr == 0 and alignment == 4 and off % 4 == 0 and
                     off >= samples[1] + length, "invalid NOTE")
             *meta, crc = NOTE.unpack_from(elf, off)
             require(meta == [7, 12, 1, b"SoundV\0\0", generation, capacity],
                     "incompatible generation or capacity")
+        elif typ == 7:
+            check_other_notes(elf[off:off + size])
         if typ == 0x70000003 or label == b".riscv.attributes":
             require(not arch and label == b".riscv.attributes" and
                     typ == 0x70000003 and attributes == (off, size),

@@ -3,7 +3,7 @@ D2_BANK ?= $(D2)/fixture.bank
 D2_FLAGS := -std=c11 -Wall -Wextra -Werror -Os -fwhole-program \
             -march=rv32i_zmmul_zba -mabi=ilp32 -ffreestanding -mno-relax -msmall-data-limit=0 \
             -fstack-usage -nostdlib -DSV_CLEAR_BSS -DSV_STACK_TOP=0x80008000 -T bench/d2/engine.ld
-D2_SRC := src/d2.c src/d2.h src/d2_mix.h src/d2_effects.h
+D2_SRC := src/d2.c src/d2.h src/d2_commands.h src/d2_mix.h src/d2_effects.h
 
 $(D2):
 	mkdir -p $@
@@ -26,7 +26,7 @@ D2_ELFS := $(addprefix $(D2)/,$(addsuffix .elf,$(D2_VARIANTS)))
 $(D2)/plain.elf $(D2)/scheduled.elf: D2_MODE := plain
 $(D2)/trap.elf: D2_MODE := trap
 D2_MODE := indexed
-$(D2_ELFS): src/d2_control.c src/d2_stream.S src/d2.h src/d2_effects.h \
+$(D2_ELFS): src/d2_control.c src/d2_stream.S src/d2.h src/d2_commands.h src/d2_effects.h \
             bench/start.S bench/d2/engine.ld bench/d2/build.mk bench/d2/disasm.py | $(D2)
 	$(CROSS)gcc $(D2_STREAM_FLAGS) $(D2_OPTS) bench/start.S src/d2_control.c src/d2_stream.S -o $@.tmp
 	$(CROSS)size $@.tmp
