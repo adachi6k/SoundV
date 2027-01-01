@@ -1,6 +1,6 @@
 // Exercise the host interface without observing any internal RTL signals.
 #include "../src/game_audio.h"
-#include "../src/soundv_image.h"
+#include "../src/soundv_host.h"
 #include "Vsoundv.h"
 #include <array>
 #include <cstdio>
@@ -86,11 +86,10 @@ static void write_port(unsigned offset, uint32_t value) {
 }
 static const sv_io port = {status, write_port};
 
-static std::array<uint8_t, SV_HEADER_BYTES + 4 * words> package;
+static std::array<uint32_t, words> recovery;
 
 static void recover() {
-  auto r = sv_load_image(&port, package.data(), package.size(), SV_GAME_V1,
-                         TEST_DUAL ? SV_ISA_SMALL_DSP : SV_ISA_SMALL, 32);
+  auto r = sv_load(&port, recovery.data(), words, 32);
   check(r.result == SV_OK && r.words == words, "game reload");
   check(sv_wait_playing(&port, 16000).result == SV_OK, "game startup");
   listen(true);
@@ -267,14 +266,15 @@ static void multiply(const char *path) {
 }
 
 int main(int argc, char **argv) {
-  check(argc == 3, "expected CPU probe and SVI1 paths");
-  std::ifstream wrapped(argv[2], std::ios::binary);
-  check(wrapped.read(reinterpret_cast<char *>(package.data()), package.size()) &&
-            wrapped.peek() == EOF, "game SVI1 length");
+  check(argc == 3, "expected CPU probe and extracted RAM paths");
+  std::ifstream ram(argv[2], std::ios::binary);
+  check(ram.read(reinterpret_cast<char *>(recovery.data()), words * 4) &&
+            ram.peek() == EOF, "invalid recovery RAM length");
   std::ifstream file("build/game/game.bin", std::ios::binary);
   check(bool(file.read(reinterpret_cast<char *>(image.data()),
                        SV_ENGINE_BYTES + sizeof(SoundBank))),
         "game.bin");
+  check(recovery == image, "ELF differs from padded game.bin");
   dut.rst = 1;
   for (int i = 0; i < 8; ++i)
     cycle();

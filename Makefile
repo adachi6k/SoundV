@@ -160,7 +160,7 @@ check: test game-host
 package: lm
 	bash rtl/package.sh
 
-package-test: package game game-demo
+package-test: package game-images game-demo
 	verilator --binary -j 4 --Mdir build/release/obj --top tb_soundv build/release/soundv.sv tests/tb_soundv.sv
 	build/release/obj/Vtb_soundv
 	CROSS=$(CROSS) bash tests/boot.sh build/release build/release/soundv.sv
@@ -205,16 +205,4 @@ ram-test: audio-area
 
 include bench/d2/build.mk
 
-.PHONY: images image-test
-images: game d2
-	mkdir -p build/images
-	python3 bench/image.py game16 build/game/game.bin build/images/game16.svi
-	python3 bench/image.py game32 build/game/game.bin build/images/game32.svi
-	python3 bench/image.py d2 build/d2/audio.bin build/images/d2.svi
-
-image-test: images
-	python3 tests/image_cases.py
-	$(CC) $(CFLAGS) tests/test_image.c -o build/test-image16
-	build/test-image16
-	$(CC) $(CFLAGS) -DSV_RAM_KIB=32 tests/test_image.c -o build/test-image32
-	build/test-image32
+include bench/image.mk

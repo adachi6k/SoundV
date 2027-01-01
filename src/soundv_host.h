@@ -17,7 +17,7 @@ typedef enum {
   SV_RUNNING
 } sv_result;
 
-typedef enum { SV_HALT, SV_UPLOAD, SV_START, SV_COMMAND, SV_PLAYBACK, SV_VALIDATE } sv_stage;
+typedef enum { SV_HALT, SV_UPLOAD, SV_START, SV_COMMAND, SV_PLAYBACK } sv_stage;
 
 typedef struct {
   sv_result result;
@@ -65,7 +65,8 @@ static inline sv_report sv_start_uploaded(const sv_io *io, unsigned words) {
   return r;
 }
 
-static inline sv_report sv_halt(const sv_io *io, unsigned polls) {
+static inline sv_report sv_load(const sv_io *io, const uint32_t *image,
+                                unsigned words, unsigned polls) {
   sv_report r = {SV_OK, SV_HALT, 0, 0};
   io->write(0, 0);
   do {
@@ -82,14 +83,6 @@ static inline sv_report sv_halt(const sv_io *io, unsigned polls) {
     }
     --polls;
   } while (1);
-  return r;
-}
-
-static inline sv_report sv_load(const sv_io *io, const uint32_t *image,
-                                unsigned words, unsigned polls) {
-  sv_report r = sv_halt(io, polls);
-  if (r.result != SV_OK)
-    return r;
   if (!image || !words || words > SV_RAM_WORDS) {
     r.stage = SV_UPLOAD;
     r.result = SV_BAD_IMAGE;
