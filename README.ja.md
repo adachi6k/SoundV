@@ -135,6 +135,13 @@ make example-test
 - [ホストAPI](src/soundv_host.h)と[異常時の復旧](rtl/README.ja.md#ホストからの復旧)
 - [独自ファームウェアの開発](examples/minimal/README.ja.md#独自ファームウェア)
 
+### 32 KiB Small DSP用のD2音源
+
+`make lm` と `make d2-test` で[D2音源](docs/d2.md)を検証できます。
+FM 6声、PCMドラム4種、優先度付き効果音4系統、左右で戻り量が異なるディレイを備えます。
+標準の検査用バンクにはテスト信号を収録しています。手元のD2バンクは
+`make d2 D2_BANK=/path/to/input.bank` で組み込めます。以下の音源仕様は従来のゲームデモ用です。
+
 ## 音源仕様
 
 標準のゲーム音源は16 KiBのRAMをコード、サンプル、状態、スタックで共有します。
