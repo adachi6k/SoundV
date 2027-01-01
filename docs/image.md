@@ -104,7 +104,9 @@ Well-formed records from other owners are allowed.
 [The extractor](../bench/image.py) accepts the narrow static ELF layout
 built by this project with GNU GCC 13.2 and binutils 2.42. It checks ELF32,
 little endian, ET_EXEC, EM_RISCV, ILP32 flags and entry PC 0x80000000.
-It checks the GNU file attributes including the 16-byte stack alignment
+Exactly one SHT_RISCV_ATTRIBUTES section is allowed. Its name must be
+`.riscv.attributes` and its file range must match PT_RISCV_ATTRIBUTES.
+The PC checks the GNU file attributes including the 16-byte stack alignment
 and compiler ISA string. Other valid ELF layouts or toolchain attribute
 encodings can require a reviewed update to this profile.
 

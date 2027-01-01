@@ -139,8 +139,9 @@ def extract(elf, profile, available):
             *meta, crc = NOTE.unpack_from(elf, off)
             require(meta == [7, 12, 1, b"SoundV\0\0", generation, capacity],
                     "incompatible generation or capacity")
-        if label == b".riscv.attributes":
-            require(not arch and typ == 0x70000003 and attributes == (off, size),
+        if typ == 0x70000003 or label == b".riscv.attributes":
+            require(not arch and label == b".riscv.attributes" and
+                    typ == 0x70000003 and attributes == (off, size),
                     "invalid ISA attributes")
             # GNU file attributes: 16-byte stack alignment, then Tag_RISCV_arch.
             tag = b"rv32i2p1_zmmul1p0" + (b"_zba1p0" if generation == 2 else b"")

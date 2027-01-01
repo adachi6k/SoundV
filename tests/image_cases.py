@@ -61,16 +61,34 @@ def marker_collision(data, raw, sound, bank, length):
     assert metadata_offsets(changed) == (descriptor, arch)
 
 
-def other_notes(data, records):
-    """Add a separate SHT_NOTE by repurposing the compiler comment section."""
+def extra_section(data, kind, records):
+    """Repurpose the compiler comment section under its noncanonical name."""
     pos, fields = section(data, b".comment")
     shoff = EHDR.unpack_from(data)[6]
-    assert shoff % 4 == len(records) % 4 == 0
-    result = bytearray(data[:shoff] + records + data[shoff:])
-    struct.pack_into("<I", result, 32, shoff + len(records))
-    SHDR.pack_into(result, pos + len(records),
-                   fields[0], 7, 0, 0, shoff, len(records), 0, 0, 4, 0)
+    padding = bytes(-len(records) % 4)
+    shift = len(records) + len(padding)
+    result = bytearray(data[:shoff] + records + padding + data[shoff:])
+    struct.pack_into("<I", result, 32, shoff + shift)
+    SHDR.pack_into(result, pos + shift,
+                   fields[0], kind, 0, 0, shoff, len(records), 0, 0, 4, 0)
     return result
+
+
+def other_notes(data, records):
+    return extra_section(data, 7, records)
+
+
+def attribute_cases(data, damaged):
+    _, fields = section(data, b".riscv.attributes")
+    off, size = fields[4:6]
+    attrs = data[off:off + size]
+    damaged["attr-alias"] = extra_section(data, 0x70000003, attrs)
+    # Add A to the ISA string and update both vendor and file record lengths.
+    expanded = bytearray(attrs.replace(b"_zmmul", b"_a2p1_zmmul", 1))
+    assert len(expanded) == size + 5
+    struct.pack_into("<I", expanded, 1, len(expanded) - 1)
+    struct.pack_into("<I", expanded, 12, len(expanded) - 11)
+    damaged["attr-extra-a"] = extra_section(data, 0x70000003, expanded)
 
 
 def lm_cases(data, damaged):
@@ -180,6 +198,7 @@ def cases(profile):
         fields[7] = 1
         PHDR.pack_into(bad, samples, *fields)
         damaged[name] = bad
+    attribute_cases(data, damaged)
     if profile == "d2":
         marker_collision(data, raw, sound, bank, length)
         lm_cases(data, damaged)
@@ -191,6 +210,8 @@ def cases(profile):
         "capacity": "incompatible generation or capacity",
         "crc": "RAM CRC mismatch",
         "arch": "unexpected compiler ISA",
+        "attr-alias": "invalid ISA attributes",
+        "attr-extra-a": "invalid ISA attributes",
         "lm-alias": "LM note outside .note.lm.isa",
         "lm-hidden": "LM note outside .note.lm.isa",
         "lm-truncated": "truncated note record",
