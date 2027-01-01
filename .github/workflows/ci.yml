@@ -56,7 +56,11 @@ jobs:
           curl -fL https://github.com/pulp-platform/morty/releases/download/v0.9.0/morty-ubuntu.22.04-x86_64.tar.gz -o build/morty.tar.gz
           echo 'fc4665d329ec18b106825dfbb1d0ccf600d1d052508ba33cec89709448fbb32b  build/morty.tar.gz' | sha256sum -c -
           tar -xzf build/morty.tar.gz -C build morty
+          cp build/standard/soundv.elf build/first.elf
+          cp build/standard/soundv.bin build/first.bin
           make package-test standard-package-example-test MORTY=./build/morty
+          cmp build/first.elf build/standard/soundv.elf
+          cmp build/first.bin build/standard/soundv.bin
           (cd build/release && sha256sum soundv.sv | tee SHA256SUMS)
           git rev-parse HEAD > build/release/COMMIT
       - uses: actions/upload-artifact@v4

@@ -23,6 +23,10 @@ The RTL job runs on pull requests, manual dispatch and pushes of `v*` tags.
 It runs `make pr-test` and `make package-test`. The `soundv-standard` artifact provides the scene ELF, raw image and music audit JSON.
 The `soundv-rtl` Actions
 artifact contains the generated `soundv.sv`, `SHA256SUMS` and `COMMIT`.
+The RTL job compares the standard ELF and binary before and after the
+packaged example rebuild. Assembly sources use stable FILE symbols so
+the compiler's temporary filenames do not change the distributed ELF.
+Reproduction assumes the same tool versions and build flags.
 Attaching a file to a GitHub Release is a separate publication step.
 To enforce these checks at merge time, require the `rtl` job in the repository rules.
 
