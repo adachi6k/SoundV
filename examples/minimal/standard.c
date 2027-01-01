@@ -23,7 +23,7 @@ sv_result start_audio(const sv_io *io, const uint32_t *image,
     if (r.result == SV_OK)
       r = sv_wait_playing(io, RETRIES);
     if (r.result == SV_OK)
-      r = audio_command(io, (sv_request){SV_PLAY, 0, 0});
+      r = audio_command(io, (sv_request){SV_OP_PLAY, 0, 0});
     if (r.result == SV_OK)
       return SV_OK;
 

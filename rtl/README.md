@@ -209,7 +209,7 @@ sv_report boot_standard(const sv_io *io, const uint32_t *image,
   if (r.result == SV_OK)
     r = sv_wait_playing(io, retries);
   if (r.result == SV_OK) {
-    sv_request play = {SV_PLAY, 0, 0};
+    sv_request play = {SV_OP_PLAY, 0, 0};
     r = sv_try_send(io, SV_SCENE_CAPS, play);
   }
   return r;
@@ -217,7 +217,7 @@ sv_report boot_standard(const sv_io *io, const uint32_t *image,
 ```
 
 The checked send makes one attempt. Keep an unsent request on `SV_FULL`
-and retry it later without rebooting. `SV_PLAY` is an opcode. To use
+and retry it later without rebooting. `SV_OP_PLAY` is an opcode. To use
 `sv_send` directly, first pack the command with `sv_encode`.
 Firmware that needs a mode command to produce its first frame must receive
 that command **before** waiting for playback.

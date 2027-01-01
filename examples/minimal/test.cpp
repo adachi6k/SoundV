@@ -126,15 +126,15 @@ int main() {
   auto send = [&](sv_request q) {
     require(audio_command(&io, q).result == SV_OK, "command rejected");
   };
-  send({SV_PAUSE, 0, 0});
+  send({SV_OP_PAUSE, 0, 0});
   wait_frames(24);
-  send({SV_RESUME, 0, 0});
+  send({SV_OP_RESUME, 0, 0});
   wait_frames(24);
-  send({SV_SCENE, 1, SV_NOW});
+  send({SV_OP_SCENE, 1, SV_NOW});
   wait_frames(64);
-  send({SV_EFFECT, SV_WARNING, 0});
+  send({SV_OP_EFFECT, SV_WARNING, 0});
   wait_frames(64);
-  send({SV_STOP, 0, 0});
+  send({SV_OP_STOP, 0, 0});
   wait_frames(64);
 
   // Fill the queue in a single production interval. A rejected request
@@ -143,9 +143,9 @@ int main() {
     tick();
   require(dut.pushed, "missing mixer write");
   for (int i = 0; i < 4; ++i)
-    send({SV_PAUSE, 0, 0});
+    send({SV_OP_PAUSE, 0, 0});
   auto before = writes;
-  sv_request retry{SV_STOP, 0, 0};
+  sv_request retry{SV_OP_STOP, 0, 0};
   require(audio_command(&io, retry).result == SV_FULL && writes == before,
           "unexpected write on full FIFO");
   wait_frames(24);

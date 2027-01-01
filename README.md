@@ -58,7 +58,7 @@ make standard-example-test
 
 1. Choose the [source file list](rtl/README.md#add-soundv-to-a-project) or the single file below. Instantiate `soundv #(.CLOCK_KHZ(27000))` for 27 MHz. Set the parameter to the actual input frequency in kHz. Its default is 50000.
 2. Keep [`build/standard/soundv.elf`](docs/image.md) for distribution. Upload **`build/standard/soundv.bin`** through the host port while stopped, then start the processor. Compatible firmware and scores can be replaced without FPGA resynthesis.
-3. Send `SV_PLAY` through [the C API](src/soundv.h). The [minimal example](examples/minimal/README.md) demonstrates upload, playback, scene selection, retries and fault recovery.
+3. Send `SV_OP_PLAY` through [the C API](src/soundv.h). The [minimal example](examples/minimal/README.md) demonstrates upload, playback, scene selection, retries and fault recovery.
 4. Capture each `sample_valid` pulse. Bits 15–0 carry left and 31–16 carry right. Supply I²S, HDMI or another sink and any clock crossing. There is no backpressure.
 
 ### Single-file release
@@ -81,7 +81,7 @@ Use only **`build/release/soundv.sv`** as the synthesis input for this IP. The p
 
 All **1,008,000 stereo frames** of the 21-second demo matched the C renderer at 27 MHz in RTL simulation. The mix averaged **275.208 clocks per frame** with FIFO waits removed, about 49% of the 562.5-clock budget. The maximum was 1,099 clocks. Normal playback had zero underruns.
 
-The [12,000-frame stress test](docs/standard.md#what-is-measured) with the demo bank averaged **317.004** clocks with waits removed. The 919-clock peak lasted one frame above budget. Normal playback retained at least **5 of 8** FIFO entries before consumption. The warning reached the PCM output after 196.63 µs in that test.
+The [12,000-frame stress test](docs/standard.md#what-is-measured) with the demo bank averaged **318.513** clocks with waits removed. The 1,173-clock peak lasted one frame above budget. Normal playback retained at least **5 of 8** FIFO entries before consumption. The warning reached the PCM output after 196.333 µs in that test.
 
 [GW5AST-138 Rev C placement and routing](bench/gowin/README.md) with a registered measurement shell used **5,374 Logic, 20 BSRAM and 4 DSP**. Setup and hold passed on the analyzed paths at 27 MHz. Generic clock routing and external I/O timing still need review in your board design. The audio results are RTL simulations.
 

@@ -59,11 +59,11 @@ sv_result boot_music(const uint32_t image[SV_RAM_WORDS],
 
 ```c
 sv_report change_music(void) {
-  return audio_command(&audio_io, (sv_request){SV_SCENE, 1, SV_NEXT_BAR});
+  return audio_command(&audio_io, (sv_request){SV_OP_SCENE, 1, SV_NEXT_BAR});
 }
 ```
 
-`SV_PAUSE` は `SV_RESUME` 用に位置を保存し、`SV_STOP` は位置を破棄します。
+`SV_OP_PAUSE` は `SV_OP_RESUME` 用に位置を保存し、`SV_OP_STOP` は位置を破棄します。
 いずれも効果音は継続します。旧ゲーム音源とは命令の意味が異なります。
 [コマンド仕様](../../docs/d2-commands.md)を参照してください。
 

@@ -58,7 +58,7 @@ make standard-example-test
 
 1. [分割ソース](rtl/README.ja.md)か下記の単一ファイルを選びます。27 MHzなら `soundv #(.CLOCK_KHZ(27000))` とします。実際の入力周波数をkHzで指定してください。既定値は50000です。
 2. 配布には[`build/standard/soundv.elf`](docs/image.md)を使います。CPU停止中に **`build/standard/soundv.bin`** をホストポートから転送し、CPUを起動します。同じハードウェア構成に対応する音源と曲はFPGAの再合成なしで交換できます。
-3. [C API](src/soundv.h)から `SV_PLAY` を送ります。[最小接続例](examples/minimal/README.ja.md)で転送、再生、シーン選択、再送、異常時の復旧を確認できます。
+3. [C API](src/soundv.h)から `SV_OP_PLAY` を送ります。[最小接続例](examples/minimal/README.ja.md)で転送、再生、シーン選択、再送、異常時の復旧を確認できます。
 4. `sample_valid` ごとに下位16 bitの左音声と上位16 bitの右音声を受け取ります。出力を待たせる機能はありません。I²SやHDMIなどへの接続とクロック境界の処理は利用側で用意します。
 
 ### 単一ファイル版
@@ -81,7 +81,7 @@ make package standard-package-example-test
 
 27 MHzのRTLシミュレーションで、21秒のデモ全編 **1,008,000ステレオフレーム** がC参照版と一致しました。FIFO待ちを除く平均は **275.208クロック** で、1フレームの予算562.5クロックの約49%です。最大は1,099クロックで、通常再生時のアンダーランは0件でした。
 
-デモ用バンクを使った[12,000フレームの負荷試験](docs/standard.md#what-is-measured)で、待ちを除いた平均は**317.004**、最大919、予算超過は最長連続1フレームでした。通常再生で読み出し直前のFIFO残量は**8段中最低5段**、警告音の書き込みからPCM出力までは196.63 µsでした。
+デモ用バンクを使った[12,000フレームの負荷試験](docs/standard.md#what-is-measured)で、待ちを除いた平均は**318.513**、最大1,173、予算超過は最長連続1フレームでした。通常再生で読み出し直前のFIFO残量は**8段中最低5段**、警告音の書き込みからPCM出力までは196.333 µsでした。
 
 [GW5AST-138 Rev Cの配置配線](bench/gowin/README.md)では計測回路込みで**5,374 Logic、20 BSRAM、4 DSP**です。27 MHzで解析対象のSetup・Hold違反は0件です。一般配線クロックの警告と外部I/Oタイミングは組み込み先で確認してください。音声の測定値はRTLシミュレーションによるものです。
 

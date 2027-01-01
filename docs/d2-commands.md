@@ -14,17 +14,17 @@ a voice on generation 1 and resumes music here.
 
 A command occupies one 32-bit FIFO slot. Bits 31–24 are the opcode,
 23–8 are detail, and 7–0 are value. Set unused fields to zero. In `sv_request`
-the fields are `{op, value, detail}`. The `SV_*` constants in the table
+the fields are `{op, value, detail}`. The `SV_OP_*` constants in the table
 are opcodes. Use `sv_try_send` to send a request or `sv_encode` to form
 the complete wire word before calling the lower-level `sv_send`.
 
 | Request | Word (hex) | Result |
 | --- | --- | --- |
-| SV_PLAY | 01000000 | Start or retry at row zero and reset the drum cursors |
-| SV_PAUSE | 02000000 | Freeze music at its current frame |
-| SV_EFFECT | 03000001–03000014 | Trigger patch 1–20, including warning 20 |
-| SV_RESUME | 05000000 | Continue paused music at its saved position |
-| SV_STOP | 07000000 | Stop music and discard the resume position |
+| SV_OP_PLAY | 01000000 | Start or retry at row zero and reset the drum cursors |
+| SV_OP_PAUSE | 02000000 | Freeze music at its current frame |
+| SV_OP_EFFECT | 03000001–03000014 | Trigger patch 1–20, including warning 20 |
+| SV_OP_RESUME | 05000000 | Continue paused music at its saved position |
+| SV_OP_STOP | 07000000 | Stop music and discard the resume position |
 
 Effects continue during pause and stop. Repeated pause, resume or stop
 is harmless. Resume before play or after stop has no effect. Play retains
@@ -36,7 +36,7 @@ nonzero unused fields before issuing a write.
 #include "soundv.h"
 
 sv_report request_warning(const sv_io *io) {
-  sv_request warning = {SV_EFFECT, SV_WARNING, 0};
+  sv_request warning = {SV_OP_EFFECT, SV_WARNING, 0};
   return sv_try_send(io, SV_SCENE_CAPS, warning);
 }
 ```
@@ -78,19 +78,19 @@ assumes a valid order in slot 1.
 #include "soundv.h"
 
 sv_report switch_on_bar(const sv_io *io) {
-  sv_request change = {SV_SCENE, 1, SV_NEXT_BAR};
+  sv_request change = {SV_OP_SCENE, 1, SV_NEXT_BAR};
   return sv_try_send(io, SV_SCENE_CAPS, change);
 }
 ```
 
 | Group | Opcode (hex) | Value | Detail |
 | --- | --- | --- | --- |
-| Gain | 04 SV_VOLUME | Music gain 0–255 | 0 |
-| Gain | 06 SV_FADE | Target gain 0–255 | Duration 1–65535 ms |
-| Playback | 10 SV_SONG | Song ID | Timing |
-| Scene | 11 SV_SCENE | Scene ID | Timing |
-| Scene | 12 SV_JINGLE | Jingle ID | Timing |
-| Scene | 13 SV_LAYERS | Enabled layers, bit 0 first | Timing |
+| Gain | 04 SV_OP_VOLUME | Music gain 0–255 | 0 |
+| Gain | 06 SV_OP_FADE | Target gain 0–255 | Duration 1–65535 ms |
+| Playback | 10 SV_OP_SONG | Song ID | Timing |
+| Scene | 11 SV_OP_SCENE | Scene ID | Timing |
+| Scene | 12 SV_OP_JINGLE | Jingle ID | Timing |
+| Scene | 13 SV_OP_LAYERS | Enabled layers, bit 0 first | Timing |
 
 ## Clock and replacement rules
 

@@ -219,12 +219,6 @@ include bench/d2/preview.mk
 
 include bench/standard/demo.mk
 
-.PHONY: standard-image
-standard-image: demo-bank
-	$(MAKE) build/images/d2scene.elf D2_BANK=build/standard/source.bank D2_PLAN=build/standard/plan.json
-	cp build/images/d2scene.elf build/standard/soundv.elf
-	cp build/images/d2scene.bin build/standard/soundv.bin
-
 .PHONY: standard-audit standard-long-test
 standard-audit standard-long-test: demo standard-image d2-probe
 	python3 -B tests/standard_audit.py $(if $(filter standard-long-test,$@),--full)

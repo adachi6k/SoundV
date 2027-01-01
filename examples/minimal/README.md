@@ -69,11 +69,11 @@ scene 1 at the next bar and check the returned report.
 
 ```c
 sv_report change_music(void) {
-  return audio_command(&audio_io, (sv_request){SV_SCENE, 1, SV_NEXT_BAR});
+  return audio_command(&audio_io, (sv_request){SV_OP_SCENE, 1, SV_NEXT_BAR});
 }
 ```
 
-`SV_PAUSE` preserves position for `SV_RESUME`. `SV_STOP` discards it.
+`SV_OP_PAUSE` preserves position for `SV_OP_RESUME`. `SV_OP_STOP` discards it.
 Effects continue in both cases. The old game uses different command
 values. See the [command rules](../../docs/d2-commands.md).
 

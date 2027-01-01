@@ -37,7 +37,8 @@ Use the named standard outputs when distributing the demo.
 - Choose a single command header per application. Generation 1
   `game_audio.h` defines complete command words and a different
   `sv_try_send`. Generation 4 `soundv.h` takes structured requests
-  with byte opcodes. Rebuild the host. Opcode 2 changes from stop to
+  with `SV_OP_*` byte opcodes. Replace raw `SV_PLAY` sends with a
+  structured `SV_OP_PLAY` request. Rebuild the host. Opcode 2 changes from stop to
   pause and opcode 5 from instrument selection to resume. Do not replay
   old command streams. Check the [command table](d2-commands.md).
 - Use the ELF verifier with an independently selected profile, including

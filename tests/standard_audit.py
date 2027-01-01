@@ -65,7 +65,9 @@ def audit(full):
     commands = {0: 0x01000000, 1: 0x03000002, 2: 0x03000005, 3: 0x03000009,
                 4499: 0x11000001, 6000: 0x12000002, 7000: 0x02000000,
                 7100: 0x05000000, 9001: 0x11000000, 9300: 0x06001480}
-    commands.update({i: 0x03000001 for i in range(240, frames, 240)})
+    for i in range(240, frames, 240):
+        commands.setdefault(i, 0x03000001)
+    require(commands[6000] == 0x12000002, "jingle displaced by periodic fire")
     dry = render("render-scene", bank, frames, commands, OUT)
     warning = 6100
     commands[warning] = 0x03000014

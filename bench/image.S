@@ -6,6 +6,8 @@
 .incbin "build/d2/audio.bin",6144,25624
 #elif GENERATION == 3
 .incbin "build/d2/multi.bin",6144,25624
+#elif defined(SOUNDV_STANDARD)
+.incbin "build/standard/packed.bank",0,25624
 #elif GENERATION == 4
 .incbin "build/d2/scene.bin",6144,25624
 #else

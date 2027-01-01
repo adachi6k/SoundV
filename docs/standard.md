@@ -40,11 +40,11 @@ game events using the [host API](../src/soundv.h).
 #include "soundv.h"
 
 sv_report start_music(const sv_io *io) {
-  return sv_try_send(io, SV_SCENE_CAPS, (sv_request){SV_PLAY, 0, 0});
+  return sv_try_send(io, SV_SCENE_CAPS, (sv_request){SV_OP_PLAY, 0, 0});
 }
 
 sv_report enter_town(const sv_io *io) {
-  return sv_try_send(io, SV_SCENE_CAPS, (sv_request){SV_SCENE, 1, SV_NEXT_BAR});
+  return sv_try_send(io, SV_SCENE_CAPS, (sv_request){SV_OP_SCENE, 1, SV_NEXT_BAR});
 }
 ```
 
@@ -81,10 +81,10 @@ The host hashes include oscillator and delay state spanning the loops.
 
 A separate 12,000-frame RTL test uses the demo bank with repeated fire,
 scene changes, a jingle, pause, resume and a warning. In a GCC 13.2 /
-Verilator 5.020 run at 27 MHz, the 11,999 FAST intervals averaged 317.004
-clocks and peaked at 919. The longest run above 562.5 clocks lasted one
+Verilator 5.020 run at 27 MHz, the 11,999 FAST intervals averaged 318.513
+clocks and peaked at 1,173. The longest run above 562.5 clocks lasted one
 frame. With normal consumption the minimum pre-pop occupancy was 5/8.
-The warning changed the output 5,309 clocks (196.63 µs) after the host
+The warning changed the output 5,301 clocks (196.333 µs) after the host
 write, measured against a second render omitting that warning. The
 deepest observed stack write was 72 bytes below the top of the 1,000-byte
 reservation. These values describe this workload. Compare
