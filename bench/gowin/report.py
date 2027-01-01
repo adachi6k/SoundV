@@ -4,7 +4,6 @@ import hashlib
 import json
 import re
 import sys
-import subprocess
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -69,10 +68,17 @@ def summarize(root):
         expected = {"soundv.sv", "shell.sv", "shell.sdc", "shell.cst", "run.tcl",
                     "gw.log", "impl/pnr/shell.rpt.txt", "impl/pnr/shell_tr_content.html"}
         lines = (directory / "SHA256SUMS").read_text().splitlines()
-        check(len(lines) == len(expected) and {line[66:] for line in lines} == expected,
-              f"{profile} incomplete measurement manifest")
-        subprocess.run(["sha256sum", "--quiet", "-c", "SHA256SUMS"],
-                       cwd=directory, check=True)
+        records = {}
+        for line in lines:
+            record = re.fullmatch(r"([0-9a-f]{64})  (.+)", line)
+            check(record, f"{profile} invalid checksum record")
+            digest, name = record.groups()
+            check(name not in records, f"{profile} duplicate checksum for {name}")
+            records[name] = digest
+        check(records.keys() == expected, f"{profile} incomplete measurement manifest")
+        for name, digest in records.items():
+            check(hashlib.sha256((directory / name).read_bytes()).hexdigest() == digest,
+                  f"{profile} checksum mismatch for {name}")
         for name in ["shell.sdc", "shell.cst", "run.tcl"]:
             check((directory / name).read_bytes() == (HERE / name).read_bytes(), name)
         wrapper = (HERE / "shell.sv.in").read_text().replace("@OPTIONS@", options)

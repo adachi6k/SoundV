@@ -75,6 +75,18 @@ class ReportTests(unittest.TestCase):
                 data = (HERE / name).read_bytes() if name in ("shell.cst", "run.tcl") else b""
                 (run / name).write_bytes(data)
                 lines.append(f"{sha256(data).hexdigest()}  {name}\n")
+            for bad in ("#" + lines[0][1:], "z" * 64 + lines[0][64:],
+                        lines[0].replace("  ", " :")):
+                with self.subTest(record=bad):
+                    manifest.write_text(bad + "".join(lines[1:]))
+                    with self.assertRaisesRegex(ValueError, "invalid checksum record"):
+                        summarize(root)
+            manifest.write_text("".join(lines + lines[:1]))
+            with self.assertRaisesRegex(ValueError, "duplicate checksum"):
+                summarize(root)
+            manifest.write_text("0" * 64 + "".join(lines)[64:])
+            with self.assertRaisesRegex(ValueError, "checksum mismatch"):
+                summarize(root)
             manifest.write_text("".join(lines))
             with self.assertRaisesRegex(ValueError, "shell.sdc"):
                 summarize(root)
