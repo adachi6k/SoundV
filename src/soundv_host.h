@@ -30,7 +30,7 @@ typedef struct {
 
 // Match soundv.RAM_KIB at compile time. The port does not report capacity.
 #ifndef SV_RAM_KIB
-#define SV_RAM_KIB 16
+#define SV_RAM_KIB 32
 #endif
 #if SV_RAM_KIB != 16 && SV_RAM_KIB != 32
 #error "SV_RAM_KIB must be 16 or 32"

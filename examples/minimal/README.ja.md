@@ -1,65 +1,88 @@
-# game.bin からステレオPCMを取り出す
+# 標準音源からステレオPCMを取り出す
 
 [English](README.md) · 日本語 · [SoundV](../../README.ja.md)
 
-ScreenVとHDMIを使わず、27 MHzのSoundVにホストを接続する例です。
-Ubuntu 24.04で、SoundVのルートから実行します。パスに空白を含めないでください。
+27 MHz、2ポートSmall DSP、32 KiBの構成で、ホストから標準デモを転送します。
+最初の曲を再生し、一時停止、再開、シーン1への移動、警告音、楽曲停止を試します。
+
+Ubuntu 24.04で、空白を含まないパスに取得したSoundVのルートから実行します。
 
 ```sh
 sudo apt-get update
 sudo apt-get install -y build-essential git python3 verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf
 make lm
-make example-test
+make standard-example-test
 ```
 
-[ホストC](player.c) と [最小RTL](top.sv) を [Verilator試験](../../tests/minimal.cpp) で接続します。
-付属バンクで最初に出る非ゼロPCMは `First PCM L=-814 R=-730` です。
-初回と再転送なしの再起動で、PLAY前の有効な無音とPLAY後の発音を検証します。
+最初の非ゼロPCMはバンクに応じて変わります。[試験](test.cpp)はその値を表示し、
+PLAY前の有効な無音を含む全観測フレームを[C参照](../../src/d2.c)と照合します。
+[シミュレーション用モニター](watch.sv)で命令の消費とPCMの生成時刻を合わせます。
+合成にはSoundVと[top.sv](top.sv)を使います。単一ファイル版の試験にはMorty 0.9.0を
+用意して `make standard-package-example-test MORTY=./build/morty` を実行します。
 
 ## 接続と起動
 
-`CLOCK_KHZ` に実際のクロック周波数をkHzで指定します。`build/rtl/soundv.f` のソースに `top.sv` を加えます。
-起動時に同期リセット `rst` をHighにします。32バイトの窓の先頭は
-`0x10000200` です。変更時はRTLの `BASE` とCのアドレスを合わせます。
-単一の書き込み元で順序を保証し、整列した32ビット単位で1クロックずつ書きます。
+[ファイル一覧](../../rtl/README.md#add-soundv-to-a-project)または同じ版の単一ファイルに
+`top.sv` を加えます。`CLOCK_KHZ` は実入力周波数をkHzで指定し、RAMは既定の32 KiBを
+使います。起動時に同期リセット `rst` をHighにします。32バイトの窓の先頭は
+`0x10000200` です。変更時はRTLの `BASE` と[standard.c](standard.c)のアドレスを
+揃えます。単一の書き込み元で順序を保証し、整列した32ビット単位で1クロックずつ
+書きます。状態の読み出しは先頭から+4です。バスの書き込み完了順序も保証してください。
 
-`build/game/game.bin` の14,144バイトをリトルエンディアンの32ビット配列に格納し、
-`player.c` を `-Isrc` でビルドします。`game_log log;` を用意し
-`play_game(&board_io, game, known_good, &log)` を呼びます。
+`make standard-image` で[検査済みイメージ](../../docs/image.md)を作成します。
+`build/standard/soundv.bin` の版、長さ、完全性を確認し、リトルエンディアンの
+32ビット配列8,192語として扱います。正常な復旧用イメージも用意します。
+旧16 KiB用ボードローダーはこのイメージを転送できません。
+`standard.c` を `-Isrc -DSV_RAM_KIB=32` でビルドします。
 
-1. `sv_load` が +0 に0を書いて停止し、+16 に3,536語とゼロ560語を書きます。
-   +4 でfaultを確認してから +0 に1を書いて起動します。CONTROL書き込みでfaultが消えます。
-2. `sv_wait_playing` でbit 2を待ちます。無音でもタイマーが動けばplayingが立ちます。
-3. `sv_send` が +8 にPLAY 0（`0x01000000`）を送ります。FIFOに残る無音の後に発音します。
-4. 562または563クロックごとに `valid` が立つたび、符号付き16ビットの
-   `left`（下位）と `right`（上位）を同時に受け取ります。readyはありません。
-   CONTROL停止を受理したエッジでvalidと出力が0になります。停止中は受信側でミュートします。
-   別クロックへは非同期FIFOでステレオ単位に渡し、受信側で速度差・あふれ・欠損を扱います。
+```c
+#include "standard.h"
 
-第2引数をヌル、復旧用の第3引数を正常イメージにすると再転送せず再起動します。
-CONTROL停止・起動はRAMを保持し、現行ゲーム版はBSSを消去して演奏・効果音を初期化します。
-`SV_STOP` はBGMのみ停止します。旧版は末尾ゼロ埋めで再転送し、独自版は自身で初期化してください。
+sv_result boot_music(const uint32_t image[SV_RAM_WORDS],
+                     const uint32_t backup[SV_RAM_WORDS], audio_log *log) {
+  return start_audio(&audio_io, image, backup, log);
+}
+```
 
-`SV_PLAY` は曲の切り替え時に1回送ります。27 MHzではコマンドFIFOに空きがあっても、
-再起動の連続でPCM FIFOが空になることがあります。実際の送信頻度で再生中のfaultを確認してください。
+1. `sv_load` が +0 に0を書いて停止を確認し、+16 に全語を書き込みます。
+   +0 に1を書いて状態が消える前にfaultを確認します。
+2. `sv_wait_playing` でbit 2を待ちます。タイマーは最初に無音を出力します。
+3. `audio_command` がPLAYを +8 に送ります。成功は受理を示し、生成済みの音声が先に流れます。
+4. 562または563クロックごとの `valid` で、符号付き16ビットの左右を同時に取り込みます。
+   下位16ビットが左、上位16ビットが右です。readyはありません。停止中はミュートします。
+   HDMIやI²Sは別途接続し、異なるクロック間では非同期FIFOで左右を一緒に転送します。
+   速度差、あふれ、欠損への対処も受信側で行います。
+
+## 再生制御
+
+[標準API](../../src/soundv.h)で次の小節にシーン1へ切り替える例です。戻り値を確認します。
+
+```c
+sv_report change_music(void) {
+  return audio_command(&audio_io, (sv_request){SV_SCENE, 1, SV_NEXT_BAR});
+}
+```
+
+`SV_PAUSE` は `SV_RESUME` 用に位置を保存し、`SV_STOP` は位置を破棄します。
+いずれも効果音は継続します。旧ゲーム音源とは命令の意味が異なります。
+[コマンド仕様](../../docs/d2-commands.md)を参照してください。
 
 ## 異常と復旧
 
-異常時は `sv_report` の段階・語数・status・結果を `log.failures` に保存し、
-正常イメージで一度だけ再試行します。再失敗時は2件目を保存し、停止してエラーを返します。
-成功時も `log.count` を確認し、再生中は別途faultを監視します。
-`SV_STOPPED` は停止、`SV_FULL` は即時送信時の満杯、`SV_FAULT` は待っても消えない異常、
-`SV_TIMEOUT` は待機上限です。各待機は最大16,001回の読み取りです。バス停止には別途対策が必要です。
+- `SV_FULL` では書き込まないので重要な命令を保持し、後で再試行します。受理済みの命令は再送しません。
+- `SV_STOPPED` では起動が必要です。`SV_TIMEOUT` は待機上限です。
+  各待機は最大16,001回の読み取りで、バス自体の停止には別途対策が必要です。
+- 再生中もfaultを監視し、停止前に記録します。起動例では失敗を `audio_log` に保存し、
+  正常イメージで一度だけ再試行します。再失敗時はCPUを停止します。成功時も記録件数を確認します。
+  [障害復旧](../../rtl/README.md#host-recovery)を参照してください。
 
 ## 独自ファームウェア
 
-RV32I_Zmmul、ILP32でビルドし、命令・データ・スタックに `0x80000000` から16 KiBを使います。
-先頭から実行します。[起動コード](../../bench/start.S)・[リンカスクリプト](../../bench/link.ld)・
-[生成ループ](../../bench/screenv/firmware.c) を参照してください。
-音源CPU側では `0x10000000` のbit 1が立つと `0x10000004` から命令を1語取得でき、
-bit 0が0なら `0x10000008` に左右をまとめたPCMを1語書けます。
+CPUは `0x80000000` から起動します。既定RAMの末尾は `0x80007fff` です。
+[CPU構成](../../rtl/README.md#cpu-options)とメモリ配置に合うリンカスクリプトを使います。
+[標準音源用](../../bench/d2/engine.ld)はバンクとスタックの領域を確保します。
+音源CPU内部では `0x10000000` のbit 0がPCM満杯、bit 1が命令ありを示します。
+命令がある場合だけ `0x10000004` を読み、空きがある場合だけ `0x10000008` にPCMを書きます。
 
-評価版はモードを送ってからplayingを待ちます。bit 0〜4はPCM、PSGとノイズ、FM、ADPCM、
-エフェクトです。全機能のモード31はゲームのPLAY 0とは異なります。
-27 MHzの予算562.5サイクルに対し全機能の平均はGoma LM v0.1.1のLM Smallで585.33です。
-予算を超えるので、この例ではゲーム版を使います。
+16 KiBの互換試験は[player.c](player.c) と `RAM_KIB=16` を使います。
+標準音源とイメージや命令を混用しないでください。

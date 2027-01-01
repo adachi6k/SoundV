@@ -1,6 +1,12 @@
 #pragma once
 #include "game_audio.h"
+#ifndef SV_RAM_KIB
+#define SV_RAM_KIB 16
+#endif
 #include "soundv_host.h"
+#if SV_RAM_KIB != 16
+#error "The legacy game example expects a 16 KiB RAM"
+#endif
 
 enum { GAME_WORDS = (SV_ENGINE_BYTES + sizeof(SoundBank)) / 4 };
 

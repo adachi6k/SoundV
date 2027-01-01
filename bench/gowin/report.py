@@ -9,6 +9,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PROFILES = {
     "old": "",
+    "default32": "",
     "small16": ",.SMALL_DSP(0),.RAM_KIB(16)",
     "dsp16": ",.SMALL_DSP(1),.RAM_KIB(16)",
     "dsp32": ",.SMALL_DSP(1),.RAM_KIB(32)",

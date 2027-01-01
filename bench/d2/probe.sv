@@ -4,7 +4,7 @@ module probe(input logic clk,rst,host_we,fast,
  output logic [31:0] status, sample, addr,
  output logic sample_valid, pushed, wr,
  output logic [3:0] level);
- soundv #(.CLOCK_KHZ(27000),.RAM_KIB(32)) dut(.*);
+ soundv #(.CLOCK_KHZ(27000)) dut(.*);
  always_ff @(posedge clk) begin
     pushed <= dut.push;
     wr <= dut.local_ram && |dut.mask;

@@ -19,5 +19,6 @@ bash tests/standalone.sh
 echo "rtl-test 50 MHz, boot-test, game-test, example-test and d2-test 27 MHz"
 echo "Small core RV32I_Zmmul and core_dual DSP=1 (+Zba, Zicond, Zilx 0.9, five P 0.61 instructions)"
 make rtl-test boot-test game-test example-test d2-test d2-multi-test d2-scene-test d2-matrix image-test d2-audit
+make standard-audit standard-example-test
 sha256sum rtl/soundv.sv build/game/game.bin
 echo "PASS $1 regression"

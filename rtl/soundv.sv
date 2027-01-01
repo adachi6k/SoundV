@@ -4,7 +4,7 @@
 module soundv #(
     parameter int unsigned CLOCK_KHZ = 50000,
     parameter bit SMALL_DSP = 1,
-    parameter int unsigned RAM_KIB = 16
+    parameter int unsigned RAM_KIB = 32
 ) (
     input logic clk, rst, host_we,
     input logic [4:0] host_addr,

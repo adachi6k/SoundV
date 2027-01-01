@@ -34,9 +34,9 @@ the Apache-2.0 license text. Morty is only needed to rebuild the package.
   with orange headphones and a white outline. The original wordmark is omitted.
 - The [MP4](docs/audio/demo.mp4) and [MP3](docs/audio/demo.mp3) use SoundV’s
   [original score](bench/ridge/score.py), [sound bank and town theme](bench/game/bank.c)
-  and [C renderer](src/game_audio.c). FFmpeg encodes the output of
-  [the demo sequence](bench/game/demo.c). No hardware recording is used.
-- The [keyboard monitor](bench/game/monitor.py) draws the video and
+  and [C renderer](src/d2.c). FFmpeg encodes the output of
+  [the demo sequence](bench/standard/arrange.py). No hardware recording is used.
+- The [scene monitor](bench/standard/monitor.py) draws the video and
   [poster](docs/images/monitor.png) using NumPy, Pillow and locally installed
   DejaVu fonts. The repository contains the rendered media, not the font files.
 - The separate [FM Recital](bench/music/score.py) example adapts Christian

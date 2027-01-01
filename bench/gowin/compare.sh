@@ -12,7 +12,7 @@ MORTY=$(command -v "${MORTY:-morty}")
 MORTY=$(realpath "$MORTY")
 export MORTY
 test "$("$MORTY" --version)" = 'morty 0.9.0'
-make package
+make package standard-image
 out=$(mktemp -d "$PWD/build/gowin.XXXXXXXX")
 echo "Comparison directory $out"
 git rev-parse HEAD >"$out/COMMIT"
@@ -32,6 +32,7 @@ route() {
     cp bench/gowin/{shell.cst,shell.sdc,run.tcl} "$dir/"
     file=build/release/soundv.sv
     case $profile in
+        default32) flags= ;;
         old) file="$out/baseline/build/release/soundv.sv"; flags= ;;
         small16) flags=',.SMALL_DSP(0),.RAM_KIB(16)' ;;
         dsp16) flags=',.SMALL_DSP(1),.RAM_KIB(16)' ;;
@@ -51,7 +52,7 @@ route() {
     )
 }
 pids=()
-for profile in old small16 dsp16 dsp32; do
+for profile in old small16 dsp16 dsp32 default32; do
     if [[ ${PARALLEL:-0} == 1 ]]; then
         route "$profile" &
         pids+=("$!")

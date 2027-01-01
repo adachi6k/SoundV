@@ -20,8 +20,9 @@ for profile in small small-dsp small-32 small-dsp-32; do
     fi
     if [[ $profile == *-32 ]]; then
         kib=32
-        rtl+=(-GRAM_KIB=32)
         asm+=(-DRAM32)
+    else
+        rtl+=(-GRAM_KIB=16)
     fi
     echo "27 MHz boot and multiply ($profile, $out)"
     "${cross}gcc" -march=rv32i_zmmul_zicsr -mabi=ilp32 -nostdlib -T bench/link.ld \

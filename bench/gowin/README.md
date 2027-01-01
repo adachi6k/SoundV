@@ -20,7 +20,7 @@ bash bench/gowin/compare.sh
 
 Use `LM` and `LM_OLD` for existing absolute paths to the current and
 v0.1.1 LM checkouts. Omit them to let setup fetch each pin. Routes run
-serially by default. Set `PARALLEL=1` to run four independent jobs when
+serially by default. Set `PARALLEL=1` to run five independent jobs when
 memory and tool availability permit. This flow never invokes a programmer.
 
 ## Measurement scope
@@ -29,15 +29,16 @@ The shell shifts stimulus into registered inputs and captures all outputs.
 It uses `CLOCK_KHZ=27000`, a 37.037 ns clock, part GW5AST-LV138PG484AC1/I0 C,
 GowinSynthesis, timing-driven placement and routing options 2 and 2, and
 no resource replication. Compare the shell-inclusive counts across the
-four runs. The default bare IP clock parameter is 50,000 kHz. Override
+five runs. The default bare IP clock parameter is 50,000 kHz. Override
 it with the actual clock frequency in the integrating design.
 
 | Run | CPU | RAM | Use |
 | --- | --- | ---: | --- |
 | old | v0.1.1 Small, shared port | 16 KiB | Historical baseline only |
 | small16 | Small, shared port | 16 KiB | Compare the CPU and wrapper revision with old |
-| dsp16 | Small DSP, dual port | 16 KiB | Current default, compare with small16 |
-| dsp32 | Small DSP, dual port | 32 KiB | D2 target, compare with dsp16 |
+| dsp16 | Small DSP, dual port | 16 KiB | Explicit compatibility profile |
+| dsp32 | Small DSP, dual port | 32 KiB | Explicit standard parameters |
+| default32 | Small DSP, dual port | 32 KiB | Set only the clock, compare with dsp32 |
 
 Check the generated `summary.json` and per-profile `gw.log` and
 `impl/pnr/shell_tr_content.html` in the printed comparison directory.
@@ -70,7 +71,7 @@ Each row represents one run with the settings above.
 | dsp16 | 5574 | 4831 | 1853 | 12 | 4 | 47.334 | +15.911 | +0.189 | 4996 |
 | dsp32 | 5374 | 4628 | 1854 | 20 | 4 | 50.073 | +17.066 | +0.189 | 5248 |
 
-All four runs met setup and hold at 27 MHz. Moving from dsp16 to dsp32
+All five runs met setup and hold at 27 MHz. Moving from dsp16 to dsp32
 used eight additional BSRAM blocks with the same DSP count. Logic and
 Fmax can change with placement and memory mapping.
 
@@ -88,8 +89,9 @@ both RAM sizes. Use the matching source checkout for linked build scripts.
 The archive contains one synthesis input, `soundv.sv`. It also includes
 the Apache license, third-party notes, source and dependency revisions,
 C headers, integration guides and post-route summary. Keep those files
-with the IP. Firmware, board projects, JTAG, video, measurement bitstreams
-and music are outside this archive. No GitHub Release is created.
+with the IP. The standard demo firmware is included as `soundv.elf` and
+`soundv.bin`. Board projects, JTAG, video and measurement bitstreams
+are outside this archive. No GitHub Release is created.
 
 After extracting, run `sha256sum -c SHA256SUMS`, match `COMMIT` against
 the intended SoundV checkout and verify the LM pin in `rtl/lm.env`.
@@ -102,12 +104,12 @@ A single-file package already contains the CPU.
 | --- | --- | ---: | --- |
 | game16 | Current Small or Small DSP, 16 KiB | 4,096 words | `game_audio.h` |
 | game32 | Current Small or Small DSP, 32 KiB | 8,192 words | `game_audio.h` |
-| D2 family | Small DSP, 32 KiB | 8,192 words | `d2_host.h` with matching capabilities |
+| Standard scene firmware | Small DSP, 32 KiB | 8,192 words | `soundv.h` |
 
-The matrix describes compatibility. The four timing runs omit Small
+The matrix describes compatibility. The five timing runs omit Small
 with 32 KiB. See the [ELF profiles](../../docs/image.md) and
 [command contract](../../docs/d2-commands.md) for exact generations.
-Use `SV_RAM_KIB=32` in the 32 KiB host build. Both DSP ports access the
+For 16 KiB, select `SV_RAM_KIB=16` on the host and `RAM_KIB=16` in RTL. Both DSP ports access the
 same RAM in one cycle. The stopped CPU gives the host exclusive upload
 access. Never write to an instruction fetch address during execution.
 Follow the [RAM wiring](../../rtl/README.md#ram-sizing) and

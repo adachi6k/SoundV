@@ -1,4 +1,5 @@
 #include "images.h"
+#define SV_RAM_KIB 16
 #include "soundv_host.h"
 
 static volatile uint32_t *const sound = (volatile uint32_t *)0x10000200;

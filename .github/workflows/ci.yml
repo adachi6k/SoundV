@@ -11,7 +11,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Test host audio without an FPGA or external repositories
-        run: make check game-demo
+        run: make check demo game-demo
       - name: Install firmware and loader test tools
         run: |
           sudo apt-get update
@@ -42,13 +42,21 @@ jobs:
           name: soundv-d2-audit
           path: build/d2/audit.json
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: soundv-standard
+          path: |
+            build/standard/soundv.bin
+            build/standard/soundv.elf
+            build/standard/audit.json
+          if-no-files-found: error
       - name: Test packaged RTL at 50 and 27 MHz and lint alongside Goma LM
         run: |
           mkdir -p build
           curl -fL https://github.com/pulp-platform/morty/releases/download/v0.9.0/morty-ubuntu.22.04-x86_64.tar.gz -o build/morty.tar.gz
           echo 'fc4665d329ec18b106825dfbb1d0ccf600d1d052508ba33cec89709448fbb32b  build/morty.tar.gz' | sha256sum -c -
           tar -xzf build/morty.tar.gz -C build morty
-          make package-test MORTY=./build/morty
+          make package-test standard-package-example-test MORTY=./build/morty
           (cd build/release && sha256sum soundv.sv | tee SHA256SUMS)
           git rev-parse HEAD > build/release/COMMIT
       - uses: actions/upload-artifact@v4

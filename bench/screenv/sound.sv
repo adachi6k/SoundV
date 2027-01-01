@@ -9,7 +9,7 @@ module sound (
     ,output logic cmd_valid, generated,
     output logic [31:0] cmd_data
 );
-    soundv #(.CLOCK_KHZ(27000)) ip(.*);
+    soundv #(.CLOCK_KHZ(27000), .RAM_KIB(16)) ip(.*);
     always_ff @(posedge clk) begin
         cmd_valid <= ip.take;
         cmd_data <= ip.commands[ip.cr[1:0]];
@@ -18,7 +18,7 @@ module sound (
 `elsif SOUND_SIM
     ,input logic fast
 );
-    soundv ip(.*);
+    soundv #(.RAM_KIB(16)) ip(.*);
     // The profile runner drains the FIFO immediately. ScreenV uses real time.
     always @(negedge clk) begin
         if (fast) force ip.pop = ip.used != 0;
@@ -39,6 +39,6 @@ module sound (
         $display("SV %0d out %08x", cycle - 1, sample);
 `else
 );
-    soundv #(.CLOCK_KHZ(27000)) ip(.*);
+    soundv #(.CLOCK_KHZ(27000), .RAM_KIB(16)) ip(.*);
 `endif
 endmodule
