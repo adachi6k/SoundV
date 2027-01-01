@@ -6,13 +6,13 @@
 
 SoundV 単体での配布と再現性を整える。まず PC だけで音源を試せる入口、
 外部リポジトリに依存しないテスト、成果物とライセンスの整理を進める。
-公開版 Goma LM v0.1.1 を固定し、単体試験と画面付きの実機試験を分けて記録する。
+公開版 Goma LM v0.2.0 を固定し、単体試験と画面付きの実機試験を分けて記録する。
 
 | 範囲 | 状態 |
 |---|---|
 | Phase 1 | [ゲーム用音源](game-audio.md) の制御、コードとバンクの分離、138K での再生を確認 |
 | Phase 2 | Starfall Pass で ScreenV と SoundV の連携を実機確認。配布版への作業用変更で統合 |
-| LM 本体 | [Goma LM v0.1.1](https://github.com/adachi6k/goma-lm/tree/v0.1.1/target/small) の LM Small に移行済み |
+| LM 本体 | [Goma LM v0.2.0](https://github.com/adachi6k/goma-lm/tree/v0.2.0/target/small) の LM Small に移行済み |
 
 ## 長期課題
 

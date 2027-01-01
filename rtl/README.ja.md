@@ -17,7 +17,7 @@ HDMI、I2S、クロック境界の処理は接続先で用意する。
 ## 単独ビルド
 
 [ツールの準備](../docs/build.md) 後、`make lm` または下記の `setup.sh` で
-Goma LM v0.1.1 を `build/goma-lm` に取得し、[固定SHA](lm.env) を確認する。
+Goma LM v0.2.0 を `build/goma-lm` に取得し、[固定SHA](lm.env) を確認する。
 既存のチェックアウトを使うなら `LM` に絶対パスを指定する。版が違う場合は変更せず停止する。
 ScreenV、サブモジュール、LMソースの書き換えは不要。空白のないパスに `rtl/` だけをコピーしても使える。
 
@@ -38,6 +38,24 @@ verilator --lint-only --top soundv -f build/rtl/soundv.f
   kHz 単位で設定する。既定は `50000`、TangConsole 138K のデモは `27000`。
   16ビットタイマーの設定範囲は48～65,536 kHz。100 MHzのホストでは別の低速クロックを供給し、クロック境界を処理する。
   タイミングと音源の処理能力は個別に検証する。27 MHzの予算は平均562.5サイクル/フレーム。再生中はアンダーランを監視する。
+
+## CPU構成
+
+| SoundVの設定 | 公式トップ | RAM | 命令 |
+| --- | --- | --- | --- |
+| `SMALL_DSP=1`（既定） | `core_dual #(.DSP(1))` | 命令・データ独立 | RV32I_Zmmul、Zba、Zicond、下記の草案命令 |
+| `SMALL_DSP=0` | `core` | 1ポート共有 | RV32I_Zmmul |
+
+[Small DSP](https://github.com/adachi6k/goma-lm/blob/v0.2.0/target/small/dsp.md) は
+Zilx草案0.9のRV32全8命令（LXH、LXW、LXHU、LXSB、LXSH、LXSW、LXSBU、LXSHU）と
+P草案0.61のうち5命令（PADD.H、PMULH.H、PSRLI.H、SATI、PACK）に対応する。
+乗算器はZmmulと共用する。SATIで飽和するとxsatがセットされ、xcsrからも参照できる。
+試作時の符号化を使ったバイナリは再ビルドする。従来のゲーム音源は両構成で動作する。
+
+どちらも16 KiB（`0x80000000`～`0x80003fff`）を共有し、停止中に転送する。
+2ポートでは範囲外の命令フェッチでFAULTを立てる。先読みを含め、フェッチと同一ワードへの
+書き込みが同時に発生した場合は書き込み全体を抑止し、FAULTを立てる。コードと書き込み領域を分離すること。
+ホスト端子、タイマー、FIFOの形式は共通。
 
 ## 接続と起動
 

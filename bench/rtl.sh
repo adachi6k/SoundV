@@ -69,11 +69,17 @@ sound-area)
         echo "CLOCK_KHZ must be an integer from 48 to 65536" >&2
         exit 1
     fi
-    echo "SoundV SystemVerilog GW1N synthesis at CLOCK_KHZ=$khz"
-    mkdir -p build/screen
-    "${SLANG_YOSYS:-$HOME/oss-cad-suite/bin/yosys}" -m slang -p "read_slang --top soundv --single-unit --allow-use-before-declare -G CLOCK_KHZ=$khz $flags ${files[*]}; write_rtlil build/screen/sound.il" >build/screen/elab.log
-    yosys -p "read_rtlil build/screen/sound.il; $yosys_ram_fix synth_gowin -top soundv -json build/screen/sound.json; stat" >build/screen/synth.log
-    tail -32 build/screen/synth.log ;;
+    dsp=${SMALL_DSP:-1}
+    case "$dsp" in
+        0) area=build/screen-small ;;
+        1) area=build/screen ;;
+        *) echo "SMALL_DSP must be 0 or 1" >&2; exit 1 ;;
+    esac
+    echo "SoundV SystemVerilog GW1N synthesis at CLOCK_KHZ=$khz SMALL_DSP=$dsp"
+    mkdir -p $area
+    "${SLANG_YOSYS:-$HOME/oss-cad-suite/bin/yosys}" -m slang -p "read_slang --top soundv --single-unit --allow-use-before-declare -G CLOCK_KHZ=$khz -G SMALL_DSP=$dsp $flags ${files[*]}; write_rtlil $area/sound.il" >$area/elab.log
+    yosys -p "read_rtlil $area/sound.il; $yosys_ram_fix synth_gowin -top soundv -json $area/sound.json; stat" >$area/synth.log
+    tail -32 $area/synth.log ;;
 game)
     verilator --cc --exe --build -j 4 -Wno-fatal --Mdir build/game/obj --top sound -DGAME_TEST $flags "${files[@]}" "$PWD/bench/game/test.cpp" "$PWD/build/game/reference.o" ;;
 sound)

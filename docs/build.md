@@ -15,7 +15,7 @@ make all
 clang-format --dry-run --Werror src/*.[ch] tests/*.c bench/main.c bench/fixture.h bench/pcm/vectors.c bench/screenv/*.{c,cpp,h}
 ```
 
-ホスト版は 128 フレームのチェックサムを表示する。8ch の期待値は `20e5e6e1`。RV32IM ELF は測定専用。`make lm` は公開版 Goma LM v0.1.1 を `build/goma-lm` に取得し、コミットを照合する。パスには空白を使わない。
+ホスト版は 128 フレームのチェックサムを表示する。8ch の期待値は `20e5e6e1`。RV32IM ELF は測定専用。`make lm` は公開版 Goma LM v0.2.0 を `build/goma-lm` に取得し、コミットを照合する。パスには空白を使わない。
 
 ```sh
 make lm
@@ -78,7 +78,7 @@ make -j2 compact-test
 make -j2 compact-area
 ```
 
-最初の 2 行は公開版 v0.1.1 でも利用でき、LM Small の機能検証と合成を行う。後の 2 行は基準を含む 8 構成の検証と合成比較。結果は `build/<構成>/profile.txt` と `build/<構成>/synth.log`。合成済みの一覧は `python3 bench/area.py compact` で再表示できる。生成した派生ソースは検証専用。1 クロック固定応答の前提と縮小版 CSR の制約を確認すること。
+最初の 2 行は公開版 v0.2.0 でも利用でき、LM Small の機能検証と合成を行う。後の 2 行は基準を含む 8 構成の検証と合成比較。結果は `build/<構成>/profile.txt` と `build/<構成>/synth.log`。合成済みの一覧は `python3 bench/area.py compact` で再表示できる。生成した派生ソースは検証専用。1 クロック固定応答の前提と縮小版 CSR の制約を確認すること。
 
 ## 16 レジスタ版の比較
 

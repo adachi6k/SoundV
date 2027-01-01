@@ -65,10 +65,13 @@ RTLツールには空白を含まないパスを使い、以降のコマンド�
 
 ## FPGAに組み込む
 
-外部RTL依存は [Goma LM v0.1.1](https://github.com/adachi6k/goma-lm/tree/v0.1.1/target/small) だけです。
-公式のLM Smallを直接使います。サブモジュールの初期化、ScreenV、ボード用ツールは不要です。
+外部RTL依存は [Goma LM v0.2.0](https://github.com/adachi6k/goma-lm/tree/v0.2.0/target/small) だけです。
+公式のSmallのファイル一覧を使います。サブモジュールの初期化、ScreenV、ボード用ツールは不要です。
 
 **Gowinでv0.1.0から更新する場合**は、単一ファイル全体を差し替えるかLMの取得先を更新し、再合成してください。
+**現行ソースの既定は2ポートのSmall DSPです。** 同じ16 KiBのRAMで命令フェッチとデータアクセスを並行できます。
+1ポートのSmallは `SMALL_DSP=0` で選べます。[CPU構成](rtl/README.ja.md#cpu構成)の切替にはソースからのビルドが必要です。配布済みのv0.1.1にはこの設定はありません。
+
 Goma LM v0.1.1では、書き込み直後に古い値を読む問題を防ぐため[レジスタファイルに `rw_check` を追加](docs/regression.md#gowin-synthesis)しました。ホストAPIとファームウェア形式は変わりません。
 
 ### リリース版を1ファイルで組み込む
@@ -133,7 +136,7 @@ make example-test
 
 ## 音源仕様
 
-Goma LM（RV32I_Zmmul）は16 KiBのRAMをコード、サンプル、状態、スタックで共有します。
+Goma LMは16 KiBのRAMをコード、サンプル、状態、スタックで共有します。
 音源の種類と発音数はファームウェアで決まります。[評価用ファームウェア](src/synth.c)では以下を同時に処理します。
 
 | 音源 | 評価用の構成 |

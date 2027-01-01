@@ -8,16 +8,16 @@ Small as external RTL. The table lists extra inputs for other targets.
 
 | Target | Additional inputs |
 |---|---|
-| `make bench`, `make synth` | The reference OBI CPU uses [PULP debug types](https://github.com/adachi6k/goma-lm/blob/v0.1.1/vendor/pulp-platform/riscv-dbg/src/dm_pkg.sv) bundled with Goma LM. The file credits ETH Zurich and the University of Bologna under Solderpad Hardware License 0.51. |
+| `make bench`, `make synth` | The reference OBI CPU uses [PULP debug types](https://github.com/adachi6k/goma-lm/blob/v0.2.0/vendor/pulp-platform/riscv-dbg/src/dm_pkg.sv) bundled with Goma LM. The file credits ETH Zurich and the University of Bologna under Solderpad Hardware License 0.51. |
 | Historical [CPU variants](legacy/files.sh) | The development LM checkout at `e6b08e2` includes the earlier MIT multiport RAM. |
 | `make ram-test` | Gowin's GW1N `prim_sim.v` from a local installation, used under its vendor terms. |
 | `make screen-test` | The private ScreenV co-simulation checkout at `2d9af31`, its own LM and PULP debug types, and V9968_Cartridge. |
 | HDMI tests and TangConsole builds | The HDMI transmitter from V9968_Cartridge. The 138K diagnostic builds also use board files from a separate ScreenV distribution. |
-| `make loader-inputs` | The 138K board inputs and the [MIT-licensed JTAG bridge](https://github.com/adachi6k/goma-lm/tree/v0.1.1/target/fpga_common/jtag) from Goma LM. |
+| `make loader-inputs` | The 138K board inputs and the [MIT-licensed JTAG bridge](https://github.com/adachi6k/goma-lm/tree/v0.2.0/target/fpga_common/jtag) from Goma LM. |
 
 ## Board source notices
 
-- [Goma LM’s upstream notices](https://github.com/adachi6k/goma-lm/blob/v0.1.1/OBI.md)
+- [Goma LM’s upstream notices](https://github.com/adachi6k/goma-lm/blob/v0.2.0/OBI.md)
   cover the reference OBI wrapper, PULP files and JTAG bridge.
 - Starfall Pass and its game host live in ScreenV. The ScreenV hardware
   distribution lists Apache-2.0. Check the license and notices for the
