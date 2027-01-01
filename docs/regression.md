@@ -22,6 +22,11 @@ operations and the saturation flag. A simulation monitor requires fetches
 concurrent with both a load and a store. Both profiles then run the same
 game boot, restart, reload and FIFO fault recovery tests.
 
+At 50 MHz with Yosys 0.70+post targeting GW1N, the single-port profile
+used 4,184 LUT1–4 and eight SP blocks. The dual-port DSP profile used
+5,062 LUT1–4 and eight DPB blocks. Both used four MULT18X18 cells.
+These are synthesis counts, not placed timing results.
+
 ## Reproduce locally
 
 Start with a clean SoundV tree. Install the [RTL tools](../rtl/README.md)

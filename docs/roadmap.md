@@ -12,7 +12,7 @@ SoundV 単体での配布と再現性を整える。まず PC だけで音源を
 |---|---|
 | Phase 1 | [ゲーム用音源](game-audio.md) の制御、コードとバンクの分離、138K での再生を確認 |
 | Phase 2 | Starfall Pass で ScreenV と SoundV の連携を実機確認。配布版への作業用変更で統合 |
-| LM 本体 | [Goma LM v0.2.0](https://github.com/adachi6k/goma-lm/tree/v0.2.0/target/small) の LM Small に移行済み |
+| LM 本体 | [Goma LM v0.2.0](https://github.com/adachi6k/goma-lm/tree/v0.2.0/target/small) の2ポートSmall DSPが既定。1ポートSmallも選択可能 |
 
 ## 長期課題
 

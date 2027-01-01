@@ -42,7 +42,7 @@ static void restart(bool reload) {
   cycle(0, 1);
 }
 
-static std::vector<uint32_t> listen(bool silent) {
+static std::vector<uint32_t> listen(bool silent, bool after_run = false) {
   std::vector<uint32_t> frames;
   int previous = -1;
   unsigned audible = 0;
@@ -51,7 +51,7 @@ static std::vector<uint32_t> listen(bool silent) {
     cycle();
     check(!(dut.status & 8), "unexpected fault");
     if (dut.sample_valid) {
-      if (silent && frames.empty())
+      if (after_run && frames.empty())
         printf("First game PCM %d clocks after RUN\n", i + 1);
       frames.push_back(dut.sample);
       if (previous >= 0)
@@ -184,7 +184,7 @@ int main(int argc, char **argv) {
   std::vector<uint32_t> intro;
   for (bool reload : {true, false, true}) {
     restart(reload);
-    listen(true);
+    listen(true, true);
     cycle(8, SV_PLAY);
     auto frames = listen(false);
     if (intro.empty())
