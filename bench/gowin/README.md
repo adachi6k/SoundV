@@ -4,7 +4,11 @@ Use a clean SoundV checkout including tag `v0.1.1`. The [comparison](compare.sh)
 builds the old and current packages separately. Each uses its own pinned
 Goma LM checkout. It requires Linux, Git, Make, Python 3, a C11 compiler, Verilator,
 Morty 0.9.0 and Gowin Education 1.9.11.03. Install Morty as described
-in the [release instructions](../../README.md#single-file-release).
+in the [release instructions](../../README.md#single-file-release),
+including the RV32 GCC and binutils packages. Also follow the
+[verification setup](../../README.md#verification) before running the
+release suite. Its loader test uses Icarus Verilog (`iverilog` and `vvp`).
+On Ubuntu 24.04 install it with `sudo apt-get install -y iverilog`.
 
 ```sh
 export MORTY="$PWD/build/morty"
