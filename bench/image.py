@@ -12,7 +12,19 @@ PROFILES = {
     "d2": (2, 32768, 6144, 25624),
 }
 SMALL = {"rv32i", "zmmul"}
-DSP = SMALL | {"zba", "zicond", "zilx0.9", "p5-0.61"}
+# Keep the hardware capabilities independent of the firmware's requirements.
+DSP = SMALL | {
+    "zba", "zicond@1.0",
+    "zilx@0.9:lxh", "zilx@0.9:lxw", "zilx@0.9:lxhu", "zilx@0.9:lxsb",
+    "zilx@0.9:lxsh", "zilx@0.9:lxsw", "zilx@0.9:lxsbu", "zilx@0.9:lxshu",
+    "p@0.61:padd.h", "p@0.61:pmulh.h", "p@0.61:psrli.h",
+    "p@0.61:sati", "p@0.61:pack",
+}
+D2_EXTRA = {
+    "zicond@1.0", "zilx@0.9:lxsb", "zilx@0.9:lxsw",
+    "p@0.61:padd.h", "p@0.61:pmulh.h", "p@0.61:psrli.h",
+    "p@0.61:sati", "p@0.61:pack",
+}
 CPUS = {"small": SMALL, "small-dsp": DSP}
 EHDR = struct.Struct("<16sHHIIIIIHHHHHH")
 PHDR = struct.Struct("<8I")
@@ -23,6 +35,22 @@ NOTE = struct.Struct("<III8sIII")
 def require(ok, message):
     if not ok:
         raise ValueError(message)
+
+
+def lm_requirements(note):
+    """Decode the provisional LM supplement, independent of SoundV metadata."""
+    require(len(note) >= 24, "short LM note")
+    namesz, size, kind, owner, version = struct.unpack_from("<III4sI", note)
+    require((namesz, kind, owner, version) == (3, 1, b"LM\0\0", 1),
+            "unknown LM note or descriptor version")
+    end = 16 + size
+    require(size > 5 and len(note) == (end + 3) & ~3 and not any(note[end:]),
+            "invalid LM descriptor size or padding")
+    require(note[end - 1] == 0, "unterminated LM requirements")
+    entries = note[20:end - 1].decode("ascii").split("\0")
+    require(all(entries) and len(entries) == len(set(entries)),
+            "empty or duplicate LM requirement")
+    return set(entries)
 
 
 def check_reference(data, profile, raw):
@@ -36,7 +64,7 @@ def check_reference(data, profile, raw):
 def extract(elf, profile, available):
     """Only accept the static, little-endian ILP32 layout built by this tree."""
     generation, capacity, bank, length = PROFILES[profile]
-    require((DSP if generation == 2 else SMALL) <= available, "missing ISA")
+    standard = SMALL | {"zba"} if profile == "d2" else SMALL
     require(len(elf) >= EHDR.size, "short ELF header")
     (ident, kind, machine, version, entry, phoff, shoff, flags, ehsize,
      phsize, phnum, shsize, shnum, names) = EHDR.unpack_from(elf)
@@ -75,12 +103,18 @@ def extract(elf, profile, available):
     table = elf[strings[4]:strings[4] + strings[5]]
     crc = None
     arch = False
-    for name, typ, flags, addr, off, size, *_ in sections:
+    extra = None
+    for name, typ, flags, addr, off, size, _, _, alignment, _ in sections:
         end = table.find(b"\0", name)
         require(end >= name, "section name")
         label = table[name:end]
         if typ != 8:  # SHT_NOBITS occupies no file bytes.
             require(off + size <= shoff, "section range")
+        if label == b".note.lm.isa":
+            require(extra is None and typ == 7 and not flags and not addr and
+                    alignment == 4 and off % 4 == 0 and off >= samples[1] + length,
+                    "invalid or duplicate LM ISA section")
+            extra = lm_requirements(elf[off:off + size])
         if label == b".note.soundv":
             require(crc is None and typ == 7 and size == NOTE.size and
                     flags == 0 and off >= samples[1] + length, "invalid NOTE")
@@ -98,6 +132,11 @@ def extract(elf, profile, available):
             require(elf[off:off + size] == expected, "unexpected compiler ISA")
             arch = True
     require(arch and crc is not None, "missing attributes or SoundV NOTE")
+    # Check the linked program's exact declaration before checking the CPU.
+    # A missing or weakened note must fail even on a more capable target.
+    require(extra == (D2_EXTRA if profile == "d2" else None),
+            "unexpected or missing LM ISA requirements")
+    require((standard | (extra or set())) <= available, "missing target ISA")
     ram = bytearray(capacity)
     for dest, off, size, _, _ in loads:
         ram[dest:dest + size] = elf[off:off + size]

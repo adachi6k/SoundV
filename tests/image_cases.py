@@ -1,5 +1,6 @@
 """Create negative ELF fixtures from linked firmware and check host rejection."""
 from pathlib import Path
+import struct
 import sys
 import zlib
 
@@ -7,7 +8,7 @@ bench = Path(__file__).resolve().parents[1] / "bench"
 sys.path[:0] = [str(bench), str(bench / "loader")]
 from test_loader import MockCable
 from soundv_load import upload
-from image import BASE, DSP, EHDR, PHDR, PROFILES, SMALL, check_reference, extract
+from image import BASE, DSP, EHDR, PHDR, PROFILES, SHDR, SMALL, check_reference, extract
 
 root = Path("build/images")
 
@@ -18,6 +19,52 @@ def reject(data, profile, cpu):
     except ValueError:
         return
     raise AssertionError(f"unexpected acceptance for {profile} / {cpu}")
+
+
+def lm_cases(data, damaged):
+    # Check the minimum CPU independently of the preset and parser tables.
+    minimum = SMALL | {
+        "zba", "zicond@1.0", "zilx@0.9:lxsb", "zilx@0.9:lxsw",
+        "p@0.61:padd.h", "p@0.61:pmulh.h", "p@0.61:psrli.h",
+        "p@0.61:sati", "p@0.61:pack",
+    }
+    assert extract(data, "d2", minimum) == extract(data, "d2", DSP)
+    for feature in minimum:
+        reject(data, "d2", DSP - {feature})
+    for feature in ("zilx@0.9:lxsb", "p@0.61:pack"):
+        reject(data, "d2", (DSP - {feature}) | {feature.replace("0.", "1.")})
+    reject(data, "d2", (DSP - {"p@0.61:sati"}) | {"p@0.61"})
+
+    shoff = EHDR.unpack_from(data)[6]
+    sections = range(shoff, len(data), SHDR.size)
+    def is_lm(i):
+        _, typ, _, _, off, *_ = SHDR.unpack_from(data, i)
+        return typ == 7 and data[off + 12:off + 16] == b"LM\0\0"
+
+    pos, = (i for i in sections if is_lm(i))
+    name, typ, flags, addr, off, size, *_ = SHDR.unpack_from(data, pos)
+    assert (typ, flags, addr, size) == (7, 0, 0, 128)
+    assert struct.unpack_from("<III4sI", data, off) == (3, 111, 1, b"LM\0\0", 1)
+    for label, field, value in (
+        ("missing", pos, 0), ("type", pos + 4, 1), ("allocated", pos + 8, 2),
+        ("alignment", pos + 32, 1), ("short", pos + 20, size - 1),
+        ("owner", off + 12, 0), ("version", off + 16, 2),
+        ("length", off + 4, 112), ("kind", off + 8, 2),
+    ):
+        bad = bytearray(data)
+        struct.pack_into("<I", bad, field, value)
+        damaged["lm-" + label] = bad
+    for label, old, new in (
+        ("p-version", b"p@0.61", b"p@0.60"),
+        ("zilx-version", b"zilx@0.9", b"zilx@0.8"),
+        ("duplicate", b"lxsb", b"lxsw"),
+        ("unknown", b"sati", b"xxxx"),
+        ("full-p", b"p@0.61:pack", b"p@0.61\0xxxx"),
+    ):
+        bad = bytearray(data)
+        bad[off:off + size] = data[off:off + size].replace(old, new, 1)
+        assert bad != data
+        damaged["lm-" + label] = bad
 
 
 def cases(profile):
@@ -43,7 +90,7 @@ def cases(profile):
     reject(raw, profile, cpu)
     for other in PROFILES.keys() - {profile}:
         reject(data, other, DSP)
-    for feature in cpu:
+    for feature in SMALL:
         reject(data, profile, cpu - {feature})
 
     header = EHDR.unpack_from(data)
@@ -73,6 +120,8 @@ def cases(profile):
         fields[7] = 1
         PHDR.pack_into(bad, samples, *fields)
         damaged[name] = bad
+    if profile == "d2":
+        lm_cases(data, damaged)
     out = root / profile
     out.mkdir(exist_ok=True)
     for name, bad in damaged.items():

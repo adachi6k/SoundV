@@ -31,13 +31,50 @@ capacity. Reject unknown hardware and unsupported generations.
 | game32 | 1 | small or small-dsp | 32768 | 8192 | 4096 | 10048 |
 | d2 | 2 | small-dsp | 32768 | 8192 | 6144 | 25624 |
 
-Generation binds the bank and command ABI to the required instructions.
-Generation 1 needs RV32I and Zmmul. Generation 2 also requires Zba,
-Zicond, Zilx draft 0.9 and the [five P draft 0.61 operations](d2.md#signal-path).
-The compiler advertises RV32I and Zmmul plus Zba for D2. Instructions
-encoded with `.insn` can be absent from `Tag_RISCV_arch`. Check the full
-generation contract even when the attributes match. Incompatible opcode
-or ABI changes require a new generation.
+Generation selects the bank and command ABI. The compiler attributes
+require RV32I and Zmmul for game firmware and additionally Zba for D2.
+D2 also has a mandatory LM instruction supplement. Match both against
+capabilities provisioned independently from the ELF.
+
+## LM ISA supplement (preview)
+
+Refs adachi6k/LM#518. This is a provisional implementation for
+interoperability testing. The LM specification is still under review.
+Rebuild the development ELF files when that specification is finalized.
+Older D2 executables without this note are rejected. Game16 and game32
+use only standard attributes and carry no LM note.
+
+Instructions encoded with `.insn` may be absent from `Tag_RISCV_arch`.
+[The assembler](../bench/image.S) emits one non-allocated, four-byte
+aligned SHT_NOTE section named `.note.lm.isa` outside all PT_LOAD ranges.
+All integers are little-endian uint32. The owner is `LM` (namesz 3 with
+NUL, padded to four bytes), type 1. The descriptor starts with version 1,
+followed by nonempty ASCII requirements, each terminated by a NUL byte.
+Order is immaterial. Each requirement is either `extension@major.minor`
+or `extension@major.minor:instruction`. The descriptor size excludes
+the final zero padding to a four-byte boundary.
+
+D2 emits the following eight requirements (111 descriptor bytes).
+
+```text
+zicond@1.0
+zilx@0.9:lxsb
+zilx@0.9:lxsw
+p@0.61:padd.h
+p@0.61:pmulh.h
+p@0.61:psrli.h
+p@0.61:sati
+p@0.61:pack
+```
+
+Only two of the eight RV32 Zilx instructions are needed. The five P
+operations do not imply full P support. The PC rejects an absent,
+duplicate, malformed, unknown or conflicting declaration, including
+different draft versions. For this preview D2 must declare the exact
+supplement above. A target may implement more instructions. The note
+cannot weaken the standard attributes. A future compiler that also
+advertises these extensions will need an explicit profile update.
+The LM descriptor has no audio, RAM or CRC fields.
 
 ## PC validation and extraction
 
@@ -90,7 +127,7 @@ debug information or authenticate executable code. Use trusted releases.
 
 ## Regression data
 
-`make image-test` generates each positive ELF and 25 rejected variants
+`make image-test` generates each positive ELF and at least 25 rejected variants
 under `build/images/<profile>/`. They cover mismatched generations,
 capacity, machine and entry, malformed or overlapping segments, damaged
 code, bank and CRC, truncation and trailing bytes. Tests also remove each
