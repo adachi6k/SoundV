@@ -1,6 +1,7 @@
 """Create negative ELF fixtures from linked firmware and check host rejection."""
 from pathlib import Path
 import struct
+import subprocess
 import sys
 import zlib
 
@@ -8,7 +9,7 @@ bench = Path(__file__).resolve().parents[1] / "bench"
 sys.path[:0] = [str(bench), str(bench / "loader")]
 from test_loader import MockCable
 from soundv_load import upload
-from image import BASE, DSP, EHDR, PHDR, PROFILES, SHDR, SMALL, check_reference, extract
+from image import BASE, CPUS, DSP, EHDR, PHDR, PROFILES, SHDR, SMALL, check_reference, extract
 
 root = Path("build/images")
 
@@ -60,6 +61,18 @@ def marker_collision(data, raw, sound, bank, length):
     assert metadata_offsets(changed) == (descriptor, arch)
 
 
+def other_notes(data, records):
+    """Add a separate SHT_NOTE by repurposing the compiler comment section."""
+    pos, fields = section(data, b".comment")
+    shoff = EHDR.unpack_from(data)[6]
+    assert shoff % 4 == len(records) % 4 == 0
+    result = bytearray(data[:shoff] + records + data[shoff:])
+    struct.pack_into("<I", result, 32, shoff + len(records))
+    SHDR.pack_into(result, pos + len(records),
+                   fields[0], 7, 0, 0, shoff, len(records), 0, 0, 4, 0)
+    return result
+
+
 def lm_cases(data, damaged):
     # Check the minimum CPU independently of the preset and parser tables.
     minimum = SMALL | {
@@ -67,7 +80,13 @@ def lm_cases(data, damaged):
         "p@0.61:padd.h", "p@0.61:pmulh.h", "p@0.61:psrli.h",
         "p@0.61:sati", "p@0.61:pack",
     }
+    assert CPUS["d2-min"] == minimum
     assert extract(data, "d2", minimum) == extract(data, "d2", DSP)
+    target = Path("build/tests/images/d2-min.bin")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run([sys.executable, bench / "image.py", "d2", root / "d2.elf",
+                    target, "--cpu", "d2-min"], check=True)
+    assert target.read_bytes() == (root / "d2.bin").read_bytes()
     for feature in minimum:
         reject(data, "d2", DSP - {feature})
     for feature in ("zilx@0.9:lxsb", "p@0.61:pack"):
@@ -78,6 +97,14 @@ def lm_cases(data, damaged):
     _, typ, flags, addr, off, size, *_ = fields
     assert (typ, flags, addr, size) == (7, 0, 0, 128)
     assert struct.unpack_from("<III4sI", data, off) == (3, 111, 1, b"LM\0\0", 1)
+    # A foreign record can precede an LM declaration in the same section.
+    foreign = struct.pack("<III4s4s", 4, 3, 1, b"GNU\0", b"abc\0")
+    assert extract(other_notes(data, foreign), "d2", DSP) == extract(data, "d2", DSP)
+    lm = data[off:off + size]
+    damaged["lm-alias"] = other_notes(data, lm)
+    damaged["lm-hidden"] = other_notes(data, foreign + lm.replace(b"lxsb", b"xxxx"))
+    damaged["lm-truncated"] = other_notes(data, foreign + lm[:-4])
+    damaged["lm-short-header"] = other_notes(data, foreign + lm[:8])
     for label, field, value in (
         ("missing", pos, 0), ("type", pos + 4, 1), ("allocated", pos + 8, 2),
         ("alignment", pos + 32, 1), ("short", pos + 20, size - 1),
@@ -164,6 +191,10 @@ def cases(profile):
         "capacity": "incompatible generation or capacity",
         "crc": "RAM CRC mismatch",
         "arch": "unexpected compiler ISA",
+        "lm-alias": "LM note outside .note.lm.isa",
+        "lm-hidden": "LM note outside .note.lm.isa",
+        "lm-truncated": "truncated note record",
+        "lm-short-header": "truncated note header",
     }
     for name, bad in damaged.items():
         reject(bad, profile, cpu, reasons.get(name))

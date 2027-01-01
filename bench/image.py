@@ -13,19 +13,22 @@ PROFILES = {
 }
 SMALL = {"rv32i", "zmmul"}
 # Keep the hardware capabilities independent of the firmware's requirements.
-DSP = SMALL | {
+D2_MIN = SMALL | {
     "zba", "zicond@1.0",
-    "zilx@0.9:lxh", "zilx@0.9:lxw", "zilx@0.9:lxhu", "zilx@0.9:lxsb",
-    "zilx@0.9:lxsh", "zilx@0.9:lxsw", "zilx@0.9:lxsbu", "zilx@0.9:lxshu",
+    "zilx@0.9:lxsb", "zilx@0.9:lxsw",
     "p@0.61:padd.h", "p@0.61:pmulh.h", "p@0.61:psrli.h",
     "p@0.61:sati", "p@0.61:pack",
+}
+DSP = D2_MIN | {
+    "zilx@0.9:lxh", "zilx@0.9:lxw", "zilx@0.9:lxhu",
+    "zilx@0.9:lxsh", "zilx@0.9:lxsbu", "zilx@0.9:lxshu",
 }
 D2_EXTRA = {
     "zicond@1.0", "zilx@0.9:lxsb", "zilx@0.9:lxsw",
     "p@0.61:padd.h", "p@0.61:pmulh.h", "p@0.61:psrli.h",
     "p@0.61:sati", "p@0.61:pack",
 }
-CPUS = {"small": SMALL, "small-dsp": DSP}
+CPUS = {"small": SMALL, "d2-min": D2_MIN, "small-dsp": DSP}
 EHDR = struct.Struct("<16sHHIIIIIHHHHHH")
 PHDR = struct.Struct("<8I")
 SHDR = struct.Struct("<10I")
@@ -35,6 +38,19 @@ NOTE = struct.Struct("<III8sIII")
 def require(ok, message):
     if not ok:
         raise ValueError(message)
+
+
+def check_other_notes(notes):
+    """Only .note.lm.isa may carry an LM declaration, even in a mixed section."""
+    pos = 0
+    while pos < len(notes):
+        require(len(notes) - pos >= 12, "truncated note header")
+        namesz, descsz, _ = struct.unpack_from("<III", notes, pos)
+        owner = pos + 12
+        pos = owner + ((namesz + 3) & ~3) + ((descsz + 3) & ~3)
+        require(pos <= len(notes), "truncated note record")
+        name = notes[owner:owner + namesz].split(b"\0", 1)[0]
+        require(name != b"LM", "LM note outside .note.lm.isa")
 
 
 def lm_requirements(note):
@@ -115,6 +131,8 @@ def extract(elf, profile, available):
                     alignment == 4 and off % 4 == 0 and off >= samples[1] + length,
                     "invalid or duplicate LM ISA section")
             extra = lm_requirements(elf[off:off + size])
+        elif typ == 7:
+            check_other_notes(elf[off:off + size])
         if label == b".note.soundv":
             require(crc is None and typ == 7 and size == NOTE.size and
                     flags == 0 and off >= samples[1] + length, "invalid NOTE")

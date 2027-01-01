@@ -34,9 +34,19 @@ capacity. Reject unknown hardware and unsupported generations.
 
 | Profile / ELF stem | Generation | CPU | RAM bytes | Upload words | Bank offset | Bank bytes |
 | --- | ---: | --- | ---: | ---: | ---: | ---: |
-| game16 | 1 | small or small-dsp | 16384 | 4096 | 4096 | 10048 |
-| game32 | 1 | small or small-dsp | 32768 | 8192 | 4096 | 10048 |
-| d2 | 2 | small-dsp | 32768 | 8192 | 6144 | 25624 |
+| game16 | 1 | small, d2-min or small-dsp | 16384 | 4096 | 4096 | 10048 |
+| game32 | 1 | small, d2-min or small-dsp | 32768 | 8192 | 4096 | 10048 |
+| d2 | 2 | d2-min or small-dsp | 32768 | 8192 | 6144 | 25624 |
+
+Use `--cpu d2-min` for a target with RV32I, Zmmul, Zba and exactly
+the eight supplemental requirements listed below. This capability preset
+claims only LXSB and LXSW from Zilx. Use `--cpu small-dsp` for the full
+eight RV32 Zilx instructions implemented by Small DSP. Both presets
+require only the five listed P operations.
+
+```sh
+python3 bench/image.py d2 build/images/d2.elf build/min.bin --cpu d2-min
+```
 
 Generation selects the bank and command ABI. The compiler attributes
 require RV32I and Zmmul for game firmware and additionally Zba for D2.
@@ -82,6 +92,12 @@ supplement above. A target may implement more instructions. The note
 cannot weaken the standard attributes. A future compiler that also
 advertises these extensions will need an explicit profile update.
 The LM descriptor has no audio, RAM or CRC fields.
+
+Only the single record in `.note.lm.isa` may declare LM requirements.
+The extractor walks all records in other SHT_NOTE sections using the
+four-byte alignment of this ELF profile. It rejects truncated records
+and any LM owner there, including a duplicate after an unrelated note.
+Well-formed records from other owners are allowed.
 
 ## PC validation and extraction
 
