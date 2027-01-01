@@ -10,6 +10,19 @@ with overlapping names. Include only one command family in an application.
 Opcode 2 stops music on generation 1 and pauses it here. Opcode 5 selects
 a voice on generation 1 and resumes music here.
 
+## Room control
+
+Use this optional command only with a known room-capable standard image. The generation 4 identifier and CPU ISA note alone do not advertise it. Keep `SV_SCENE_CAPS` for older images and diagnostic builds. Add `SV_CAP_ROOM` for this build when encoding room requests.
+
+```c
+sv_report set_room(const sv_io *io, unsigned underground) {
+  return sv_try_send(io, SV_SCENE_CAPS | SV_CAP_ROOM,
+      (sv_request){SV_OP_ROOM, underground ? SV_UNDERGROUND : SV_OUTDOORS, 0});
+}
+```
+
+The wire values are `14000001` for underground and `14000000` for outdoors (hex). Other values or nonzero detail are invalid. The control acts immediately without replacing a queued musical transition. Start outdoors on reset. The return ramps in about 21 ms. Echo history decays across room changes, pause and stop. Effects remain audible during pause. A change of song preserves the room. Use the existing FIFO retry rules.
+
 ## Current firmware
 
 A command occupies one 32-bit FIFO slot. Bits 31–24 are the opcode,

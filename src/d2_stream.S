@@ -205,6 +205,34 @@ d2_stream:
     pa \g,\g,a4
     sw a1,4*\n(s0)
 .endm
+.macro color dst,p,g,n
+#ifdef SOUNDV_STANDARD
+    // Modulator ratios for answer, bass, arp and the two chord tones.
+    .if \n == 2 || \n == 3
+    sh1add \dst,\p,\p
+    srli \dst,\dst,24
+    .elseif \n == 4
+    srli \dst,\p,24
+    .else
+    srli \dst,\p,23
+    andi \dst,\dst,255
+    .endif
+    byte_at \dst,s1,\dst
+    srli t3,\g,16
+    mul \dst,\dst,t3
+    .if \n == 2
+    slli \dst,\dst,8
+    .elseif \n == 5
+    slli \dst,\dst,6
+    .else
+    slli \dst,\dst,7
+    .endif
+    add \dst,\dst,\p
+    srli \dst,\dst,25
+#else
+    srli \dst,\p,25
+#endif
+.endm
 .macro pair i,j,ci,cj,gi,gj
 #ifdef D2_SERIAL
     cached \i,\ci,\gi
@@ -216,10 +244,10 @@ d2_stream:
     lw a6,32+4*\j(s0)
     pm a4,\gi,\ci
     add a1,a1,a2
-    srli a2,a1,25
+    color a2,a1,\gi,\i
     add a5,a5,a6
     addi a2,a2,128*\i
-    srli a6,a5,25
+    color a6,a5,\gj,\j
     wave_at a2,a2
     addi a6,a6,128*\j
     pm t0,\gj,\cj
@@ -246,9 +274,11 @@ d2_stream:
     lw a1,20(s0)
     lw a2,52(s0)
     lw a3,84(s0)
+#ifndef SOUNDV_STANDARD
     sh1add t0,s5,s0
+#endif
     add a1,a1,a2
-    srli a2,a1,25
+    color a2,a1,a3,5
     pm a4,a3,s10
     addi a2,a2,640
     wave_at a2,a2
@@ -260,6 +290,11 @@ d2_stream:
 #endif
 
     // Delay, stereo width and four half-rate drum cursors.
+#ifdef SOUNDV_STANDARD
+    slli a1,a0,16
+    srai a0,a0,16
+    srai a1,a1,16
+#else
     lh t1,104(t0)
     slli a1,a0,16
     srai a0,a0,16
@@ -274,6 +309,7 @@ d2_stream:
     srai t1,t1,2
     add a1,a1,t2
     add a0,a0,t1
+#endif
     sub t2,a1,a0
     sh1add t2,t2,t2
     lw a2,88(s0)
@@ -338,14 +374,43 @@ d2_stream:
     add s8,t0,t1
     lbu a6,16(a3)
     add t3,t3,t2
+#ifdef SOUNDV_STANDARD
+    lbu a4,12(a3)
+    addi a4,a4,-3
+    bnez a4,2f
+    lhu a4,0(a3)
+    sub a4,a4,a2
+    li a7,768
+    bgeu a4,a7,2f
+    sub a7,a7,a4
+    slli a7,a7,16
+    add t3,t3,a7
+2:
+#endif
+#ifndef SOUNDV_STANDARD
     lw a7,8(a3)
+#endif
     srli t0,s8,24
     sw t3,0(s6)
     addi t0,t0,-128
     srli t3,t3,24
     sub t0,t0,a5
     byte_at t3,s1,t3
+#ifdef SOUNDV_STANDARD
+    mv a7,t0
+#endif
     sra t0,t0,a6
+#ifdef SOUNDV_STANDARD
+    // Reuse the unfiltered difference for the first 16 ms of lane 3.
+    // Other lanes leave a negative sentinel in a4.
+    li t1,192
+    bgeu a4,t1,3f
+    sub a7,a7,t0
+    srai a7,a7,1
+    add t0,t0,a7
+3:
+    lw a7,8(a3)
+#endif
     lw t1,4(a3)
     add t2,t2,a7
     lbu a6,14(a3)
@@ -382,6 +447,17 @@ d2_stream:
     srai t1,t1,3
     add a0,a0,t1
     add a1,a1,t1
+#ifdef SOUNDV_STANDARD
+    sw t4,68(s0)
+    sw t5,72(s0)
+    sw t6,76(s0)
+    sw ra,80(s0)
+    call d2_room
+    lw t4,68(s0)
+    lw t5,72(s0)
+    lw t6,76(s0)
+    lw ra,80(s0)
+#endif
     .insn i 0x1b,4,a0,a0,-465
     .insn i 0x1b,4,a1,a1,-465
     .insn r 0x33,4,4,a0,a0,a1

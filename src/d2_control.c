@@ -1,6 +1,9 @@
 // Row and command path for the RV32 streaming loop. Keep d2.c as the
 // independent PCM reference and compiler-only firmware baseline.
 #include "d2.h"
+#ifdef SOUNDV_STANDARD
+#include "d2_room.h"
+#endif
 #ifdef D2_MULTI
 #include "d2_sequence.h"
 #endif
@@ -10,7 +13,9 @@
 typedef struct {
   uint32_t phase[8], step[8], gain[6];
   int drum[4];
+#ifndef SOUNDV_STANDARD
   int16_t delay[D2_DELAY];
+#endif
 } State;
 
 #define OFFSET(type, field, n)                                                 \
@@ -18,7 +23,11 @@ typedef struct {
 OFFSET(State, step, 32);
 OFFSET(State, gain, 64);
 OFFSET(State, drum, 88);
+#ifndef SOUNDV_STANDARD
 OFFSET(State, delay, 104);
+#else
+uint64_t d2_room(int l, int r) { return room_frame(l, r); }
+#endif
 OFFSET(D2Bank, sine, 384);
 OFFSET(D2Bank, wave, 4224);
 OFFSET(D2Bank, kick, 7296);
@@ -31,6 +40,8 @@ OFFSET(Lane, left, 8);
 OFFSET(Lane, low, 12);
 OFFSET(Lane, out, 16);
 OFFSET(Lane, patch, 20);
+OFFSET(Patch, ticks, 0);
+OFFSET(Patch, lane, 12);
 OFFSET(Patch, scale, 4);
 OFFSET(Patch, delta, 8);
 OFFSET(Patch, tone, 14);

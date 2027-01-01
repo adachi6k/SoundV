@@ -16,6 +16,7 @@ FRAMES = RATE * 21
 # Milliseconds on the request clock. Changes can wait for a beat or bar.
 EVENTS = [
     (0, 0x01000000),
+    (2700, 0x14000001),  # underground reflections
     (3000, 0x03000001),  # descending sword
     (4500, 0x03000005),  # rising sweep
     (6000, 0x03000007),  # hit
@@ -24,6 +25,8 @@ EVENTS = [
     (6200, 0x03000008),
     (7100, 0x130001C5),  # lead, bass and drums at 7.5 s
     (8700, 0x130001FF),  # restore at 9 s
+    (8900, 0x14000000),  # outdoors
+    (9600, 0x03000009),  # boss explosion
     (11200, 0x11000201),  # town at bar boundary, 12 s
     (14100, 0x12000102),  # cadence on beat, 14.4 to 15.9 s
     (17100, 0x03000011),

@@ -3,7 +3,10 @@
 Start new designs with [the scene player](standard.md). D2 was the
 experimental engine name. Its generation 4 wire protocol, ELF identifiers,
 bank format, command values and CRC coverage remain unchanged. Existing
-generation 4 applications can retain their low-level names.
+generation 4 applications can retain their low-level names. This standard build adds
+[optional room control](d2-commands.md#room-control). Select it explicitly for
+a matching image. The diagnostic scene target retains the earlier timbres and delay.
+The new standard mixer produces different PCM with the same score.
 
 | Previous entry | What it selects | New starting point |
 | --- | --- | --- |

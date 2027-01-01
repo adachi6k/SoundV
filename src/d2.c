@@ -1,4 +1,7 @@
 #include "d2.h"
+#ifdef SOUNDV_STANDARD
+#include "d2_room.h"
+#endif
 #ifdef D2_MULTI
 #include "d2_sequence.h"
 #endif
@@ -37,8 +40,10 @@ static void snapshot(int restore) {
 static unsigned row;
 #endif
 static enum { STOPPED, PLAYING, PAUSED } playback;
+#ifndef SOUNDV_STANDARD
 static int16_t delay[D2_DELAY];
 static unsigned cursor;
+#endif
 
 #ifdef D2_MULTI
 void d2_command(uint32_t word, const D2Bank *b) {
@@ -114,6 +119,17 @@ static void advance(const D2Bank *b) {
     crash = 0;
 }
 
+#ifdef SOUNDV_STANDARD
+static inline uint32_t modulated(const D2Bank *b, unsigned v, uint32_t p) {
+  // Part zero already uses the nested lead operator chain.
+  static const unsigned ratio[] = {0, 2, 3, 3, 1, 2};
+  static const unsigned depth[] = {0, 7, 8, 7, 7, 6};
+  int m = sine_at(b->sine, (p * ratio[v]) >> 24);
+  return p + ((uint32_t)(m * (int)(gain[v] >> 16)) << depth[v]);
+}
+#else
+#define modulated(b, v, p) (p)
+#endif
 static inline uint32_t wave(const D2Bank *b, unsigned voice, uint32_t p) {
   return wave_at(b->wave, voice * 128 + (p >> 25));
 }
@@ -134,7 +150,7 @@ static inline Mix fm(const D2Bank *b) {
 #define VOICE(i, d)                                                            \
   do {                                                                         \
     phase[i] += step[i];                                                       \
-    sum = accumulate(sum, wave(b, i, phase[i]), gain[i]);                      \
+    sum = accumulate(sum, wave(b, i, modulated(b, i, phase[i])), gain[i]);     \
     gain[i] = decay(gain[i], d);                                               \
   } while (0)
   VOICE(1, 13);
@@ -173,11 +189,13 @@ uint32_t d2_frame(const D2Bank *b) {
     l = sum.l;
     r = sum.r;
 #endif
+#ifndef SOUNDV_STANDARD
     int old = delay[cursor];
     delay[cursor] = (l + r) >> 1;
     cursor = wrap(cursor + 1, D2_DELAY);
     l += old >> 3;
     r += old >> 2;
+#endif
     int width = ((l - r) * 3) >> 4;
     l += width;
     r -= width;
@@ -200,7 +218,14 @@ uint32_t d2_frame(const D2Bank *b) {
 #endif
   }
   int se = (effect_frame(b) * 5) >> 3;
-  return output(((l * 5) >> 3) + se, ((r * 5) >> 3) + se);
+  l = ((l * 5) >> 3) + se;
+  r = ((r * 5) >> 3) + se;
+#ifdef SOUNDV_STANDARD
+  uint64_t stereo = room_frame(l, r);
+  l = (int32_t)stereo;
+  r = (int32_t)(stereo >> 32);
+#endif
+  return output(l, r);
 }
 
 #ifdef __riscv

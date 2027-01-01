@@ -10,13 +10,13 @@ from d2_audit import check_samples, performance, probe, render, require
 
 BASE = Path("build/standard")
 OUT = BASE / "audit"
-MIX = "4ef2977044cda8846ff7d870b49d41060c2b6af44d3cf28a2e641cb278223b4e"
-BGM = "02f43e683f13261e2938e80d3f8ebbd1d5cba0c2525f30760b4096ff98c8268d"
+MIX = "55a6358375bd385e4e7f0216ed4a9d6f10f8372ba892ad670b862a9043a2009d"
+BGM = "425863440a32e0519122bc696cbb907dc23066bf5601c1ff769896b92492ebf0"
 
 
 LOOPS = [
-    "104267bda193eb9c0464438b17558d04a31112066dcb9019e1ad63437560aa23",
-    "2f301d10173eb8764643fda4f6200bbfb51949673603d65b21b0371af025e9f8",
+    "6dda84bd95d639c17d9df546b2109aba2d76871746554ea25aa8cc83aa8e069b",
+    "42801d81166b4723803575be9fbece27696f3553b5c7fa24059b791c70609547",
 ]
 
 
@@ -49,7 +49,7 @@ def audit(full):
     for song in json.loads((BASE / "plan.json").read_text())[:2]:
         require(song["loop"] == 0, "expected full song loop")
         length = len(song["order"]) * 8 * song["period"]
-        pcm = render("render-scene", bank, 2 * length + 1,
+        pcm = render("render-standard", bank, 2 * length + 1,
                      {0: 0x10000000 | song["id"]}, OUT)
         row = {"id": song["id"], "host_frames": len(pcm) // 4,
                "sha256": sha256(pcm).hexdigest()}
@@ -63,15 +63,16 @@ def audit(full):
     # retriggering effects, then measure the warning against a dry render.
     frames = 12000
     commands = {0: 0x01000000, 1: 0x03000002, 2: 0x03000005, 3: 0x03000009,
+                4: 0x14000001, 8650: 0x14000000, 10001: 0x14000001,
                 4499: 0x11000001, 6000: 0x12000002, 7000: 0x02000000,
                 7100: 0x05000000, 9001: 0x11000000, 9300: 0x06001480}
     for i in range(240, frames, 240):
         commands.setdefault(i, 0x03000001)
     require(commands[6000] == 0x12000002, "jingle displaced by periodic fire")
-    dry = render("render-scene", bank, frames, commands, OUT)
+    dry = render("render-standard", bank, frames, commands, OUT)
     warning = 6100
     commands[warning] = 0x03000014
-    mix = render("render-scene", bank, frames, commands, OUT)
+    mix = render("render-standard", bank, frames, commands, OUT)
     changed = next(i // 4 for i, (a, b) in enumerate(zip(dry, mix)) if a != b)
     require(warning <= changed <= warning + 4, "late warning")
     (OUT / "pcm.raw").write_bytes(mix)

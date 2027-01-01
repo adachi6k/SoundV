@@ -3,7 +3,8 @@
 English · [日本語](README.ja.md) · [SoundV](../../README.md)
 
 This example drives the 32 KiB dual-port Small DSP at 27 MHz. One
-host loads the standard demo, starts the first song, pauses and resumes,
+host loads the standard demo, starts the first song and exercises underground
+and outdoor sound with an explicit capability flag. It pauses and resumes,
 selects scene 1, triggers the warning effect and stops the music.
 
 From a clean checkout on Ubuntu 24.04, use a path without spaces and run

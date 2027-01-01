@@ -18,7 +18,7 @@ test: build/screen/tables.h d2-scene-host-test | build
 	build/test-host
 	$(CC) $(CFLAGS) -DSV_RAM_KIB=16 tests/test_host.c -o build/test-host-16
 	build/test-host-16
-	$(CC) $(CFLAGS) tests/test_standard.c -o build/test-standard
+	$(CC) $(CFLAGS) -DSOUNDV_STANDARD -DD2_SCENES -DD2_MULTI tests/test_standard.c -o build/test-standard
 	build/test-standard
 	$(CC) $(CFLAGS) tests/test_d2.c src/d2.c -o build/test-d2
 	build/test-d2

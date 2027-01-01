@@ -24,7 +24,7 @@ static uint32_t trace_frame(const D2Bank *b) {
             on && crash < 2 * sizeof b->crash);
     for (int i = 0; i < 4; ++i)
       fprintf(stderr, "%d ", lane[i].left ? (int)(lane[i].patch - patches) : 0);
-    fprintf(stderr, "%u\n", attenuation);
+    fprintf(stderr, "%u %d\n", attenuation, room_target);
   }
   return sample;
 }

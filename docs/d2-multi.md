@@ -20,10 +20,20 @@ after running `make lm`.
 ```
 
 ```sh
-make build/images/d2scene.elf D2_PLAN=build/plan.json D2_BANK=/path/to/input.bank
-python3 -B bench/image.py d2scene build/images/d2scene.elf build/verified.bin --cpu small-dsp
-cmp build/verified.bin build/d2/scene.bin
+make standard-custom-image D2_PLAN=build/plan.json D2_BANK=/path/to/input.bank
+python3 -B bench/image.py d2scene build/custom/soundv.elf build/verified.bin --cpu small-dsp
+cmp build/verified.bin build/custom/soundv.bin
 ```
+
+This builds the standard six-part mixer with [room control](d2-commands.md#room-control).
+Use `build/custom/soundv.elf` for verification and the complete 32 KiB
+`build/custom/soundv.bin` for transfer. Choose `SV_SCENE_CAPS | SV_CAP_ROOM`
+only for a known compatible image. The generation 4 profile alone does
+not distinguish the two mixers.
+
+`make standard-image` always uses the bundled score in `build/standard/`.
+For diagnostic comparisons, `make build/images/d2scene.elf` accepts the
+same bank and plan but retains the old mixer, which ignores ROOM.
 
 Omit `D2_BANK` to try the diagnostic fixture. Its blocks are identical.
 Omit `D2_PLAN` to preserve the original song in slot zero at 4,022
