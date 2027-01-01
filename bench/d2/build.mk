@@ -14,10 +14,29 @@ $(D2)/render: $(D2_SRC) bench/d2/render.c | $(D2)
 $(D2)/fixture.bank: bench/d2/bank.py | $(D2)
 	python3 $< $@
 
-$(D2)/engine.elf: $(D2_SRC) bench/start.S bench/d2/engine.ld bench/d2/build.mk | $(D2)
+D2_STREAM_FLAGS := $(filter-out -fwhole-program,$(D2_FLAGS))
+D2_VARIANTS := plain scheduled serial engine trap
+$(D2)/plain.elf: D2_OPTS := -DD2_SERIAL -DD2_NO_INDEX
+$(D2)/scheduled.elf: D2_OPTS := -DD2_NO_INDEX
+$(D2)/serial.elf: D2_OPTS := -DD2_SERIAL
+$(D2)/trap.elf: D2_OPTS := -DD2_TRAP_TEST
+$(D2)/trap.elf: tests/d2_context.inc
+
+D2_ELFS := $(addprefix $(D2)/,$(addsuffix .elf,$(D2_VARIANTS)))
+$(D2)/plain.elf $(D2)/scheduled.elf: D2_MODE := plain
+$(D2)/trap.elf: D2_MODE := trap
+D2_MODE := indexed
+$(D2_ELFS): src/d2_control.c src/d2_stream.S src/d2.h src/d2_effects.h \
+            bench/start.S bench/d2/engine.ld bench/d2/build.mk bench/d2/disasm.py | $(D2)
+	$(CROSS)gcc $(D2_STREAM_FLAGS) $(D2_OPTS) bench/start.S src/d2_control.c src/d2_stream.S -o $@
+	$(CROSS)size $@
+	$(CROSS)objdump -d -M numeric,no-aliases $@ >$@.dump
+	python3 bench/d2/disasm.py $(D2_MODE) <$@.dump >$(@:.elf=.dis)
+
+$(D2)/compiler.elf: $(D2_SRC) bench/start.S bench/d2/engine.ld bench/d2/build.mk | $(D2)
 	$(CROSS)gcc $(D2_FLAGS) bench/start.S src/d2.c -o $@
 	$(CROSS)size $@
-	$(CROSS)objdump -d $@ >$(D2)/engine.dis
+	$(CROSS)objdump -d $@ >$(D2)/compiler.dis
 
 .PHONY: d2 d2-test
 d2: $(D2)/engine.elf $(D2_BANK)
@@ -32,10 +51,25 @@ d2-test: d2 $(D2)/render $(D2)/fixture.bank d2-probe
 	bash bench/d2/check.sh "$(D2_BANK)"
 
 # Change only the mixer. Both firmware builds retain Zilx and Zicond.
-d2-compare: d2 $(D2)/render d2-probe
+d2-compare: $(D2)/compiler.elf $(D2_BANK) $(D2)/render d2-probe
+	$(CROSS)objcopy -O binary $< $(D2)/compiler.bin
+	python3 bench/d2/bank.py "$(D2_BANK)" $(D2)/compiler.bin $(D2)/compiler-image.bin
 	$(CROSS)gcc $(D2_FLAGS) -DD2_SCALAR bench/start.S src/d2.c -o $(D2)/scalar.elf
 	$(CROSS)objcopy -O binary $(D2)/scalar.elf $(D2)/scalar.bin
 	python3 bench/d2/bank.py "$(D2_BANK)" $(D2)/scalar.bin $(D2)/scalar-image.bin
 	$(D2)/render 12000 bench/d2/stress.txt <"$(D2_BANK)" >$(D2)/compare.raw
 	$(D2)/obj/Vprobe $(D2)/scalar-image.bin $(D2)/compare.raw bench/d2/stress.txt 12000 1
-	$(D2)/obj/Vprobe $(D2)/audio.bin $(D2)/compare.raw bench/d2/stress.txt 12000 1
+	$(D2)/obj/Vprobe $(D2)/compiler-image.bin $(D2)/compare.raw bench/d2/stress.txt 12000 1
+
+.PHONY: d2-matrix
+d2-matrix: $(D2_ELFS) $(D2_BANK) $(D2)/render d2-probe
+	$(D2)/render 12000 bench/d2/stress.txt <"$(D2_BANK)" >$(D2)/matrix.raw
+	set -e; for v in $(D2_VARIANTS); do \
+		echo "D2 $$v"; \
+		base=$(D2)/$$v; \
+		$(CROSS)objcopy -O binary $$base.elf $$base-code.bin; \
+		python3 bench/d2/bank.py "$(D2_BANK)" $$base-code.bin $$base-image.bin; \
+		$(D2)/obj/Vprobe $$base-image.bin $(D2)/matrix.raw bench/d2/stress.txt 12000 1 >$$base.log; \
+		cat $$base.log; \
+	done
+	awk -F'deepest_write=' '/PASS FAST/ && $$2+0 >= 256 { hit=1 } END { exit !hit }' $(D2)/trap.log

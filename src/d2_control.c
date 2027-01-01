@@ -1,0 +1,96 @@
+// Row and command path for the RV32 streaming loop. Keep d2.c as the
+// independent PCM reference and compiler-only firmware baseline.
+#include "d2.h"
+#include "d2_effects.h"
+#include <stddef.h>
+
+typedef struct {
+  uint32_t phase[8], step[8], gain[6];
+  int drum[4];
+  int16_t delay[D2_DELAY];
+} State;
+
+#define OFFSET(type, field, n)                                                 \
+  _Static_assert(offsetof(type, field) == n, #field)
+OFFSET(State, step, 32);
+OFFSET(State, gain, 64);
+OFFSET(State, drum, 88);
+OFFSET(State, delay, 104);
+OFFSET(D2Bank, sine, 384);
+OFFSET(D2Bank, wave, 4224);
+OFFSET(D2Bank, kick, 7296);
+OFFSET(D2Bank, snare, 11192);
+OFFSET(D2Bank, hat, 15592);
+OFFSET(D2Bank, crash, 17208);
+OFFSET(Lane, phase, 0);
+OFFSET(Lane, rate, 4);
+OFFSET(Lane, left, 8);
+OFFSET(Lane, low, 12);
+OFFSET(Lane, out, 16);
+OFFSET(Lane, patch, 20);
+OFFSET(Patch, scale, 4);
+OFFSET(Patch, delta, 8);
+OFFSET(Patch, tone, 14);
+OFFSET(Patch, noise, 15);
+OFFSET(Patch, filter, 16);
+_Static_assert(D2_PERIOD == 4022 && D2_ROWS == 512, "row format");
+_Static_assert(sizeof(Lane) == 24 && D2_DELAY == 768, "assembly strides");
+
+extern const D2Bank bank;
+static State state;
+static unsigned row;
+
+// The complemented count preserves the position while paused.
+// Drum counters run from -2*length to zero, relative to the end pointer.
+int d2_control(int count, uint32_t word) {
+  switch (word >> 24) {
+  case 1:
+    row = 0;
+    count = 0;
+    for (unsigned i = 0; i < 4; ++i)
+      state.drum[i] = 0;
+    break;
+  case 2:
+    if (count >= 0)
+      count = ~count;
+    break;
+  case 3:
+    trigger(word & 255);
+    break;
+  case 5:
+    if (count < 0)
+      count = ~count;
+    break;
+  }
+  if (count)
+    return count;
+  const uint8_t *r = bank.rows[row];
+  row = (row + 1) & (D2_ROWS - 1);
+  for (unsigned i = 0; i < 6; i++) {
+    unsigned note = r[i];
+    if (note == 255)
+      continue;
+    if (!note) {
+      state.gain[i] = (state.gain[i] >> 2) & 0x3fff3fffu;
+      continue;
+    }
+    state.step[i] = bank.pitch[note];
+    state.gain[i] = 32000 * 65537u;
+  }
+  state.step[6] = state.step[0] + (state.step[0] >> 8);
+  state.step[7] = state.step[2] - (state.step[2] >> 7);
+  if (r[6] & 1)
+    state.drum[0] = -2 * (int)sizeof bank.kick;
+  if (r[6] & 2)
+    state.drum[1] = -2 * (int)sizeof bank.snare;
+  if (r[6] & 4)
+    state.drum[2] = -2 * (int)sizeof bank.hat;
+  if (r[6] & 8)
+    state.drum[3] = -2 * (int)sizeof bank.crash;
+  return D2_PERIOD;
+}
+
+extern void d2_stream(State *, const D2Bank *, Lane *)
+    __attribute__((noreturn));
+
+void start(void) { d2_stream(&state, &bank, lane); }
