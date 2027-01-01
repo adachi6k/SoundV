@@ -95,8 +95,9 @@ def attribute_cases(data, damaged):
 
 def lm_cases(data, damaged):
     # Check the minimum CPU independently of the preset and parser tables.
+    assert SMALL == {"rv32i@2.1", "zmmul@1.0"}
     minimum = SMALL | {
-        "zba", "zicond@1.0", "zilx@0.9:lxsb", "zilx@0.9:lxsw",
+        "zba@1.0", "zicond@1.0", "zilx@0.9:lxsb", "zilx@0.9:lxsw",
         "p@0.61:padd.h", "p@0.61:pmulh.h", "p@0.61:psrli.h",
         "p@0.61:sati", "p@0.61:pack",
     }
@@ -109,6 +110,8 @@ def lm_cases(data, damaged):
     assert target.read_bytes() == (root / "d2.bin").read_bytes()
     for feature in minimum:
         reject(data, "d2", DSP - {feature})
+    for feature in ("rv32i@2.1", "zmmul@1.0", "zba@1.0", "zicond@1.0"):
+        reject(data, "d2", (DSP - {feature}) | {feature.split("@")[0] + "@9.9"})
     for feature in ("zilx@0.9:lxsb", "p@0.61:pack"):
         reject(data, "d2", (DSP - {feature}) | {feature.replace("0.", "1.")})
     reject(data, "d2", (DSP - {"p@0.61:sati"}) | {"p@0.61"})
@@ -236,11 +239,11 @@ def cases(profile):
         "pattern-index": "invalid D2 song, pattern reference or score capacity",
         "note-address": "invalid NOTE",
         "note-alignment": "invalid NOTE",
-        "arch": "unexpected compiler ISA",
+        "arch": "missing or invalid RV32 architecture",
         "attr-alias": "invalid ISA attributes",
         "attr-extra-a": "invalid ISA attributes",
         "soundv-conflict": "SoundV note outside .note.soundv",
-        "lm-missing": "unexpected or missing LM ISA requirements",
+        "lm-missing": "undeclared: " + ", ".join(sorted(CPUS["d2-min"] - SMALL - {"zba@1.0"})),
         "lm-misplaced": "LM note outside .note.lm.isa",
         "lm-alias": "LM note outside .note.lm.isa",
         "lm-hidden": "LM note outside .note.lm.isa",

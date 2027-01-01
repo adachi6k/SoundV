@@ -65,7 +65,7 @@ RTLツールには空白を含まないパスを使い、以降のコマンド�
 
 ## FPGAに組み込む
 
-外部RTL依存は [Goma LM v0.2.0](https://github.com/adachi6k/goma-lm/tree/v0.2.0/target/small) だけです。
+外部RTL依存は [Goma LM v0.2.1](https://github.com/adachi6k/goma-lm/tree/v0.2.1/target/small) だけです。
 公式のSmallのファイル一覧を使います。サブモジュールの初期化、ScreenV、ボード用ツールは不要です。
 
 **Gowinでv0.1.0から更新する場合**は、単一ファイル全体を差し替えるかLMの取得先を更新し、再合成してください。
@@ -132,7 +132,7 @@ make example-test
 バンクを保持したまま演奏状態と効果音を初期化して再起動します。
 
 - [ゲーム用の6命令と引数](docs/game-audio.md#ホストからの制御)
-- [RISC-V ELF32からの音源RAM復元と世代・容量・CRC検査](docs/image.md)（`make images` と `make image-test`）
+- [RISC-V ELF32からの音源RAM復元と世代・容量・CRC検査](docs/image.md)（`make lm`, `make images` と `make image-test`）
 - [ホストAPI](src/soundv_host.h)と[異常時の復旧](rtl/README.ja.md#ホストからの復旧)
 - [独自ファームウェアの開発](examples/minimal/README.ja.md#独自ファームウェア)
 

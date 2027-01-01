@@ -7,7 +7,7 @@ static inline int left(uint32_t v) { return (int16_t)v; }
 static inline int right(uint32_t v) { return (int32_t)v >> 16; }
 
 #if defined(__riscv) && !defined(D2_SCALAR)
-// Goma LM v0.2.0: P draft 0.61 subset, Zilx draft 0.9 and Zicond.
+// Goma LM v0.2.1: P draft 0.61 subset, Zilx draft 0.9 and Zicond.
 // Use .insn for assemblers without draft mnemonics.
 typedef uint32_t Mix;
 static inline uint32_t mul_hi(uint32_t a, uint32_t b) {

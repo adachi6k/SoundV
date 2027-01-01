@@ -6,6 +6,7 @@ sound bank. The PC extracts a flat RAM image. No ELF parser, note or new
 protocol is needed on the FPGA.
 
 ```sh
+make lm
 make images
 make image-test
 riscv64-unknown-elf-readelf -h -l -A -n build/images/d2.elf
@@ -59,8 +60,16 @@ capabilities provisioned independently from the ELF.
 ## LM ISA supplement
 
 Both D2 profiles follow the [Goma LM v0.2.1 ELF specification](https://github.com/adachi6k/goma-lm/blob/v0.2.1/ELF.md).
-The reference tool in that release can check the instruction requirements
-independently. SoundV also checks the audio generation, layout and CRC.
+The extractor loads [scripts/lm_isa.py](https://github.com/adachi6k/goma-lm/blob/v0.2.1/scripts/lm_isa.py)
+from `build/goma-lm` or the checkout named by `LM`. It verifies the
+script SHA-256 before loading. Use `make lm` first. With an older local
+checkout, [select the new pin](../rtl/README.md) before rebuilding.
+The LM checker combines standard attributes and the optional LM note.
+SoundV passes a required minimum to `check` and also verifies the exact
+split between attributes and supplements for each profile. Game images
+require `rv32i@2.1` and `zmmul@1.0`. Both D2 images add `zba@1.0`
+and the eight requirements below. Additional CPU capabilities such as
+`zicsr@2.0` do not relax the image contract.
 Older D2 executables without this note are rejected. Game16 and game32
 use only standard attributes and carry no LM note.
 
