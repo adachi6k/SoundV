@@ -1,6 +1,6 @@
 # SoundV
 
-[English](README.md) · [デモ動画](docs/audio/demo.mp4?raw=true) · [音声のみ](docs/audio/demo.mp3?raw=true) · [FPGAへの接続](#fpgaへの接続) · [Apache-2.0](LICENSE)
+[English](README.md) · [v0.2.0 一式 (ZIP)](https://github.com/adachi6k/SoundV/releases/download/v0.2.0/soundv-v0.2.0.zip) · [デモ動画](docs/audio/demo.mp4?raw=true) · [音声のみ](docs/audio/demo.mp3?raw=true) · [FPGAへの接続](#fpgaへの接続) · [Apache-2.0](LICENSE)
 
 <img align="right" width="124" src="docs/images/soundv-mascot.png" alt="ヘッドホンを着けたGoma">
 
@@ -49,9 +49,13 @@ make demo
 
 ![ホストから共有RAM・Small DSP・PCM出力まで](docs/images/soundv.svg)
 
-標準音源にはこのソースから生成したIPを使います。公開済みのv0.1.1はこの構成に対応していません。既存の設計には[移行ガイド](docs/migration.md)を参照してください。
+[SoundV v0.2.0 一式 (ZIP)](https://github.com/adachi6k/SoundV/releases/download/v0.2.0/soundv-v0.2.0.zip)には、単一ファイルのRTL、標準音源、ホスト用Cヘッダー、接続資料が入っています。RTLは [`soundv.sv`](https://github.com/adachi6k/SoundV/releases/download/v0.2.0/soundv.sv) だけを合成します。CPU停止中に [`soundv.bin`](https://github.com/adachi6k/SoundV/releases/download/v0.2.0/soundv.bin) をホストから転送し、CPUを起動してください。検査・配布用の [`soundv.elf`](https://github.com/adachi6k/SoundV/releases/download/v0.2.0/soundv.elf) と [SHA256SUMS](https://github.com/adachi6k/SoundV/releases/download/v0.2.0/SHA256SUMS) も[リリースページ](https://github.com/adachi6k/SoundV/releases/tag/v0.2.0)から取得できます。
+
+**v0.1.xからの移行**にはFPGAの再合成とホスト側の更新が必要です。[移行ガイド](docs/migration.md)でRAM容量とコマンドの変更点を確認してください。
 
 既定は[Goma LM v0.2.1](https://github.com/adachi6k/goma-lm/tree/v0.2.1/target/small)の2ポート**Small DSP**です。外部RTL依存はこのCPUだけです。32 KiBにコード・状態・25,624バイトのバンク・スタックを収めます。独自ファームウェア向けの[CPU・RAM設定](rtl/README.ja.md)もあります。
+
+以下はソースから音源を再生成する場合の手順です。
 
 ```sh
 sudo apt-get install -y verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf

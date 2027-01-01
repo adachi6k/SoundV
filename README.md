@@ -1,6 +1,6 @@
 # SoundV
 
-[日本語](README.ja.md) · [Watch the demo](docs/audio/demo.mp4?raw=true) · [Listen to the MP3](docs/audio/demo.mp3?raw=true) · [Connect your FPGA](#connect-your-fpga) · [Apache-2.0](LICENSE)
+[日本語](README.ja.md) · [Download v0.2.0 (ZIP)](https://github.com/adachi6k/SoundV/releases/download/v0.2.0/soundv-v0.2.0.zip) · [Watch the demo](docs/audio/demo.mp4?raw=true) · [Listen to the MP3](docs/audio/demo.mp3?raw=true) · [Connect your FPGA](#connect-your-fpga) · [Apache-2.0](LICENSE)
 
 <img align="right" width="124" src="docs/images/soundv-mascot.png" alt="Goma wearing orange headphones">
 
@@ -49,9 +49,13 @@ Play **`build/standard/mix.wav`** or open `bgm.wav` in the same folder to hear j
 
 ![Host commands, shared RAM, Small DSP and the stereo output](docs/images/soundv.svg)
 
-Build from this checkout for the standard engine. The published v0.1.1 IP predates this configuration. [Upgrading an existing project](docs/migration.md) covers the new defaults and incompatible command words.
+[Download SoundV v0.2.0 (ZIP)](https://github.com/adachi6k/SoundV/releases/download/v0.2.0/soundv-v0.2.0.zip) for the single-file RTL, standard firmware, C host headers and integration notes. Synthesize just [`soundv.sv`](https://github.com/adachi6k/SoundV/releases/download/v0.2.0/soundv.sv). With the CPU stopped, upload [`soundv.bin`](https://github.com/adachi6k/SoundV/releases/download/v0.2.0/soundv.bin) through the host port, then start the CPU. The [release page](https://github.com/adachi6k/SoundV/releases/tag/v0.2.0) also provides [`soundv.elf`](https://github.com/adachi6k/SoundV/releases/download/v0.2.0/soundv.elf) for validation and distribution and [SHA256SUMS](https://github.com/adachi6k/SoundV/releases/download/v0.2.0/SHA256SUMS) for verification.
+
+**Upgrading from v0.1.x** requires FPGA resynthesis and host changes. See the [migration guide](docs/migration.md) for RAM sizing and incompatible commands.
 
 The default is dual-port **Small DSP** from [Goma LM v0.2.1](https://github.com/adachi6k/goma-lm/tree/v0.2.1/target/small), the only external RTL dependency. The 32 KiB includes code, state, a 25,624-byte bank and stack. For custom firmware, [other CPU and RAM configurations](rtl/README.md#cpu-options) are available.
+
+To rebuild the firmware from source, run the following commands.
 
 ```sh
 sudo apt-get install -y verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf
