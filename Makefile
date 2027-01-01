@@ -15,6 +15,8 @@ test: build/screen/tables.h | build
 	build/test-host
 	$(CC) $(CFLAGS) -DSV_RAM_KIB=32 tests/test_host.c -o build/test-host-32
 	build/test-host-32
+	$(CC) $(CFLAGS) tests/test_d2.c src/d2.c -o build/test-d2
+	build/test-d2
 	$(CC) $(CFLAGS) tests/test_mixer.c src/mixer.c -o build/test
 	build/test
 	$(CC) $(CFLAGS) -Ibuild/screen tests/test_synth.c src/mixer.c src/synth.c -o build/test-synth
@@ -200,3 +202,5 @@ ram-test: audio-area
 	yosys -q -p 'read_json $(RAM_AREA)/sound.json; write_verilog -noattr $(RAM_DIR)/net.v'
 	iverilog -g2012 -s ram_tb -Pram_tb.WORDS=$$((256 * $(RAM_KIB))) -Pram_tb.CLOCK_KHZ=$(or $(CLOCK_KHZ),50000) -o $(RAM_DIR)/sim tests/ram_tb.sv $(RAM_DIR)/net.v "$(GOWIN_SIM)"
 	vvp $(RAM_DIR)/sim +image=$(RAM_DIR)/image.hex
+
+include bench/d2/build.mk

@@ -155,6 +155,14 @@ state while keeping the bank in RAM.
 - [Host API](src/soundv_host.h) and [fault recovery](rtl/README.md#host-recovery)
 - [Write your own firmware](examples/minimal/README.md#write-your-own-firmware)
 
+### D2 for 32 KiB Small DSP
+
+[Build and test D2](docs/d2.md) with `make lm` and `make d2-test`.
+This optional engine mixes six FM voices, four PCM drums, four prioritized
+effect lanes and a stereo delay return. The test bank contains diagnostic
+patterns. Use `make d2 D2_BANK=/path/to/input.bank` to package a D2 bank.
+The following specifications refer to the original game demo.
+
 ## Audio specifications
 
 The default game build shares 16 KiB of RAM between code,

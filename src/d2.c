@@ -1,0 +1,140 @@
+#include "d2.h"
+#include "d2_effects.h"
+#include "d2_mix.h"
+
+static uint32_t phase[6], step[6], gain[6], sharp, flat;
+static unsigned row, remaining, playing, kick, snare, hat, crash;
+static int16_t delay[D2_DELAY];
+static unsigned cursor;
+
+void d2_command(uint32_t word) {
+  switch (word >> 24) {
+  case 1:
+    row = remaining = 0;
+    kick = snare = hat = crash = 65536;
+    playing = 1;
+    break;
+  case 2:
+    playing = 0;
+    break;
+  case 3:
+    trigger(word & 255);
+    break;
+  case 5:
+    playing = 1;
+    break;
+  }
+}
+
+static void advance(const D2Bank *b) {
+  const uint8_t *r = b->rows[row];
+  row = (row + 1) & (D2_ROWS - 1);
+  for (int i = 0; i < 6; i++) {
+    unsigned note = r[i];
+    if (note == 255)
+      continue;
+    if (!note) {
+      gain[i] = reduce(gain[i], 2);
+      continue;
+    }
+    step[i] = b->pitch[note];
+    gain[i] = 32000 * 65537u;
+  }
+  if (r[6] & 1)
+    kick = 0;
+  if (r[6] & 2)
+    snare = 0;
+  if (r[6] & 4)
+    hat = 0;
+  if (r[6] & 8)
+    crash = 0;
+}
+
+static inline uint32_t wave(const D2Bank *b, unsigned voice, uint32_t p) {
+  return wave_at(b->wave, voice * 128 + (p >> 25));
+}
+static inline Mix fm(const D2Bank *b) {
+  uint32_t p = (phase[0] += step[0]);
+  int a = sine_at(b->sine, (p * 3) >> 24);
+  int m = sine_at(b->sine, ((p >> 23) + (a >> 2)) & 255);
+  int n = sine_at(b->sine, ((p >> 24) + (m >> 2)) & 255);
+  uint32_t lead = p + ((uint32_t)((n + m) * (int)(gain[0] >> 16)) << 7);
+  sharp += step[0] + (step[0] >> 8);
+  flat += step[2] - (step[2] >> 7);
+  Mix sum = {0};
+  sum = accumulate(sum, wave(b, 0, lead), gain[0]);
+  sum = accumulate(sum, wave(b, 0, sharp), reduce(gain[0], 2));
+  sum = accumulate(sum, wave(b, 2, flat), reduce(gain[2], 1));
+  gain[0] = decay(gain[0], 14);
+// Fixed shifts let the compiler interleave independent wave loads and gains.
+#define VOICE(i, d)                                                            \
+  do {                                                                         \
+    phase[i] += step[i];                                                       \
+    sum = accumulate(sum, wave(b, i, phase[i]), gain[i]);                      \
+    gain[i] = decay(gain[i], d);                                               \
+  } while (0)
+  VOICE(1, 13);
+  VOICE(2, 12);
+  VOICE(3, 12);
+  VOICE(4, 13);
+  VOICE(5, 13);
+#undef VOICE
+  return sum;
+}
+
+uint32_t d2_frame(const D2Bank *b) {
+  int l = 0, r = 0;
+  if (playing) {
+    if (!remaining) {
+      advance(b);
+      remaining = D2_PERIOD;
+    }
+    --remaining;
+    Mix sum = fm(b);
+#if defined(__riscv) && !defined(D2_SCALAR)
+    l = left(sum);
+    r = right(sum);
+#else
+    l = sum.l;
+    r = sum.r;
+#endif
+    int old = delay[cursor];
+    delay[cursor] = (l + r) >> 1;
+    cursor = wrap(cursor + 1, D2_DELAY);
+    l += old >> 3;
+    r += old >> 2;
+    int width = ((l - r) * 3) >> 4;
+    l += width;
+    r -= width;
+    int mid = 0, metal = 0;
+    if (kick < 2 * sizeof b->kick)
+      mid += b->kick[kick++ >> 1] * 76;
+    if (snare < 2 * sizeof b->snare)
+      mid += b->snare[snare++ >> 1] * 68;
+    if (hat < 2 * sizeof b->hat)
+      metal += b->hat[hat++ >> 1] * 20;
+    if (crash < 2 * sizeof b->crash)
+      metal += b->crash[crash++ >> 1] * 21;
+    l += mid + metal;
+    r += mid + ((metal * 3) >> 2);
+  }
+  int se = (effect_frame(b) * 5) >> 3;
+  return output(((l * 5) >> 3) + se, ((r * 5) >> 3) + se);
+}
+
+#ifdef __riscv
+__attribute__((externally_visible)) void start(void) {
+  volatile uint32_t *io = (volatile uint32_t *)0x10000000;
+  extern const D2Bank bank;
+  seed = 137;
+  for (;;) {
+    unsigned status = io[0];
+    if (status) {
+      if (status & 1)
+        continue;
+      d2_command(io[1]);
+    }
+    io[2] = d2_frame(&bank);
+  }
+}
+#endif

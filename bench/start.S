@@ -1,7 +1,11 @@
 .section .init,"ax"
 .global _start
 _start:
+#ifdef SV_STACK_TOP
+  li sp, SV_STACK_TOP
+#else
   li sp, 0x80004000
+#endif
 #ifdef SV_CLEAR_BSS
   # CONTROL restarts the CPU without clearing RAM. Leave the bank intact.
   la t0, __bss_start
