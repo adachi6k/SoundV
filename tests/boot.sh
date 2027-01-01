@@ -29,5 +29,6 @@ for profile in small small-dsp small-32 small-dsp-32; do
     "${cross}objcopy" -O binary "$dir/cpu.elf" "$dir/cpu.bin"
     verilator --cc --exe --build -j 4 --top soundv -GCLOCK_KHZ=27000 \
         -CFLAGS "-DSV_RAM_KIB=$kib -DTEST_DUAL=$dual" --Mdir "$dir" "$@" "${rtl[@]}" "$PWD/tests/boot.cpp"
-    "$dir/Vsoundv" "$dir/cpu.bin"
+    python3 bench/image.py "game$kib" build/game/game.bin "$dir/game.svi"
+    "$dir/Vsoundv" "$dir/cpu.bin" "$dir/game.svi"
 done

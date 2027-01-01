@@ -204,3 +204,17 @@ ram-test: audio-area
 	vvp $(RAM_DIR)/sim +image=$(RAM_DIR)/image.hex
 
 include bench/d2/build.mk
+
+.PHONY: images image-test
+images: game d2
+	mkdir -p build/images
+	python3 bench/image.py game16 build/game/game.bin build/images/game16.svi
+	python3 bench/image.py game32 build/game/game.bin build/images/game32.svi
+	python3 bench/image.py d2 build/d2/audio.bin build/images/d2.svi
+
+image-test: images
+	python3 tests/image_cases.py
+	$(CC) $(CFLAGS) tests/test_image.c -o build/test-image16
+	build/test-image16
+	$(CC) $(CFLAGS) -DSV_RAM_KIB=32 tests/test_image.c -o build/test-image32
+	build/test-image32

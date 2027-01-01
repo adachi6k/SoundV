@@ -28,8 +28,8 @@ def scan(op, data=0, read=False):
 
 def image(path):
     b = path.read_bytes()
-    if not 0 < len(b) <= 16384 or b.startswith(b'\x7fELF'):
-        raise ValueError('expected 1..16384 bytes of flat firmware, not ELF')
+    if not 0 < len(b) <= 16384 or b.startswith((b'\x7fELF', b'SVI1')):
+        raise ValueError('expected 1..16384 bytes of flat firmware, not ELF or SVI1')
     return b.ljust((len(b)+3) & ~3, b'\0')
 
 

@@ -62,7 +62,7 @@ class LoaderTest(unittest.TestCase):
     def test_reject_invalid_and_pad_tail(self):
         with tempfile.TemporaryDirectory() as root:
             path = Path(root)/'test.bin'
-            for data in [b'', b'\x7fELF', bytes(16385)]:
+            for data in [b'', b'\x7fELF', b'SVI1', bytes(16385)]:
                 path.write_bytes(data)
                 with self.assertRaises(ValueError):
                     image(path)
