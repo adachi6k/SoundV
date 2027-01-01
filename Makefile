@@ -12,6 +12,7 @@ build/%.elf build/%.hex build/%.host &: Makefile bench/fixture.h src/mixer.c ben
 	$(CC) $(CFLAGS) -DCHANNELS=$* bench/main.c src/mixer.c -o build/$*.host
 test: build/screen/tables.h d2-scene-host-test | build
 	python3 -B tests/test_d2_audit.py
+	python3 -B tests/test_gowin_report.py
 	$(CC) $(CFLAGS) tests/test_host.c -o build/test-host
 	build/test-host
 	$(CC) $(CFLAGS) -DSV_RAM_KIB=32 tests/test_host.c -o build/test-host-32
