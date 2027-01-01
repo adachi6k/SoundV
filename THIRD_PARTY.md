@@ -5,13 +5,13 @@ external RTL used by the standalone IP.** The single-file release includes it.
 
 | What you use | What you need |
 |---|---|
-| [Released `soundv.sv`](https://github.com/adachi6k/SoundV/releases/tag/v0.1.1) | A SystemVerilog toolchain. The file contains the CPU and SoundV peripherals. Load firmware separately. |
+| [Released `soundv.sv`](https://github.com/adachi6k/SoundV/releases/tag/v0.2.0) | A SystemVerilog toolchain. The file contains the CPU and SoundV peripherals. Load firmware separately. |
 | [RTL source tree](rtl/README.md) | Run `make lm` to fetch and verify Goma LM. |
 | Host tests and WAV demo | A C compiler, Make and Python 3. No RTL checkout is needed. |
 
 ## RTL in current source builds
 
-The published SoundV v0.1.1 file embeds Goma LM v0.1.1. The following pin applies to new builds.
+SoundV v0.2.0 embeds the Goma LM revision below. SoundV v0.1.1 embedded Goma LM v0.1.1.
 
 [Goma LM v0.2.1](https://github.com/adachi6k/goma-lm/tree/v0.2.1/target/small)
 is pinned to `6609c78cbab3ab5ed672f0f11bb1ff60cc94d5dd` in [rtl/lm.env](rtl/lm.env).
