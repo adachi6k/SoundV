@@ -2,6 +2,8 @@
 from pathlib import Path
 import struct
 import subprocess
+import tempfile
+import os
 import sys
 import zlib
 
@@ -198,6 +200,11 @@ def cases(profile):
         fields[7] = 1
         PHDR.pack_into(bad, samples, *fields)
         damaged[name] = bad
+    pos, _ = section(data, b".note.soundv")
+    for label, field in (("note-address", 12), ("note-alignment", 32)):
+        bad = bytearray(data)
+        struct.pack_into("<I", bad, pos + field, 1)
+        damaged[label] = bad
     attribute_cases(data, damaged)
     if profile == "d2":
         marker_collision(data, raw, sound, bank, length)
@@ -209,6 +216,8 @@ def cases(profile):
         "generation": "incompatible generation or capacity",
         "capacity": "incompatible generation or capacity",
         "crc": "RAM CRC mismatch",
+        "note-address": "invalid NOTE",
+        "note-alignment": "invalid NOTE",
         "arch": "unexpected compiler ISA",
         "attr-alias": "invalid ISA attributes",
         "attr-extra-a": "invalid ISA attributes",
@@ -225,6 +234,20 @@ def cases(profile):
 
 for key in PROFILES:
     cases(key)
+
+# A game reference is shorter than the padded output. Never overwrite it.
+with tempfile.TemporaryDirectory(dir="build") as tmp:
+    reference = Path(tmp) / "reference.bin"
+    original = Path("build/game/game.bin").read_bytes()
+    reference.write_bytes(original)
+    alias = Path(tmp) / "alias.bin"
+    os.link(reference, alias)
+    for dest in (reference, alias):
+        result = subprocess.run([sys.executable, bench / "image.py", "game16",
+                                 root / "game16.elf", dest, "--cpu", "small",
+                                 "--compare", reference], capture_output=True)
+        assert result.returncode and b"same input and output" in result.stderr
+        assert reference.read_bytes() == original
 
 # Exercise the existing 16 KiB receiver protocol without a board.
 game = extract((root / "game16.elf").read_bytes(), "game16", SMALL)

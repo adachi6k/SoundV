@@ -135,7 +135,8 @@ def extract(elf, profile, available):
             check_other_notes(elf[off:off + size])
         if label == b".note.soundv":
             require(crc is None and typ == 7 and size == NOTE.size and
-                    flags == 0 and off >= samples[1] + length, "invalid NOTE")
+                    flags == 0 and addr == 0 and alignment == 4 and off % 4 == 0 and
+                    off >= samples[1] + length, "invalid NOTE")
             *meta, crc = NOTE.unpack_from(elf, off)
             require(meta == [7, 12, 1, b"SoundV\0\0", generation, capacity],
                     "incompatible generation or capacity")
@@ -175,7 +176,9 @@ if __name__ == "__main__":
         data = extract(args.source.read_bytes(), args.profile, CPUS[args.cpu])
         if args.compare:
             check_reference(data, args.profile, args.compare.read_bytes())
-        require(args.output.resolve() != args.source.resolve(), "same input and output")
+        for source in (args.source, args.compare):
+            if source and args.output.exists():
+                require(not args.output.samefile(source), "same input and output")
     except ValueError as error:
         parser.error(str(error))
     args.output.write_bytes(data)

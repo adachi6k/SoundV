@@ -117,7 +117,7 @@ the read-only bank in the table above. The PC checks addresses, lengths,
 alignment and file ranges before copying the file-backed bytes into
 zeroed RAM. This fills BSS, gaps and the stack reservation with zeros.
 
-The only SoundV-specific metadata is a non-allocated SHT_NOTE section
+The SoundV metadata uses a non-allocated, four-byte aligned SHT_NOTE section at address zero
 named `.note.soundv`. Its owner is `SoundV` (7 bytes including NUL, padded
 to 8), type 1. The 12-byte descriptor contains three little-endian uint32
 values in order, generation, RAM capacity in bytes and CRC-32 of the
