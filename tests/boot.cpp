@@ -52,8 +52,7 @@ static std::vector<uint32_t> listen(bool silent) {
     check(!(dut.status & 8), "unexpected fault");
     if (dut.sample_valid) {
       if (silent && frames.empty())
-        printf("First game PCM %d clocks after RUN
-", i + 1);
+        printf("First game PCM %d clocks after RUN\n", i + 1);
       frames.push_back(dut.sample);
       if (previous >= 0)
         check(i - previous == 562 || i - previous == 563,
