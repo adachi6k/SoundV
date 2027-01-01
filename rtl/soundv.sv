@@ -3,7 +3,8 @@
 `include "obi_pkg.sv"
 module soundv #(
     parameter int unsigned CLOCK_KHZ = 50000,
-    parameter bit SMALL_DSP = 1
+    parameter bit SMALL_DSP = 1,
+    parameter int unsigned RAM_KIB = 16
 ) (
     input logic clk, rst, host_we,
     input logic [4:0] host_addr,
@@ -14,11 +15,21 @@ module soundv #(
     if (CLOCK_KHZ < 48 || CLOCK_KHZ > 65536) begin : invalid_clock
         initial $error("CLOCK_KHZ must be between 48 and 65536");
     end
+    if (RAM_KIB != 16 && RAM_KIB != 32) begin : invalid_ram
+        initial $error("RAM_KIB must be 16 or 32");
+    end
+    localparam int unsigned AW = RAM_KIB == 32 ? 13 : 12;
+    localparam int unsigned WORDS = 1 << AW;
+    localparam logic [31:0] RAM_BASE = 32'h8000_0000;
+    function automatic logic in_ram(input logic [31:0] addr);
+        return addr[31:AW+2] == RAM_BASE[31:AW+2];
+    endfunction
+
     obi_pkg::obi_req_t bus;
     obi_pkg::obi_resp_t resp;
     logic run, valid, playing, fault, ram_result;
     logic [31:0] data, ram_data, instruction, commands [0:3], samples [0:7];
-    logic [12:0] upload;
+    logic [AW:0] upload; // Extra bit marks a full upload without wrapping.
     logic [2:0] cr, cw;
     logic [3:0] pr, pw;
     logic [15:0] phase;
@@ -35,11 +46,11 @@ module soundv #(
     localparam logic [15:0] threshold = 16'(CLOCK_KHZ - 48);
     wire tick = playing && phase >= threshold;
     wire pop = tick;
-    wire local_ram = fire && bus.a.addr[31:14] == 18'h20000;
-    wire loading = !rst && !run && host_we && host_addr == 16 && upload < 4096;
-    wire [11:0] idx = loading ? upload[11:0] : bus.a.addr[13:2];
+    wire local_ram = fire && in_ram(bus.a.addr);
+    wire loading = !rst && !run && host_we && host_addr == 16 && !upload[AW];
+    wire [AW-1:0] idx = loading ? upload[AW-1:0] : bus.a.addr[AW+1:2];
     logic fetch_fault, collision, fetch;
-    logic [11:0] word_index;
+    logic [AW-1:0] word_index;
     wire [3:0] mask = loading ? 4'hf : local_ram && bus.a.we && !collision ? bus.a.be : 0;
     wire [31:0] wdata = loading ? host_wdata : bus.a.wdata;
 
@@ -53,8 +64,8 @@ module soundv #(
         obi_pkg::obi_resp_t iresp;
         logic fetch_valid;
         assign fetch = active && ibus.req;
-        assign word_index = ibus.a.addr[13:2];
-        assign fetch_fault = fetch && ibus.a.addr[31:14] != 18'h20000;
+        assign word_index = ibus.a.addr[AW+1:2];
+        assign fetch_fault = fetch && !in_ram(ibus.a.addr);
         // A fetch and a store to the same physical word are outside LM's
         // contract. Suppress the entire store, even for a single byte.
         assign collision = fetch && local_ram && bus.a.we && word_index == idx;
@@ -77,7 +88,7 @@ module soundv #(
     // Keep the enable local to each byte RAM. A store holds the data
     // output, avoiding read-before-write mode on GW5AST dual-port RAM.
     for (genvar i = 0; i < 4; ++i) begin : gen_ram
-        logic [7:0] ram [0:4095];
+        logic [7:0] ram [0:WORDS-1];
         always_ff @(posedge clk) begin
             if (mask[i]) ram[idx] <= wdata[8*i+:8];
             else ram_data[8*i+:8] <= ram[idx];
@@ -105,9 +116,9 @@ module soundv #(
             sample <= 0;
         end else begin
             if (host_we && host_addr == 12) begin
-                if (run || host_wdata >= 16384 || host_wdata[1:0] != 0)
+                if (run || host_wdata >= WORDS * 4 || host_wdata[1:0] != 0)
                     fault <= 1;
-                else upload <= host_wdata[14:2];
+                else upload <= {1'b0, host_wdata[AW+1:2]};
             end
             if (loading) upload <= upload + 1;
             else if (host_we && host_addr == 16) fault <= 1;

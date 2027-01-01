@@ -10,7 +10,7 @@ or add effects without rebuilding the FPGA bitstream.
 
 **Experimental project.** See the [design goals and comparison with dedicated audio RTL](docs/vision.md).
 
-**48 kHz stereo · 16-bit PCM · 16 KiB RAM**
+**48 kHz stereo · 16-bit PCM · 16 or 32 KiB RAM**
 
 ![SoundV signal path from host and RAM through Goma LM to the 48 kHz stereo PCM output](docs/images/soundv.svg)
 
@@ -71,8 +71,10 @@ is the only external RTL dependency. SoundV uses the official Small file list.
 No submodules, ScreenV checkout or board tools are required.
 
 **Current source defaults to dual-port Small DSP.** Instruction fetch and
-data access can run together in the same 16 KiB. Select `SMALL_DSP=0`
+data access can run together in one shared RAM. Select `SMALL_DSP=0`
 for single-port Small. See [CPU options](rtl/README.md#cpu-options).
+RAM defaults to 16 KiB. For 32 KiB, set `RAM_KIB=32` on the IP and compile
+the host with `-DSV_RAM_KIB=32`. See [RAM sizing](rtl/README.md#ram-sizing).
 Build from source for these options. The v0.1.1 download predates them.
 
 **Upgrading a Gowin design from v0.1.0?** Replace the entire single file or
@@ -155,7 +157,7 @@ state while keeping the bank in RAM.
 
 ## Audio specifications
 
-The Goma LM processor shares 16 KiB of RAM between code,
+The default game build shares 16 KiB of RAM between code,
 samples, state and stack. Firmware determines the instruments and voice
 counts. The [benchmark firmware](src/synth.c) runs the following together.
 

@@ -1,25 +1,27 @@
 `timescale 1ns/1ps
-module ram_tb;
+module ram_tb #(parameter WORDS = 4096, parameter CLOCK_KHZ = 50000);
     reg clk = 0, rst = 1, host_we = 0, gsri = 0;
     reg [4:0] host_addr = 0;
-    reg [31:0] host_wdata = 0, image [0:4095];
+    reg [31:0] host_wdata = 0, image [0:WORDS-1];
     wire [31:0] status, sample;
     wire sample_valid;
     GSR GSR(.GSRI(gsri));
     soundv dut(.*);
-    always #10 clk = ~clk;
+    always #(500000.0 / CLOCK_KHZ) clk = ~clk;
 
     integer i, n = 0;
     reg [31:0] want, base;
     initial begin
-        $readmemh("build/ram/image.hex", image);
+        string path;
+        if (!$value$plusargs("image=%s", path)) $fatal(1, "missing image");
+        $readmemh(path, image);
         repeat (5) @(negedge clk);
         gsri = 1;
         repeat (5) @(negedge clk);
         rst = 0;
         host_we = 1;
         host_addr = 16;
-        for (i = 0; i < 4096; i = i + 1) begin
+        for (i = 0; i < WORDS; i = i + 1) begin
             host_wdata = image[i];
             @(negedge clk);
         end
@@ -27,7 +29,7 @@ module ram_tb;
         host_wdata = 1;
         @(negedge clk);
         host_we = 0;
-        repeat (40000) begin
+        repeat (CLOCK_KHZ + 4096) begin
             @(negedge clk);
             if (status[3] !== 0) $fatal(1, "fault %h", status);
             if (sample_valid) begin

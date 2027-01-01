@@ -7,8 +7,8 @@ _start:
     li s2, 0x12345678
     li s3, 4
     li s4, 0x01010101
-    li s5, 0x1ffc
-    li s6, 0x2000
+    li s5, RAM_KIB * 512 - 4
+    li s6, RAM_KIB * 512
     j next
 report:
     lw t0, 0(s1)
@@ -40,17 +40,17 @@ next:
     call report
     sw s2, 0(s1)
     add s2, s2, s4
-    # Alternate strides 0x1ffc and 4 across the 8 KiB boundary.
+    # Check the first and last word of each half.
     add s1, s1, s5
     sub s5, s6, s5
     addi s3, s3, -1
     bnez s3, next
     li s1, 0x80000000
     call report
-    li s1, 0x80001ffc
+    li s1, 0x80000000 + RAM_KIB * 512 - 4
     call report
     addi s1, s1, 4
     call report
-    li s1, 0x80003ffc
+    li s1, 0x80000000 + RAM_KIB * 1024 - 4
     call report
 2:  j 2b

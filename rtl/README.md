@@ -3,7 +3,7 @@
 English · [日本語](README.ja.md) · [SoundV overview](../README.md)
 
 The top-level module [`soundv`](soundv.sv) includes a Goma LM
-processor, 16 KiB of RAM, command and PCM FIFOs, and a 48 kHz
+processor, 16 or 32 KiB of RAM, command and PCM FIFOs, and a 48 kHz
 sample timer. The host design handles HDMI or I²S output and any clock
 domain crossings.
 
@@ -62,7 +62,26 @@ Zmmul. SATI sets the sticky saturation flag (xsat, also accessible through
 xcsr). This is partial P support. Rebuild experimental binaries for these
 encodings. The existing game firmware works with either profile.
 
-Both use one 16 KiB image at `0x80000000`–`0x80003fff`. Upload only while
+## RAM sizing
+
+| `RAM_KIB` | CPU byte addresses | Last upload offset | Words | C host |
+| --- | --- | --- | ---: | --- |
+| 16 (default) | `0x80000000`–`0x80003fff` | `0x3ffc` | 4,096 | default |
+| 32 | `0x80000000`–`0x80007fff` | `0x7ffc` | 8,192 | `-DSV_RAM_KIB=32` |
+
+Use `soundv #(.CLOCK_KHZ(27000), .RAM_KIB(32))` for dual-port Small DSP
+with 32 KiB. Both ports see the same bytes with one-cycle responses.
+While running, only the CPU can access RAM. While stopped, the host owns
+the data port and fetch is idle. Reset stops the CPU and resets the
+upload cursor without clearing RAM. The cursor stops one word past the
+end. A further write sets FAULT and cannot wrap to word zero.
+
+Match the host build to the IP. Capacity is fixed at synthesis and is
+not reported in STATUS. The existing game linker script and board loader
+still target 16 KiB. A 32 KiB image needs its own linker layout and a host
+that transfers all 8,192 words including padding.
+
+Upload only while
 stopped. Keep code separate from writable data, including speculative
 fetches. In dual-port mode an out-of-range fetch sets FAULT. A simultaneous
 fetch and store to the same word sets FAULT and suppresses the entire store.
@@ -143,7 +162,7 @@ The [ScreenV example](../docs/screenv-audio.md) uses base address `0x10000200`.
 | `0x00` | Write | Stop with bit 0 clear or start with bit 0 set. Either write clears both FIFOs, the upload pointer, and the fault flag. |
 | `0x04` | Read | Map `status[31:0]` here. Bits 0 through 3 indicate running, command FIFO full, playing, and fault, respectively. |
 | `0x08` | Write | Queue one command while running and the four-word command FIFO has space. |
-| `0x0c` | Write | While stopped, select a word-aligned RAM byte offset from `0x0000` to `0x3ffc`. |
+| `0x0c` | Write | While stopped, select a word-aligned RAM byte offset from `0x0000` to `0x3ffc` or `0x7ffc` (32 KiB). |
 | `0x10` | Write | While stopped, upload one word and advance the pointer by four bytes. |
 
 ## Load firmware and receive audio
@@ -203,8 +222,8 @@ that command **before** waiting for playback.
 | `SV_RUNNING` / `SV_BAD_IMAGE` | Correct the upload sequence or image size before retrying. |
 
 Save `stage`, `words`, `status`, and `result` before recovery. For example,
-a 4,097th streamed word produces `SV_UPLOAD`, 4097, `0x8`, and `SV_FAULT`.
-`sv_load` rejects oversized images and pads valid images to 4,096 words.
+in the default 16 KiB configuration a 4,097th streamed word produces `SV_UPLOAD`, 4097, `0x8`, and `SV_FAULT`.
+`sv_load` rejects oversized images and pads valid images to `SV_RAM_WORDS` (4,096 or 8,192).
 For a custom transfer, call `sv_start_uploaded` with the attempted word count.
 Status detects access faults but cannot verify image contents.
 

@@ -9,7 +9,8 @@
 #include <vector>
 
 static Vsoundv dut;
-static std::array<uint32_t, 4096> image;
+static constexpr unsigned words = SV_RAM_WORDS;
+static std::array<uint32_t, words> image;
 
 static void check(bool ok, const char *message) {
   if (!ok) {
@@ -88,7 +89,7 @@ static const sv_io port = {status, write_port};
 static void recover() {
   auto r = sv_load(&port, image.data(),
                    (SV_ENGINE_BYTES + sizeof(SoundBank)) / 4, 32);
-  check(r.result == SV_OK && r.words == 4096, "game reload");
+  check(r.result == SV_OK && r.words == words, "game reload");
   check(sv_wait_playing(&port, 16000).result == SV_OK, "game startup");
   listen(true);
   check(sv_send(&port, SV_PLAY, 32).result == SV_OK, "game PLAY");
@@ -101,8 +102,8 @@ static void failures() {
   for (auto word : image)
     cycle(16, word);
   cycle(16, 0);
-  auto r = sv_start_uploaded(&port, 4097);
-  check(r.result == SV_FAULT && r.stage == SV_UPLOAD && r.words == 4097 &&
+  auto r = sv_start_uploaded(&port, words + 1);
+  check(r.result == SV_FAULT && r.stage == SV_UPLOAD && r.words == words + 1 &&
             r.status == 8 && dut.status == 8,
         "lost upload fault");
   recover();
@@ -148,6 +149,99 @@ static void failures() {
        "recovery");
 }
 
+// Verify ownership and address decoding through the public host interface.
+static void boundaries() {
+  constexpr unsigned bytes = words * 4;
+  constexpr uint32_t loop = 0x0000006f;
+  std::array<uint32_t, words> full{};
+  full.front() = loop;
+  full.back() = 0x12345678;
+  auto report = sv_load(&port, full.data(), words, 32);
+  check(report.result == SV_OK && report.words == words, "full host transfer");
+  cycle(0, 0);
+  cycle(12, bytes);
+  check(dut.status == 8, "one-past-end offset");
+  cycle(0, 0);
+  cycle(12, bytes - 4);
+  cycle(16, full.back());
+  check(!dut.status, "last word rejected");
+  cycle(16, 0);
+  check(dut.status == 8, "cursor wrapped");
+
+  // Execute from the second half, read the last word and emit it four times.
+  // A warm reset must preserve both RAM ports' contents.
+  cycle(0, 0);
+  cycle(16, bytes == 32768 ? 0x0000406f : 0x0000206f); // jal x0, bytes/2
+  cycle(12, bytes / 2);
+  cycle(16, 0x800002b7 + bytes); // lui t0, first address past RAM
+  cycle(16, 0xffc2a303);         // lw t1, -4(t0)
+  cycle(16, 0x100003b7);         // lui t2, 0x10000
+  for (int i = 0; i < 4; ++i)
+    cycle(16, 0x0063a423); // sw t1, 8(t2)
+  cycle(16, loop);
+  for (int attempt = 0; attempt < 2; ++attempt) {
+    cycle(0, 1);
+    int seen = 0;
+    for (int i = 0; i < 3000 && seen < 4; ++i) {
+      cycle();
+      check(!(dut.status & 8), "high address fault");
+      if (dut.sample_valid) {
+        check(dut.sample == 0x12345678, "high word aliased or overwritten");
+        ++seen;
+      }
+    }
+    check(seen == 4, "high code did not run");
+    dut.rst = 1;
+    cycle(16, 0);
+    check(!dut.status && !dut.sample_valid, "reset while running");
+    dut.rst = 0;
+  }
+
+  cycle(16, loop);
+  cycle(0, 1);
+  cycle(12, bytes - 4);
+  check(dut.status == 9, "running seek accepted");
+  cycle(0, 1);
+  cycle(16, 0);
+  check(dut.status == 9, "running upload accepted");
+
+  // Sweep six nearby words so exactly one byte store overlaps a fetch.
+  // In 32 KiB mode, repeat at the same offsets in the other bank to
+  // catch an alias in the physical word comparison.
+  if (TEST_DUAL) {
+    for (unsigned bank = 0; bank < bytes; bank += 16384) {
+      int hits = 0;
+      for (unsigned j = 2; j < 8; ++j) {
+        cycle(0, 0);
+        cycle(16, 0x800002b7 + bank); // lui t0, target bank
+        cycle(16, 0x00028023 | ((4 * j + 1) << 7)); // sb zero, offset(t0)
+        for (int i = 0; i < 15; ++i)
+          cycle(16, 0x00001037); // harmless even with byte 1 cleared
+        cycle(16, loop);
+        cycle(0, 1);
+        for (int i = 0; i < 40; ++i)
+          cycle();
+        hits += (dut.status & 8) != 0;
+      }
+      check(hits == (bank == 0 ? 1 : 0), "collision or bank alias");
+    }
+  }
+
+  // Illegal fetch, load and store just beyond the configured RAM.
+  for (uint32_t op : {0x00028067u, 0x0002a303u, 0x0002a023u}) {
+    cycle(0, 0);
+    cycle(16, 0x800002b7 + bytes);
+    cycle(16, op);
+    cycle(16, loop);
+    cycle(0, 1);
+    for (int i = 0; i < 48; ++i)
+      cycle();
+    check(dut.status == 9, "missing out-of-range fault");
+  }
+  cycle(0, 0);
+  printf("PASS %u words, ownership, upper-half execution, reset and bounds\n", words);
+}
+
 static void multiply(const char *path) {
   std::ifstream file(path, std::ios::binary);
   check(bool(file), "missing CPU probe");
@@ -180,6 +274,7 @@ int main(int argc, char **argv) {
   for (int i = 0; i < 8; ++i)
     cycle();
   dut.rst = 0;
+  boundaries();
   multiply(argv[1]);
   std::vector<uint32_t> intro;
   for (bool reload : {true, false, true}) {

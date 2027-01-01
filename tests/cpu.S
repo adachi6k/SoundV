@@ -16,8 +16,21 @@ _start:
     li t0, 6
     bne t1, t0, fail
 
+#ifdef RAM32
+    li a3, 0x80007ff8
+#else
     li a3, 0x80002000
+#endif
     sw a2, 4(a3)
+    lw t1, 4(a3)
+    bne t1, a2, fail
+    sb zero, 5(a3)
+    lw t1, 4(a3)
+    li t0, 0xffff00eb
+    bne t1, t0, fail
+    sh a2, 4(a3)
+    lw t1, 4(a3)
+    bne t1, a2, fail
     li a4, 1
 #ifdef SMALL_DSP
     .insn r 0x33, 4, 0x10, t0, a4, a3     # sh2add
