@@ -61,7 +61,7 @@ board I/O timing, hardware playback, or the maximum operating clock.
 These measurements use the v0.1.1 package rebuilt with Goma LM v0.1.1
 and the current package with Goma LM v0.2.1. The script checks the rebuilt baseline against its pinned SHA-256.
 The SHA-256 of the current package for these measurements is
-`7ef76dc1006327e4c79db9cae0d02ab7f6e7d5a58b79734a0ce4b51caef1346b`.
+`bba396298e04ed6f0ed17f04fa6198901f6c855303ffd45fd55df8b81e129130`.
 Each row represents one run with the settings above.
 
 | Run | Logic | LUT | FF | BSRAM | DSP | Fmax MHz | Setup ns | Hold ns | Analyzed paths |
@@ -70,6 +70,7 @@ Each row represents one run with the settings above.
 | small16 | 4510 | 3837 | 1815 | 12 | 4 | 50.361 | +17.180 | +0.175 | 4750 |
 | dsp16 | 5574 | 4831 | 1853 | 12 | 4 | 47.334 | +15.911 | +0.189 | 4996 |
 | dsp32 | 5374 | 4628 | 1854 | 20 | 4 | 50.073 | +17.066 | +0.189 | 5248 |
+| default32 | 5374 | 4628 | 1854 | 20 | 4 | 50.073 | +17.066 | +0.189 | 5248 |
 
 All five runs met setup and hold at 27 MHz. Moving from dsp16 to dsp32
 used eight additional BSRAM blocks with the same DSP count. Logic and
@@ -77,7 +78,7 @@ Fmax can change with placement and memory mapping.
 
 Each run reported EX2598 (mixed assignments, 3), EX3780 (initial values,
 2), EX3791 (width truncation, 7) and PR1014 (clock routing, 1).
-NL0002 counts for optimized-away instances were 43, 45, 41 and 41 in
+NL0002 counts for optimized-away instances were 43, 45, 41, 41 and 41 in
 table order. Review the log for the affected nets when changing RTL.
 
 ## Integration archive

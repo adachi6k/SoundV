@@ -20,7 +20,8 @@ The RTL job also runs [the diagnostic timing and PCM audit](d2-audit.md) and
 publishes its JSON report as `soundv-d2-audit`.
 `make check` includes the [host callback tests](../tests/test_host.c).
 The RTL job runs on pull requests, manual dispatch and pushes of `v*` tags.
-It runs `make pr-test` and `make package-test`. The `soundv-rtl` Actions
+It runs `make pr-test` and `make package-test`. The `soundv-standard` artifact provides the scene ELF, raw image and music audit JSON.
+The `soundv-rtl` Actions
 artifact contains the generated `soundv.sv`, `SHA256SUMS` and `COMMIT`.
 Attaching a file to a GitHub Release is a separate publication step.
 To enforce these checks at merge time, require the `rtl` job in the repository rules.

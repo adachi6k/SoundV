@@ -1,4 +1,5 @@
-// Standard SoundV scene firmware (generation 4). Include instead of game_audio.h.
+// Standard SoundV scene firmware (generation 4). Include instead of
+// game_audio.h.
 #pragma once
 #include "d2_host.h"
 
