@@ -14,9 +14,16 @@ cmp build/checked.bin build/d2/audio.bin
 ```
 
 For a local D2 bank, pass `D2_BANK=/path/to/music.bank` to make. Otherwise
-the D2 image uses the diagnostic bank. Distribute the ELF files under
-`build/images/` with their section tables and notes intact. Intermediate
-`engine.elf` files omit the bank and are unsuitable for loading.
+the D2 image uses the diagnostic bank. Distribute only these three files
+with their section tables and notes intact.
+
+- `build/images/game16.elf`
+- `build/images/game32.elf`
+- `build/images/d2.elf`
+
+Avoid recursive packaging. Older builds may still contain rejected test
+files in subdirectories of `build/images/`. Intermediate `engine.elf`
+files omit the bank and are unsuitable for loading.
 
 ## Choose the target independently
 
@@ -127,8 +134,9 @@ debug information or authenticate executable code. Use trusted releases.
 
 ## Regression data
 
-`make image-test` generates each positive ELF and at least 25 rejected variants
-under `build/images/<profile>/`. They cover mismatched generations,
+`make image-test` reads the positive ELF at `build/images/<profile>.elf`
+and writes rejected variants only to `build/tests/images/<profile>/`.
+These test-only files cover mismatched generations,
 capacity, machine and entry, malformed or overlapping segments, damaged
 code, bank and CRC, truncation and trailing bytes. Tests also remove each
 required feature independently and cross-check equal-capacity profiles.

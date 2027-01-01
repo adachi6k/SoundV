@@ -13,12 +13,51 @@ from image import BASE, DSP, EHDR, PHDR, PROFILES, SHDR, SMALL, check_reference,
 root = Path("build/images")
 
 
-def reject(data, profile, cpu):
+def reject(data, profile, cpu, reason=None):
     try:
         extract(data, profile, cpu)
-    except ValueError:
+    except ValueError as error:
+        if reason is not None:
+            assert str(error) == reason, (reason, str(error))
         return
     raise AssertionError(f"unexpected acceptance for {profile} / {cpu}")
+
+
+def section(data, label):
+    """Locate one section in a known-good linked ELF before mutation."""
+    header = EHDR.unpack_from(data)
+    shoff, count, names = header[6], header[12], header[13]
+    strings = SHDR.unpack_from(data, shoff + names * SHDR.size)
+    table = data[strings[4]:strings[4] + strings[5]]
+    for i in range(count):
+        pos = shoff + i * SHDR.size
+        fields = SHDR.unpack_from(data, pos)
+        if table.startswith(label + b"\0", fields[0]):
+            return pos, fields
+    raise AssertionError(f"missing section {label!r}")
+
+
+def metadata_offsets(data):
+    _, note = section(data, b".note.soundv")
+    _, attrs = section(data, b".riscv.attributes")
+    off = note[4]
+    assert struct.unpack_from("<III8s", data, off) == (7, 12, 1, b"SoundV\0\0")
+    arch = data.index(b"rv32i", attrs[4], attrs[4] + attrs[5])
+    return off + 20, arch
+
+
+def marker_collision(data, raw, sound, bank, length):
+    # Insert both markers in the final drum sample and keep the input valid.
+    marker = b"SoundV\0\0rv32i"
+    offset = length - len(marker)
+    changed = bytearray(data)
+    changed[sound + offset:sound + length] = marker
+    ram = bytearray(raw)
+    ram[bank + offset:bank + length] = marker
+    descriptor, arch = metadata_offsets(data)
+    struct.pack_into("<I", changed, descriptor + 8, zlib.crc32(ram))
+    assert extract(changed, "d2", DSP) == ram
+    assert metadata_offsets(changed) == (descriptor, arch)
 
 
 def lm_cases(data, damaged):
@@ -35,14 +74,8 @@ def lm_cases(data, damaged):
         reject(data, "d2", (DSP - {feature}) | {feature.replace("0.", "1.")})
     reject(data, "d2", (DSP - {"p@0.61:sati"}) | {"p@0.61"})
 
-    shoff = EHDR.unpack_from(data)[6]
-    sections = range(shoff, len(data), SHDR.size)
-    def is_lm(i):
-        _, typ, _, _, off, *_ = SHDR.unpack_from(data, i)
-        return typ == 7 and data[off + 12:off + 16] == b"LM\0\0"
-
-    pos, = (i for i in sections if is_lm(i))
-    name, typ, flags, addr, off, size, *_ = SHDR.unpack_from(data, pos)
+    pos, fields = section(data, b".note.lm.isa")
+    _, typ, flags, addr, off, size, *_ = fields
     assert (typ, flags, addr, size) == (7, 0, 0, 128)
     assert struct.unpack_from("<III4sI", data, off) == (3, 111, 1, b"LM\0\0", 1)
     for label, field, value in (
@@ -99,7 +132,7 @@ def cases(profile):
                      if PHDR.unpack_from(data, pos)[0] == 1]
     entry = PHDR.unpack_from(data, code)[1]
     sound = PHDR.unpack_from(data, samples)[1]
-    note = data.index(b"SoundV\0\0") + 8
+    note, arch = metadata_offsets(data)
     damaged = {"short": data[:-1], "trailing": data + b"\0",
                "missing-bank": data[:sound], "header": data[:51]}
     for name, pos in {
@@ -108,7 +141,7 @@ def cases(profile):
         "address": code + 12, "execute": code + 24, "code": entry,
         "bank": sound + length - 1, "bank-size": samples + 16,
         "note-owner": note - 8, "generation": note, "capacity": note + 4,
-        "crc": note + 8, "arch": data.index(b"rv32i"),
+        "crc": note + 8, "arch": arch,
     }.items():
         bad = bytearray(data)
         bad[pos] ^= 1
@@ -121,11 +154,19 @@ def cases(profile):
         PHDR.pack_into(bad, samples, *fields)
         damaged[name] = bad
     if profile == "d2":
+        marker_collision(data, raw, sound, bank, length)
         lm_cases(data, damaged)
-    out = root / profile
-    out.mkdir(exist_ok=True)
+    out = Path("build/tests/images") / profile
+    out.mkdir(parents=True, exist_ok=True)
+    reasons = {
+        "note-owner": "incompatible generation or capacity",
+        "generation": "incompatible generation or capacity",
+        "capacity": "incompatible generation or capacity",
+        "crc": "RAM CRC mismatch",
+        "arch": "unexpected compiler ISA",
+    }
     for name, bad in damaged.items():
-        reject(bad, profile, cpu)
+        reject(bad, profile, cpu, reasons.get(name))
         (out / f"{name}.elf").write_bytes(bad)
     print(f"PASS {profile} round trip and {len(damaged)} negative ELF fixtures")
 
