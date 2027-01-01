@@ -26,7 +26,14 @@ typedef struct {
   uint32_t status;
 } sv_report;
 
-enum { SV_RAM_WORDS = 4096 };
+// Match soundv.RAM_KIB at compile time. The port does not report capacity.
+#ifndef SV_RAM_KIB
+#define SV_RAM_KIB 16
+#endif
+#if SV_RAM_KIB != 16 && SV_RAM_KIB != 32
+#error "SV_RAM_KIB must be 16 or 32"
+#endif
+enum { SV_RAM_WORDS = SV_RAM_KIB * 256 };
 
 static inline sv_result sv_command_status(uint32_t status) {
   if (status & 8)

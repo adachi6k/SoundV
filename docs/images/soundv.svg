@@ -35,7 +35,7 @@
     <text x="811" y="115">PCM out</text>
     <g fill="#c4dbed" font-size="16" font-weight="normal">
       <text x="61" y="134">CPU / loader</text>
-      <text x="236" y="91">16 KiB · 2 ports</text>
+      <text x="236" y="91">16 / 32 KiB</text>
       <text x="236" y="178">4 words</text>
       <text x="439" y="137">Small DSP</text>
       <text x="627" y="152">8 frames</text>

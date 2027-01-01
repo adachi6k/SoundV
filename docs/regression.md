@@ -14,8 +14,8 @@ records the tag and the commit it resolves to. Setup rejects a different
 revision. The Verilator and Yosys paths both consume the same upstream
 `target/small/rtl.f`.
 
-Both source and packaged boot tests run at 27 MHz with single-port Small
-and default dual-port Small DSP. [The CPU probe](../tests/cpu.S) checks
+Both source and packaged boot tests run at 27 MHz with both RAM sizes
+on single-port Small and dual-port Small DSP. [The CPU probe](../tests/cpu.S) checks
 MUL, MULH, MULHSU and MULHU, a RAM round trip and PCM word `0x7fffffeb`.
 The DSP path also checks SH2ADD, CZERO.EQZ, LXSW, all five selected P
 operations and the saturation flag. A simulation monitor requires fetches
@@ -173,18 +173,29 @@ Verilog 12.0 and the GW1N simulation library from a local Gowin installation.
 Override the path with `make ram-test GOWIN_SIM=/path/to/gw1n/prim_sim.v`.
 The library (header version 1.9.20 here) stays outside SoundV.
 
-Run `make ram-test` for Small DSP and `make ram-test SMALL_DSP=0` for
-Small. Each run synthesizes a fresh GW1N netlist with `make audio-area`.
-The checker inspects eight 4096 × 4 blocks in `build/screen/sound.json`
-(DPB) or `build/screen-small/sound.json` (SP). Each byte enable controls
-two blocks. Only the low four bits of each data port carry a lane. The
-second DPB port must be read-only and have a separate fetch address.
+For a like-for-like dual-port run at 27 MHz use
 
-Icarus runs the entire mapped netlist at a simulated 50 MHz. The host
-uploads a stackless RV32I diagnostic in place of the game. It overwrites
-the reset vector after leaving it. Reload the image before restarting.
-The diagnostic writes distinct words at offsets 0x0000, 0x1ffc, 0x2000
-and 0x3ffc, then updates each byte and each aligned halfword in turn.
+```sh
+make ram-test CLOCK_KHZ=27000
+make ram-test CLOCK_KHZ=27000 RAM_KIB=32
+```
+
+The default timer setting without an override is 50 MHz. Add
+`SMALL_DSP=0` to select the shared-port CPU. The checker requires
+8 × 4096 × 4 or 16 × 8192 × 2 blocks, four independent byte enables,
+one common address per port, and no unused high output bits feeding logic.
+The second DPB port is read-only. The source and package tests separately
+check one-cycle responses, host ownership, reset, full upload and overflow,
+execution in the upper half, illegal accesses and fetch/store collisions.
+For 32 KiB they also distinguish equal offsets in opposite 16 KiB halves.
+Goma LM v0.2.0 limits store forwarding to the lower 16 KiB. The upper
+range is covered by the RAM tests without changing the upstream mask.
+
+Icarus runs the entire mapped netlist. The host uploads a stackless RV32I
+diagnostic. Reload before restarting because it overwrites its reset vector.
+It checks the first and last word of each half (offsets 0, 0x1ffc, 0x2000
+and 0x3ffc for 16 KiB or 0, 0x3ffc, 0x4000 and 0x7ffc for 32 KiB).
+Each location gets a word store, four byte stores and two halfword stores.
 The testbench checks all 32 bits after every store through the public PCM
 output. Four final reads check that the restored words remain distinct.
 This checks functional mapping without placement, timing or board I/O.

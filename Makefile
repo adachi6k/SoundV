@@ -13,6 +13,8 @@ build/%.elf build/%.hex build/%.host &: Makefile bench/fixture.h src/mixer.c ben
 test: build/screen/tables.h | build
 	$(CC) $(CFLAGS) tests/test_host.c -o build/test-host
 	build/test-host
+	$(CC) $(CFLAGS) -DSV_RAM_KIB=32 tests/test_host.c -o build/test-host-32
+	build/test-host-32
 	$(CC) $(CFLAGS) tests/test_mixer.c src/mixer.c -o build/test
 	build/test
 	$(CC) $(CFLAGS) -Ibuild/screen tests/test_synth.c src/mixer.c src/synth.c -o build/test-synth
@@ -186,11 +188,15 @@ lm:
 
 GOWIN_SIM ?= /opt/gowin_edu/IDE/simlib/gw1n/prim_sim.v
 .PHONY: ram-test
+RAM_KIB ?= 16
+RAM_SUFFIX = $(if $(filter 0,$(SMALL_DSP)),-small)$(if $(filter 32,$(RAM_KIB)),-32)
+RAM_DIR = build/ram$(RAM_SUFFIX)
+RAM_AREA = build/screen$(RAM_SUFFIX)
 ram-test: audio-area
-	python3 tests/mapped_ram.py $(or $(SMALL_DSP),1)
-	mkdir -p build/ram
-	$(CROSS)gcc -march=rv32i -mabi=ilp32 -nostdlib -Wl,-Ttext=0x80000000,--build-id=none tests/ram.S -o build/ram/ram.elf
-	$(CROSS)objcopy -O verilog --verilog-data-width=4 --change-addresses=-0x80000000 --pad-to=0x4000 build/ram/ram.elf build/ram/image.hex
-	yosys -q -p 'read_json build/screen$(if $(filter 0,$(SMALL_DSP)),-small)/sound.json; write_verilog -noattr build/ram/net.v'
-	iverilog -g2012 -s ram_tb -o build/ram/sim tests/ram_tb.sv build/ram/net.v "$(GOWIN_SIM)"
-	vvp build/ram/sim
+	python3 tests/mapped_ram.py $(or $(SMALL_DSP),1) $(RAM_KIB) $(RAM_AREA)
+	mkdir -p $(RAM_DIR)
+	$(CROSS)gcc -DRAM_KIB=$(RAM_KIB) -march=rv32i -mabi=ilp32 -nostdlib -Wl,-Ttext=0x80000000,--build-id=none tests/ram.S -o $(RAM_DIR)/ram.elf
+	$(CROSS)objcopy -O verilog --verilog-data-width=4 --change-addresses=-0x80000000 --pad-to=$$((1024 * $(RAM_KIB))) $(RAM_DIR)/ram.elf $(RAM_DIR)/image.hex
+	yosys -q -p 'read_json $(RAM_AREA)/sound.json; write_verilog -noattr $(RAM_DIR)/net.v'
+	iverilog -g2012 -s ram_tb -Pram_tb.WORDS=$$((256 * $(RAM_KIB))) -Pram_tb.CLOCK_KHZ=$(or $(CLOCK_KHZ),50000) -o $(RAM_DIR)/sim tests/ram_tb.sv $(RAM_DIR)/net.v "$(GOWIN_SIM)"
+	vvp $(RAM_DIR)/sim +image=$(RAM_DIR)/image.hex

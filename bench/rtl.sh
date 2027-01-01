@@ -75,9 +75,15 @@ sound-area)
         1) area=build/screen ;;
         *) echo "SMALL_DSP must be 0 or 1" >&2; exit 1 ;;
     esac
-    echo "SoundV SystemVerilog GW1N synthesis at CLOCK_KHZ=$khz SMALL_DSP=$dsp"
+    kib=${RAM_KIB:-16}
+    case "$kib" in
+        16) ;;
+        32) area=$area-32 ;;
+        *) echo "RAM_KIB must be 16 or 32" >&2; exit 1 ;;
+    esac
+    echo "SoundV SystemVerilog GW1N synthesis at CLOCK_KHZ=$khz SMALL_DSP=$dsp RAM_KIB=$kib"
     mkdir -p $area
-    "${SLANG_YOSYS:-$HOME/oss-cad-suite/bin/yosys}" -m slang -p "read_slang --top soundv --single-unit --allow-use-before-declare -G CLOCK_KHZ=$khz -G SMALL_DSP=$dsp $flags ${files[*]}; write_rtlil $area/sound.il" >$area/elab.log
+    "${SLANG_YOSYS:-$HOME/oss-cad-suite/bin/yosys}" -m slang -p "read_slang --top soundv --single-unit --allow-use-before-declare -G CLOCK_KHZ=$khz -G SMALL_DSP=$dsp -G RAM_KIB=$kib $flags ${files[*]}; write_rtlil $area/sound.il" >$area/elab.log
     yosys -p "read_rtlil $area/sound.il; $yosys_ram_fix synth_gowin -top soundv -json $area/sound.json; stat" >$area/synth.log
     tail -32 $area/synth.log ;;
 game)
