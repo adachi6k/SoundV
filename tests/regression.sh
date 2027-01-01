@@ -19,7 +19,11 @@ bash tests/standalone.sh
 echo "rtl-test 50 MHz, boot-test, game-test, example-test and d2-test 27 MHz"
 echo "Small core RV32I_Zmmul and core_dual DSP=1 (+Zba, Zicond, Zilx 0.9, five P 0.61 instructions)"
 make rtl-test boot-test game-test example-test d2-test d2-multi-test d2-scene-test d2-matrix d2-audit
-make -j2 standard-image image-test
+make -j3 standard-image standard-custom-image image-test
+cmp -n 6144 build/custom/soundv.bin build/standard/soundv.bin
+cmp -i 6144 build/custom/soundv.bin build/images/d2scene.bin
+make standard-custom-image D2_BANK=build/standard/source.bank D2_PLAN=build/standard/plan.json
+cmp build/custom/soundv.bin build/standard/soundv.bin
 cmp build/standard/soundv.bin build/standard/reference.bin
 make standard-audit standard-example-test
 sha256sum rtl/soundv.sv build/game/game.bin

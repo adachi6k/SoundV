@@ -22,6 +22,9 @@ cmp build/checked.bin build/standard/soundv.bin
 Distribute the ELF with its section tables and notes intact. Upload
 the checked 32,768-byte flat image, including padding, to 32 KiB Small DSP.
 
+For your own score, use [standard-custom-image](d2-multi.md#build) and
+the verified outputs in `build/custom/`. This supports room control.
+
 ## Diagnostic and compatibility builds
 
 `make images` and `make image-test` build and exercise the profile matrix.
@@ -34,7 +37,7 @@ bank, pass `D2_BANK=/path/to/music.bank` to those targets. See
 - `build/images/game32.elf`
 - `build/images/d2.elf`
 - `build/images/d2multi.elf`
-- `build/images/d2scene.elf` for [scene controls](d2-commands.md)
+- `build/images/d2scene.elf` for [scene controls](d2-commands.md) without ROOM
 
 Avoid recursive packaging. Older builds may still contain rejected test
 files in subdirectories of `build/images/`. Intermediate `engine.elf`

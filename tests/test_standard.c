@@ -1,4 +1,5 @@
-#include "d2_room.h"
+// Inspect the same internal state used by the standard C renderer.
+#include "d2.c"
 #include "soundv.h"
 #include <assert.h>
 
@@ -24,11 +25,46 @@ static void room_impulse(void) {
     if (i == 8192)
       assert((y >> 32) >= 750 && (y >> 32) <= 753);
   }
+  // The send stays enabled. Check the entire next delay period for both signs.
+  for (int sign = 1; sign >= -1; sign -= 2) {
+    for (int i = 0; i < 8; ++i)
+      room_frame(sign * 12000, sign * 12000);
+    for (int i = 0; i < 16 * 4096; ++i)
+      room_frame(0, 0);
+    for (int i = 0; i < 4096; ++i)
+      assert(room_frame(0, 0) == 0);
+  }
   room_target = 0;
   for (int i = 0; i < 1024; ++i)
     room_frame(0, 0);
   for (int i = 0; i < 8192; ++i)
     assert(room_frame(0, 0) == 0);
+}
+
+static void room_during_transition(void) {
+  static const D2Bank bank = {
+      .patterns = 1, .used = 1, .songs = {{256, 0, 1, 0}, {256, 0, 1, 0}}};
+  d2_command(0x01000000, &bank);
+  d2_frame(&bank);
+  d2_command(0x11000201, &bank); // Town at the next bar.
+  d2_frame(&bank);
+  d2_command(0x14000001, &bank);
+  assert(room_target == 128);
+  d2_frame(&bank);
+  d2_command(0x14000002, &bank);
+  assert(room_target == 128);
+  d2_frame(&bank);
+  d2_command(0x14000000, &bank);
+  assert(room_target == 0);
+  d2_frame(&bank);
+  d2_command(0x14000101, &bank);
+  assert(room_target == 0);
+  for (int i = 5; i < 16 * 256; ++i) {
+    d2_frame(&bank);
+    assert(song == 0 && pending == 0x11000201);
+  }
+  d2_frame(&bank);
+  assert(song == 1 && !pending && room_target == 0);
 }
 
 static void room_commands(void) {
@@ -51,6 +87,7 @@ _Static_assert(SV_RAM_WORDS == 8192, "default RAM capacity");
 int main(void) {
   room_commands();
   room_impulse();
+  room_during_transition();
   const sv_request commands[] = {{SV_OP_PLAY, 0, 0},
                                  {SV_OP_PAUSE, 0, 0},
                                  {SV_OP_RESUME, 0, 0},

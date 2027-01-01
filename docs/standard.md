@@ -9,9 +9,9 @@ supplies the actual audio sink.
 
 The standard mixer uses six phase-modulated parts, two detuned copies,
 four PCM drums and four effect lanes. Enable [underground reflections](d2-commands.md#room-control)
-while the music plays. With GCC 13.2 the firmware occupies 4,012 bytes
+while the music plays. With GCC 13.2 the firmware occupies 4,036 bytes
 of code and constants plus 1,424 bytes of BSS. The 6,144-byte engine area
-has 708 bytes free. The bank occupies 25,624 bytes and the stack reserves
+has 684 bytes free. The bank occupies 25,624 bytes and the stack reserves
 1,000 bytes. No FPGA logic changes are required for this firmware update
 on a matching 32 KiB Small DSP system.
 
@@ -63,6 +63,10 @@ change can be pending inside the engine. Song, scene and jingle IDs share
 eight slots. The demo assigns 0 to Skyline Ridge, 1 to Town and 2 to the
 jingle. A scene selects an arrangement, with no crossfade implied.
 
+To keep the standard mixer and supply your own score, follow the
+[custom bank instructions](d2-multi.md#build). Use the outputs from
+`build/custom/` in place of the demo files below.
+
 ## Integration
 
 1. Use [the RTL guide](../rtl/README.md) or the single-file synthesis
@@ -89,18 +93,18 @@ The host hashes cover continuous oscillator state across the loops. The two-loop
 
 A separate 12,000-frame RTL test uses the demo bank with repeated fire,
 room and scene changes, a boss explosion, a jingle, pause, resume and a warning. In a GCC 13.2 /
-Verilator 5.020 run at 27 MHz, the 11,999 FAST intervals averaged 447.772
-clocks and peaked at 1,297. The longest run above 562.5 clocks lasted three
+Verilator 5.020 run at 27 MHz, the 11,999 FAST intervals averaged 454.163
+clocks and peaked at 1,304. The longest run above 562.5 clocks lasted three
 frames. With normal consumption the minimum pre-pop occupancy was 5/8.
-The warning changed the output 5,171 clocks (191.519 µs) after the host
+The warning changed the output 5,163 clocks (191.222 µs) after the host
 write, measured against a second render omitting that warning. The
 deepest observed stack write was 72 bytes below the top of the 1,000-byte
 reservation. These values describe this workload. Compare
 [the synthetic regression](d2-audit.md) separately.
 
 The complete 21-second mix (1,008,000 stereo frames) matched the
-C reference in both RTL modes. FAST averaged 386.425 clocks, peaked at
-1,205 and exceeded the budget for at most one consecutive frame. The
+C reference in both RTL modes. FAST averaged 392.046 clocks, peaked at
+1,210 and exceeded the budget for at most one consecutive frame. The
 normal FIFO minimum before consumption was five. The deepest observed
 stack write was 72 bytes below the top in both modes.
 

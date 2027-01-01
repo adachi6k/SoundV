@@ -10,8 +10,8 @@ from d2_audit import check_samples, performance, probe, render, require
 
 BASE = Path("build/standard")
 OUT = BASE / "audit"
-MIX = "b2013c7a8966468305dd0ad7387d33be8938c311afd8166095602affcc784027"
-BGM = "d35f8ce997dc9c2d0f359d720201e514fa5071d33570fba969988fc44e32cd57"
+MIX = "55a6358375bd385e4e7f0216ed4a9d6f10f8372ba892ad670b862a9043a2009d"
+BGM = "425863440a32e0519122bc696cbb907dc23066bf5601c1ff769896b92492ebf0"
 
 
 LOOPS = [
