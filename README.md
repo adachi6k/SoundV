@@ -208,6 +208,10 @@ At 27 MHz its mean cost exceeds the available 562.5 cycles per frame.
 `make audio-test` measures 1,023 intervals per workload in Verilator,
 excluding timer waits. Load uses the mean cost at 48,000 frames/s.
 
+**GW5AST-138 Rev C.** [Compare four routed standalone builds](bench/gowin/README.md)
+at 27 MHz, including the 32 KiB Small DSP target for D2. The guide covers
+the timing constraints, warnings and verified integration archive.
+
 **GW1N synthesis.** These counts include the processor and SoundV peripherals.
 
 | Build | Timer setting | LUT1–4 | FF | ALU | MULT18X18 | RAM16SDP4 | SP |
@@ -216,7 +220,7 @@ excluding timer waits. Load uses the mean cost at 48,000 frames/s.
 | v0.1.1 | 50 MHz | 4,242 | 1,866 | 439 | 4 | 73 | 8 |
 
 The source and single-file builds gave identical counts. The timer setting specifies the intended
-input clock. Placement, timing and hardware playback remain unverified for this revision.
+input clock. Placement, timing and hardware playback were not measured for these GW1N builds.
 [Reproduce the synthesis](docs/regression.md#gw1n-synthesis) with
 `make audio-area CLOCK_KHZ=27000` or `make audio-area` for 50 MHz.
 The provisional 2,000 LUT target, Tang Nano 9K support, dedicated PCM

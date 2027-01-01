@@ -184,6 +184,9 @@ FM 6声、PCMドラム4種、優先度付き効果音4系統、左右で戻り�
 `make audio-test` でタイマー待ちを除き、Verilator上で各構成1,023区間を計測しました。
 負荷は48 kHz出力時の平均処理量から計算しています。
 
+**GW5AST-138 Rev C** では、D2用の32 KiB Small DSPを含む4構成を27 MHzで比較しました。
+[配置配線結果と統合手順](bench/gowin/README.md)に制約・警告と配布用ZIPの検査方法をまとめています。
+
 **GW1N向け合成**にはCPUとSoundVの周辺回路を含みます。
 
 | 版 | タイマー設定 | LUT1–4 | FF | ALU | MULT18X18 | RAM16SDP4 | SP |
@@ -192,7 +195,7 @@ FM 6声、PCMドラム4種、優先度付き効果音4系統、左右で戻り�
 | v0.1.1 | 50 MHz | 4,242 | 1,866 | 439 | 4 | 73 | 8 |
 
 分割ソースと単一ファイルで同じ結果です。
-周波数はタイマーの設定値です。現行版の配置配線、タイミング、実機再生は未検証です。
+周波数はタイマーの設定値です。このGW1N向け合成では配置配線、タイミング、実機再生は未検証です。
 [合成結果](docs/regression.md#gw1n-synthesis)を再現するには、27 MHzは `make audio-area CLOCK_KHZ=27000`、
 50 MHzは `make audio-area` を使います。暫定目標の2,000 LUT、Tang Nano 9K対応、
 専用PCM回路との比較、P拡張は[今後の課題](docs/roadmap.md)です。
