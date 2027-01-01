@@ -158,6 +158,7 @@ state while keeping the bank in RAM.
 ### D2 for 32 KiB Small DSP
 
 [Build and test D2](docs/d2.md) with `make lm` and `make d2-test`.
+Run `make d2-matrix` to isolate the effects of indexed loads and instruction scheduling.
 This optional engine mixes six FM voices, four PCM drums, four prioritized
 effect lanes and a stereo delay return. The test bank contains diagnostic
 patterns. Use `make d2 D2_BANK=/path/to/input.bank` to package a D2 bank.

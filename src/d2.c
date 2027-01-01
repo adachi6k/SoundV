@@ -3,7 +3,8 @@
 #include "d2_mix.h"
 
 static uint32_t phase[6], step[6], gain[6], sharp, flat;
-static unsigned row, remaining, playing, kick, snare, hat, crash;
+static unsigned row, remaining, kick, snare, hat, crash;
+static enum { STOPPED, PLAYING, PAUSED } playback;
 static int16_t delay[D2_DELAY];
 static unsigned cursor;
 
@@ -12,16 +13,18 @@ void d2_command(uint32_t word) {
   case 1:
     row = remaining = 0;
     kick = snare = hat = crash = 65536;
-    playing = 1;
+    playback = PLAYING;
     break;
   case 2:
-    playing = 0;
+    if (playback == PLAYING)
+      playback = PAUSED;
     break;
   case 3:
     trigger(word & 255);
     break;
   case 5:
-    playing = 1;
+    if (playback == PAUSED)
+      playback = PLAYING;
     break;
   }
 }
@@ -84,7 +87,7 @@ static inline Mix fm(const D2Bank *b) {
 
 uint32_t d2_frame(const D2Bank *b) {
   int l = 0, r = 0;
-  if (playing) {
+  if (playback == PLAYING) {
     if (!remaining) {
       advance(b);
       remaining = D2_PERIOD;
