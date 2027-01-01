@@ -152,6 +152,7 @@ Writing 0 then 1 to CONTROL restarts the engine and clears its playback
 state while keeping the bank in RAM.
 
 - [Game commands and argument ranges](examples/minimal/README.md#game-commands)
+- [RISC-V ELF32 distribution, raw RAM extraction and CRC checks](docs/image.md) with `make images` and `make image-test`
 - [Host API](src/soundv_host.h) and [fault recovery](rtl/README.md#host-recovery)
 - [Write your own firmware](examples/minimal/README.md#write-your-own-firmware)
 

@@ -160,7 +160,7 @@ check: test game-host
 package: lm
 	bash rtl/package.sh
 
-package-test: package game game-demo
+package-test: package game-images game-demo
 	verilator --binary -j 4 --Mdir build/release/obj --top tb_soundv build/release/soundv.sv tests/tb_soundv.sv
 	build/release/obj/Vtb_soundv
 	CROSS=$(CROSS) bash tests/boot.sh build/release build/release/soundv.sv
@@ -204,3 +204,5 @@ ram-test: audio-area
 	vvp $(RAM_DIR)/sim +image=$(RAM_DIR)/image.hex
 
 include bench/d2/build.mk
+
+include bench/image.mk
