@@ -20,7 +20,7 @@ $(IMG)/d2multi.elf: ENGINE = $(D2_STREAM_FLAGS) -DD2_MULTI bench/start.S src/d2_
 $(IMG)/d2multi.elf: RAW := build/d2/multi.bin
 $(IMG)/d2multi.elf: d2-multi
 
-$(IMG)/game16.elf $(IMG)/game32.elf $(IMG)/d2.elf $(IMG)/d2multi.elf: bench/image.S bench/image.mk bench/image.py
+$(IMG)/game16.elf $(IMG)/game32.elf $(IMG)/d2.elf $(IMG)/d2multi.elf: bench/image.S bench/image.mk bench/image.py | lm
 	mkdir -p $(IMG)
 	$(CROSS)gcc $(ENGINE) -DGENERATION=$(GEN) -DRAM_BYTES=$(RAM_BYTES) \
 	  -DRAM_CRC=$$(python3 -c 'import zlib; print(zlib.crc32(open("$(RAW)","rb").read().ljust($(RAM_BYTES), b"\0")))') \

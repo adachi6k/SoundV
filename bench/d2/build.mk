@@ -85,5 +85,5 @@ d2-multi: $(D2)/multi.elf $(D2_BANK)
 	$(CROSS)objcopy -O binary $< $(D2)/multi-code.bin
 	python3 -B bench/multi.py "$(D2_BANK)" $(D2)/multi-code.bin $(D2)/multi.bin $(if $(D2_PLAN),"$(D2_PLAN)")
 
-d2-multi-test: d2 d2-multi $(D2)/render $(D2)/render-multi d2-probe
-	python3 -B tests/d2_multi.py "$(D2_BANK)"
+d2-multi-test: $(D2)/fixture.bank d2 d2-multi $(D2)/render $(D2)/render-multi d2-probe
+	python3 -B tests/d2_multi.py "$(D2_BANK)" "$(D2_PLAN)"

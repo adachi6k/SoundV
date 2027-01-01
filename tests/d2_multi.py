@@ -1,5 +1,6 @@
 """Compare two complete wraps, independently expanded orders and RTL output."""
 from pathlib import Path
+import json
 import subprocess
 import sys
 
@@ -7,7 +8,11 @@ sys.path.insert(0, "bench")
 from multi import DEFAULT, pack, validate_multi
 
 root = Path("build/d2")
-raw = Path(sys.argv[1]).read_bytes()
+source = Path(sys.argv[1]).read_bytes()
+plan = json.loads(Path(sys.argv[2]).read_text()) if sys.argv[2] else DEFAULT
+custom = pack(source, plan)
+assert custom == (root / "multi.bin").read_bytes()[6144:31768]
+raw = (root / "fixture.bank").read_bytes()
 single = pack(raw, DEFAULT)
 
 
@@ -78,9 +83,27 @@ def image(bank):
 
 stress = Path("bench/d2/stress.txt").read_text()
 pcm = render(raw, 4022*9 + 1, stress, False)
-for label, path in [("single", root / "audio.bin"), ("shared", image(single))]:
+legacy = root / "legacy-test.bin"
+legacy.write_bytes((root / "audio.bin").read_bytes()[:6144] + raw + bytes(1000))
+for label, path in [("single", legacy), ("shared", image(single))]:
     print(label, flush=True)
     probe(path, pcm, 4022)
+
+# Check the actual requested order separately, even for silent sources.
+probe(root / "multi.bin", render(custom, 4096, stress))
+if not sys.argv[2] and source != raw:
+    assert render(custom, frames, play) == render(source, frames, play, False)
+
+# Inject an invalid reference after packing. The music must stop without
+# swallowing an active effect frame or shifting the lane clock.
+broken = bytearray(single)
+broken[708] = 58
+effect = "0 03000001\n"
+expected = render(single, 512, effect)
+assert any(expected[128:132])
+assert render(broken, 512, effect + "32 01000000\n") == expected
+probe(image(broken), expected)
+print("PASS supplied plan and uninterrupted effects on invalid pattern", flush=True)
 
 fast = pack(distinct, [dict(base, order=[0, 1], period=65535),
                        dict(other, period=256)])

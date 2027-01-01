@@ -114,12 +114,9 @@ static inline Mix fm(const D2Bank *b) {
 
 uint32_t d2_frame(const D2Bank *b) {
   int l = 0, r = 0;
+  if (playback == PLAYING && !remaining)
+    advance(b);
   if (playback == PLAYING) {
-    if (!remaining) {
-      advance(b);
-      if (!remaining)
-        return 0;
-    }
     --remaining;
     Mix sum = fm(b);
 #if defined(__riscv) && !defined(D2_SCALAR)
