@@ -125,7 +125,8 @@ sv_report switch_on_bar(const sv_io *io) {
 
 ## Verification
 
-Run `make test` for the host API and `make d2-scene-test` for the
+Both `make test` and `make check` run the host API and scene tests without
+RISC-V tools or Verilator. Run `make d2-scene-test` for the
 [scene regression](../tests/d2_scene.py). The host test uses distinguishable
 drum cursors to check exact boundaries and return positions. The RTL
 comparison uses synthetic data at 27 MHz and 48 kHz. It includes a burst

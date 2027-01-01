@@ -101,6 +101,10 @@ d2-scene: $(D2)/scene.elf $(D2_BANK)
 $(D2)/test-commands: $(D2_SRC) src/d2_sequence.h src/d2_scene.h tests/test_d2_commands.c | $(D2)
 	$(CC) $(CFLAGS) -DD2_MULTI -DD2_SCENES src/d2.c tests/test_d2_commands.c -o $@
 
-d2-scene-test: $(D2)/test-commands d2-scene $(D2)/render-scene $(D2)/fixture.bank d2-probe
+.PHONY: d2-scene-host-test
+d2-scene-host-test: $(D2)/test-commands $(D2)/render-scene $(D2)/fixture.bank
 	$(D2)/test-commands
+	python3 -B tests/d2_scene.py --host-only
+
+d2-scene-test: d2-scene-host-test d2-scene d2-probe
 	python3 -B tests/d2_scene.py

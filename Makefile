@@ -10,7 +10,7 @@ build/%.elf build/%.hex build/%.host &: Makefile bench/fixture.h src/mixer.c ben
 	$(CROSS)objcopy -O verilog --verilog-data-width=4 build/$*.elf build/$*.hex
 	sed -i 's/^@20000000/@00000000/' build/$*.hex
 	$(CC) $(CFLAGS) -DCHANNELS=$* bench/main.c src/mixer.c -o build/$*.host
-test: build/screen/tables.h | build
+test: build/screen/tables.h d2-scene-host-test | build
 	$(CC) $(CFLAGS) tests/test_host.c -o build/test-host
 	build/test-host
 	$(CC) $(CFLAGS) -DSV_RAM_KIB=32 tests/test_host.c -o build/test-host-32

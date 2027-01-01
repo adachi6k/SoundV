@@ -7,6 +7,7 @@ import sys
 sys.path.insert(0, "bench")
 from multi import pack
 
+host_only = sys.argv[1:] == ["--host-only"]
 root = Path("build/d2")
 raw = bytearray((root / "fixture.bank").read_bytes())
 # Kick cursor is audible, so a restart is distinguishable from a return.
@@ -71,6 +72,8 @@ def check_return(source, plan, start, expected):
     count = start + len(expected)
     actual = render(plan, count, source)
     assert actual[start:] == expected, plan
+    if host_only:
+        return
     ref = root / "return.raw"
     ref.write_bytes(struct.pack(f"<{count}I", *actual))
     image = root / "return.bin"
@@ -126,6 +129,8 @@ ref.write_bytes(struct.pack(f"<{count}I", *pcm))
 rails = sum(x in (-32768, 32767) for x, in struct.iter_unpack("<h", ref.read_bytes()))
 print(f"warning response {first-700} frames, rail samples {rails}", flush=True)
 assert rails == 0
+if host_only:
+    sys.exit(0)
 image = root / "scene-test.bin"
 image.write_bytes((root / "scene.bin").read_bytes()[:6144] + full + bytes(1000))
 for fast in ("1", "0"):
