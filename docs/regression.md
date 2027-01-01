@@ -8,11 +8,24 @@ artifact contains the generated `soundv.sv`, `SHA256SUMS` and `COMMIT`.
 Attaching a file to a GitHub Release is a separate publication step.
 To enforce these checks at merge time, require the `rtl` job in the repository rules.
 
-CI and local runs use [Goma LM v0.1.1](https://github.com/adachi6k/goma-lm/tree/v0.1.1/target/small)
+CI and local runs use [Goma LM v0.2.0](https://github.com/adachi6k/goma-lm/tree/v0.2.0/target/small)
 without submodules or private credentials. The [dependency pin](../rtl/lm.env)
 records the tag and the commit it resolves to. Setup rejects a different
 revision. The Verilator and Yosys paths both consume the same upstream
 `target/small/rtl.f`.
+
+Both source and packaged boot tests run at 27 MHz with single-port Small
+and default dual-port Small DSP. [The CPU probe](../tests/cpu.S) checks
+MUL, MULH, MULHSU and MULHU, a RAM round trip and PCM word `0x7fffffeb`.
+The DSP path also checks SH2ADD, CZERO.EQZ, LXSW, all five selected P
+operations and the saturation flag. A simulation monitor requires fetches
+concurrent with both a load and a store. Both profiles then run the same
+game boot, restart, reload and FIFO fault recovery tests.
+
+At 50 MHz with Yosys 0.70+post targeting GW1N, the single-port profile
+used 4,184 LUT1–4 and eight SP blocks. The dual-port DSP profile used
+5,062 LUT1–4 and eight DPB blocks. Both used four MULT18X18 cells.
+These are synthesis counts, not placed timing results.
 
 ## Reproduce locally
 
@@ -160,12 +173,12 @@ Verilog 12.0 and the GW1N simulation library from a local Gowin installation.
 Override the path with `make ram-test GOWIN_SIM=/path/to/gw1n/prim_sim.v`.
 The library (header version 1.9.20 here) stays outside SoundV.
 
-The target runs `make audio-area` and checks the actual `soundv` netlist in
-`build/screen/sound.json`. The four range warnings at `brams_map.v:114`
-come from expanding a four-bit input to the 32-bit SP port. Each of the
-eight 4096 × 4 SP blocks uses DI[3:0] and DO[3:0]. The out-of-range input
-bits are above bit 3. No logic consumes the upper outputs. Each byte
-enable controls two blocks sharing the same 12 address bits.
+Run `make ram-test` for Small DSP and `make ram-test SMALL_DSP=0` for
+Small. Each run synthesizes a fresh GW1N netlist with `make audio-area`.
+The checker inspects eight 4096 × 4 blocks in `build/screen/sound.json`
+(DPB) or `build/screen-small/sound.json` (SP). Each byte enable controls
+two blocks. Only the low four bits of each data port carry a lane. The
+second DPB port must be read-only and have a separate fetch address.
 
 Icarus runs the entire mapped netlist at a simulated 50 MHz. The host
 uploads a stackless RV32I diagnostic in place of the game. It overwrites

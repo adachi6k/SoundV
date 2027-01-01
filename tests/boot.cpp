@@ -42,7 +42,7 @@ static void restart(bool reload) {
   cycle(0, 1);
 }
 
-static std::vector<uint32_t> listen(bool silent) {
+static std::vector<uint32_t> listen(bool silent, bool after_run = false) {
   std::vector<uint32_t> frames;
   int previous = -1;
   unsigned audible = 0;
@@ -51,6 +51,8 @@ static std::vector<uint32_t> listen(bool silent) {
     cycle();
     check(!(dut.status & 8), "unexpected fault");
     if (dut.sample_valid) {
+      if (after_run && frames.empty())
+        printf("First game PCM %d clocks after RUN\n", i + 1);
       frames.push_back(dut.sample);
       if (previous >= 0)
         check(i - previous == 562 || i - previous == 563,
@@ -146,7 +148,30 @@ static void failures() {
        "recovery");
 }
 
-int main() {
+static void multiply(const char *path) {
+  std::ifstream file(path, std::ios::binary);
+  check(bool(file), "missing CPU probe");
+  cycle(0, 0);
+  uint32_t word;
+  while (file.read(reinterpret_cast<char *>(&word), sizeof word))
+    cycle(16, word);
+  check(file.eof() && !file.gcount() && !dut.status, "CPU probe upload");
+  cycle(0, 1);
+  unsigned frames = 0;
+  for (int i = 0; i < 6000; ++i) {
+    cycle();
+    check(!(dut.status & 8), "CPU probe fault");
+    if (dut.sample_valid) {
+      check(dut.sample == 0x7fffffeb, "CPU probe multiply result");
+      ++frames;
+    }
+  }
+  check(frames >= 4, "missing CPU probe result");
+  puts("PASS CPU probe multiply and RAM, PCM 7fffffeb");
+}
+
+int main(int argc, char **argv) {
+  check(argc == 2, "expected CPU probe path");
   std::ifstream file("build/game/game.bin", std::ios::binary);
   check(bool(file.read(reinterpret_cast<char *>(image.data()),
                        SV_ENGINE_BYTES + sizeof(SoundBank))),
@@ -155,10 +180,11 @@ int main() {
   for (int i = 0; i < 8; ++i)
     cycle();
   dut.rst = 0;
+  multiply(argv[1]);
   std::vector<uint32_t> intro;
   for (bool reload : {true, false, true}) {
     restart(reload);
-    listen(true);
+    listen(true, true);
     cycle(8, SV_PLAY);
     auto frames = listen(false);
     if (intro.empty())
@@ -167,4 +193,5 @@ int main() {
   }
   puts("PASS silent boot, warm restart, reload and PLAY");
   failures();
+  dut.final();
 }

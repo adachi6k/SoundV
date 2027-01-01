@@ -11,6 +11,7 @@ cd "$sandbox"
 export LM="$PWD/lm"
 bash rtl/files.sh out
 verilator --lint-only --top soundv -f out/soundv.f
+verilator --lint-only --top soundv "-GSMALL_DSP=1'b0" -f out/soundv.f
 if grep -Eq '/(vendor|bench|legacy|fpga_common)/' out/soundv.f; then
     echo "Unexpected dependency in standalone file list" >&2
     exit 1

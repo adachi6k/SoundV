@@ -31,22 +31,42 @@ bash rtl/setup.sh
 ```
 
 In a full SoundV tree, `make lm` runs this same script. It clones
-[Goma LM v0.1.1](https://github.com/adachi6k/goma-lm/tree/v0.1.1)
+[Goma LM v0.2.0](https://github.com/adachi6k/goma-lm/tree/v0.2.0)
 to `build/goma-lm` and checks the commit against [lm.env](lm.env).
 To work offline, set `LM` to an existing checkout of that commit.
 Setup leaves existing checkouts untouched and rejects mismatches.
 
 When upgrading, move an older `build/goma-lm` to an unused backup path
-and rerun `make lm`, or set `LM` to a clean v0.1.1 checkout. Regenerate
+and rerun `make lm`, or set `LM` to a clean v0.2.0 checkout. Regenerate
 the file list and any packaged IP. Keep the [Gowin register file attribute](../docs/regression.md#gowin-synthesis)
 when importing the RTL. See the [Yosys-specific handling](../docs/regression.md#gw1n-synthesis)
 if using `synth_gowin`.
 
 SoundV reads `target/small/rtl.f` relative to its directory. The official
-LM Small adapter supplies the one-cycle SRAM interface, RV32I_Zmmul
-configuration and 2R1W register file. No source rewriting, board files,
+Small adapters provide one-cycle SRAM and a 2R1W register file. No source rewriting, board files,
 debug modules or submodule downloads are involved.
 See [regression checks](../docs/regression.md).
+
+## CPU options
+
+| SoundV parameter | Upstream top | Local RAM | ISA |
+| --- | --- | --- | --- |
+| `SMALL_DSP=1` (default) | `core_dual #(.DSP(1))` | Separate fetch and data ports | RV32I_Zmmul + Zba, Zicond and the draft operations below |
+| `SMALL_DSP=0` | `core` | One shared port | RV32I_Zmmul |
+
+[Small DSP](https://github.com/adachi6k/goma-lm/blob/v0.2.0/target/small/dsp.md)
+includes all eight RV32 loads from Zilx draft 0.9 (LXH, LXW, LXHU, LXSB,
+LXSH, LXSW, LXSBU, LXSHU) and five instructions from P draft 0.61
+(PADD.H, PMULH.H, PSRLI.H, SATI, PACK). The multiplier is shared with
+Zmmul. SATI sets the sticky saturation flag (xsat, also accessible through
+xcsr). This is partial P support. Rebuild experimental binaries for these
+encodings. The existing game firmware works with either profile.
+
+Both use one 16 KiB image at `0x80000000`–`0x80003fff`. Upload only while
+stopped. Keep code separate from writable data, including speculative
+fetches. In dual-port mode an out-of-range fetch sets FAULT. A simultaneous
+fetch and store to the same word sets FAULT and suppresses the entire store.
+The host interface, timer and FIFO format are unchanged.
 
 ## Check the SystemVerilog
 

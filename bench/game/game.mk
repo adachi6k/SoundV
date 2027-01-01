@@ -33,8 +33,7 @@ game-demo: $(GAME)/bank.bin
 
 .PHONY: boot-test
 boot-test: game game-demo rtl
-	verilator --cc --exe --build -j 4 --top soundv -GCLOCK_KHZ=27000 --Mdir build/rtl/boot -f build/rtl/soundv.f $(CURDIR)/tests/boot.cpp
-	build/rtl/boot/Vsoundv
+	CROSS=$(CROSS) bash tests/boot.sh build/rtl -f build/rtl/soundv.f
 
 .PHONY: audio-preview
 FFMPEG ?= ffmpeg

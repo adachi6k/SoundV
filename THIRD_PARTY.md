@@ -9,13 +9,15 @@ external RTL used by the standalone IP.** The single-file release includes it.
 | [RTL source tree](rtl/README.md) | Run `make lm` to fetch and verify Goma LM. |
 | Host tests and WAV demo | A C compiler, Make and Python 3. No RTL checkout is needed. |
 
-## RTL in the release
+## RTL in current source builds
 
-[Goma LM v0.1.1](https://github.com/adachi6k/goma-lm/tree/v0.1.1/target/small)
-is pinned to `cefb024bf57d45c4edd50b9024db2a78558b7748` in [rtl/lm.env](rtl/lm.env).
-The [Small file list](https://github.com/adachi6k/goma-lm/blob/v0.1.1/target/small/rtl.f)
+The published SoundV v0.1.1 file embeds Goma LM v0.1.1. The following pin applies to new builds.
+
+[Goma LM v0.2.0](https://github.com/adachi6k/goma-lm/tree/v0.2.0/target/small)
+is pinned to `30316fead9973d469155e99a83d37bf3c1d54be8` in [rtl/lm.env](rtl/lm.env).
+The [Small file list](https://github.com/adachi6k/goma-lm/blob/v0.2.0/target/small/rtl.f)
 selects the CPU and local memory adapter. The selected sources use
-[Apache-2.0](https://github.com/adachi6k/goma-lm/blob/v0.1.1/LICENSE).
+[Apache-2.0](https://github.com/adachi6k/goma-lm/blob/v0.2.0/LICENSE).
 
 The [packaging script](rtl/package.sh) uses [Morty 0.9.0](https://github.com/pulp-platform/morty/releases/tag/v0.9.0)
 to expand includes with `SYNTHESIS` defined and prefix internal names.

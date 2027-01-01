@@ -2,7 +2,8 @@
 // The local LM adapter must grant requests and return data one cycle later.
 `include "obi_pkg.sv"
 module soundv #(
-    parameter int unsigned CLOCK_KHZ = 50000
+    parameter int unsigned CLOCK_KHZ = 50000,
+    parameter bit SMALL_DSP = 1
 ) (
     input logic clk, rst, host_we,
     input logic [4:0] host_addr,
@@ -16,7 +17,7 @@ module soundv #(
     obi_pkg::obi_req_t bus;
     obi_pkg::obi_resp_t resp;
     logic run, valid, playing, fault, ram_result;
-    logic [31:0] data, ram_data, ram [0:4095], commands [0:3], samples [0:7];
+    logic [31:0] data, ram_data, instruction, commands [0:3], samples [0:7];
     logic [12:0] upload;
     logic [2:0] cr, cw;
     logic [3:0] pr, pw;
@@ -37,7 +38,9 @@ module soundv #(
     wire local_ram = fire && bus.a.addr[31:14] == 18'h20000;
     wire loading = !rst && !run && host_we && host_addr == 16 && upload < 4096;
     wire [11:0] idx = loading ? upload[11:0] : bus.a.addr[13:2];
-    wire [3:0] mask = loading ? 4'hf : local_ram && bus.a.we ? bus.a.be : 0;
+    logic fetch_fault, collision, fetch;
+    logic [11:0] word_index;
+    wire [3:0] mask = loading ? 4'hf : local_ram && bus.a.we && !collision ? bus.a.be : 0;
     wire [31:0] wdata = loading ? host_wdata : bus.a.wdata;
 
     assign status = {28'd0, fault, playing, queued == 4, run};
@@ -45,12 +48,47 @@ module soundv #(
     assign resp.rvalid = valid;
     assign resp.rdata = ram_result ? ram_data : data;
     assign resp.err = 0;
-    core dsp(.clk, .rst(!active), .bus, .resp);
+    if (SMALL_DSP) begin : gen_small_dsp
+        obi_pkg::obi_req_t ibus;
+        obi_pkg::obi_resp_t iresp;
+        logic fetch_valid;
+        assign fetch = active && ibus.req;
+        assign word_index = ibus.a.addr[13:2];
+        assign fetch_fault = fetch && ibus.a.addr[31:14] != 18'h20000;
+        // A fetch and a store to the same physical word are outside LM's
+        // contract. Suppress the entire store, even for a single byte.
+        assign collision = fetch && local_ram && bus.a.we && word_index == idx;
+        always_ff @(posedge clk) fetch_valid <= fetch;
+        assign iresp.gnt = active;
+        assign iresp.rvalid = fetch_valid;
+        assign iresp.rdata = instruction;
+        assign iresp.err = 0;
+        core_dual #(.DSP(1)) dsp(
+            .clk, .rst(!active), .ibus, .iresp, .dbus(bus), .dresp(resp)
+        );
+    end else begin : gen_small
+        assign fetch = 0;
+        assign word_index = 0;
+        assign fetch_fault = 0;
+        assign collision = 0;
+        core dsp(.clk, .rst(!active), .bus, .resp);
+    end
+
+    // Keep the enable local to each byte RAM. A store holds the data
+    // output, avoiding read-before-write mode on GW5AST dual-port RAM.
+    for (genvar i = 0; i < 4; ++i) begin : gen_ram
+        logic [7:0] ram [0:4095];
+        always_ff @(posedge clk) begin
+            if (mask[i]) ram[idx] <= wdata[8*i+:8];
+            else ram_data[8*i+:8] <= ram[idx];
+        end
+        if (SMALL_DSP) begin : gen_fetch
+            always_ff @(posedge clk)
+                if (fetch) instruction[8*i+:8] <= ram[word_index];
+        end
+    end
 
     always_ff @(posedge clk) begin
-        ram_data <= ram[idx];
-        for (int i=0; i<4; ++i)
-            if (mask[i]) ram[idx][8*i+:8] <= wdata[8*i+:8];
         ram_result <= local_ram;
         valid <= fire;
         sample_valid <= 0;
@@ -73,6 +111,7 @@ module soundv #(
             end
             if (loading) upload <= upload + 1;
             else if (host_we && host_addr == 16) fault <= 1;
+            if (fetch_fault || collision) fault <= 1;
             if (offer) begin
                 if (!run || queued == 4) fault <= 1;
                 else begin

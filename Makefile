@@ -159,8 +159,7 @@ package: lm
 package-test: package game game-demo
 	verilator --binary -j 4 --Mdir build/release/obj --top tb_soundv build/release/soundv.sv tests/tb_soundv.sv
 	build/release/obj/Vtb_soundv
-	verilator --cc --exe --build -j 4 --top soundv -GCLOCK_KHZ=27000 --Mdir build/release/boot build/release/soundv.sv $(CURDIR)/tests/boot.cpp
-	build/release/boot/Vsoundv
+	CROSS=$(CROSS) bash tests/boot.sh build/release build/release/soundv.sv
 	@bash -ec 'source rtl/files.sh; soundv_sources; verilator --lint-only --top soundv -DSYNTHESIS -I"$$lm/src" "$${files[@]}" build/release/soundv.sv'
 
 .PHONY: rtl rtl-test
@@ -188,10 +187,10 @@ lm:
 GOWIN_SIM ?= /opt/gowin_edu/IDE/simlib/gw1n/prim_sim.v
 .PHONY: ram-test
 ram-test: audio-area
-	python3 tests/mapped_ram.py
+	python3 tests/mapped_ram.py $(or $(SMALL_DSP),1)
 	mkdir -p build/ram
 	$(CROSS)gcc -march=rv32i -mabi=ilp32 -nostdlib -Wl,-Ttext=0x80000000,--build-id=none tests/ram.S -o build/ram/ram.elf
 	$(CROSS)objcopy -O verilog --verilog-data-width=4 --change-addresses=-0x80000000 --pad-to=0x4000 build/ram/ram.elf build/ram/image.hex
-	yosys -q -p 'read_json build/screen/sound.json; write_verilog -noattr build/ram/net.v'
+	yosys -q -p 'read_json build/screen$(if $(filter 0,$(SMALL_DSP)),-small)/sound.json; write_verilog -noattr build/ram/net.v'
 	iverilog -g2012 -s ram_tb -o build/ram/sim tests/ram_tb.sv build/ram/net.v "$(GOWIN_SIM)"
 	vvp build/ram/sim

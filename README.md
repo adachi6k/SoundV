@@ -66,9 +66,14 @@ for the RTL tools. All commands below run from the SoundV root.
 
 ## Integrate the RTL
 
-[Goma LM v0.1.1](https://github.com/adachi6k/goma-lm/tree/v0.1.1/target/small)
-is the only external RTL dependency. SoundV uses LM Small directly.
+[Goma LM v0.2.0](https://github.com/adachi6k/goma-lm/tree/v0.2.0/target/small)
+is the only external RTL dependency. SoundV uses the official Small file list.
 No submodules, ScreenV checkout or board tools are required.
+
+**Current source defaults to dual-port Small DSP.** Instruction fetch and
+data access can run together in the same 16 KiB. Select `SMALL_DSP=0`
+for single-port Small. See [CPU options](rtl/README.md#cpu-options).
+Build from source for these options. The v0.1.1 download predates them.
 
 **Upgrading a Gowin design from v0.1.0?** Replace the entire single file or
 update the LM checkout, then resynthesize. Goma LM v0.1.1 adds
@@ -150,7 +155,7 @@ state while keeping the bank in RAM.
 
 ## Audio specifications
 
-The Goma LM RV32I_Zmmul processor shares 16 KiB of RAM between code,
+The Goma LM processor shares 16 KiB of RAM between code,
 samples, state and stack. Firmware determines the instruments and voice
 counts. The [benchmark firmware](src/synth.c) runs the following together.
 
