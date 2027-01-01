@@ -9,6 +9,7 @@ BASE = 0x80000000
 PROFILES = {
     "game16": (1, 16384, 4096, 10048),
     "game32": (1, 32768, 4096, 10048),
+    "d2multi": (3, 32768, 6144, 25624),
     "d2": (2, 32768, 6144, 25624),
 }
 SMALL = {"rv32i", "zmmul"}
@@ -55,7 +56,7 @@ def check_other_notes(notes):
 
 
 def lm_requirements(note):
-    """Decode the provisional LM supplement, independent of SoundV metadata."""
+    """Decode the LM supplement, independent of SoundV metadata."""
     require(len(note) >= 24, "short LM note")
     namesz, size, kind, owner, version = struct.unpack_from("<III4sI", note)
     require((namesz, kind, owner, version) == (3, 1, b"LM\0\0", 1),
@@ -81,7 +82,7 @@ def check_reference(data, profile, raw):
 def extract(elf, profile, available):
     """Only accept the static, little-endian ILP32 layout built by this tree."""
     generation, capacity, bank, length = PROFILES[profile]
-    standard = SMALL | {"zba"} if profile == "d2" else SMALL
+    standard = SMALL | {"zba"} if generation in (2, 3) else SMALL
     require(len(elf) >= EHDR.size, "short ELF header")
     (ident, kind, machine, version, entry, phoff, shoff, flags, ehsize,
      phsize, phnum, shsize, shnum, names) = EHDR.unpack_from(elf)
@@ -146,7 +147,7 @@ def extract(elf, profile, available):
                     typ == 0x70000003 and attributes == (off, size),
                     "invalid ISA attributes")
             # GNU file attributes: 16-byte stack alignment, then Tag_RISCV_arch.
-            tag = b"rv32i2p1_zmmul1p0" + (b"_zba1p0" if generation == 2 else b"")
+            tag = b"rv32i2p1_zmmul1p0" + (b"_zba1p0" if generation in (2, 3) else b"")
             attrs = b"\x04\x10\x05" + tag + b"\0"
             vendor = b"riscv\0\x01" + struct.pack("<I", 5 + len(attrs)) + attrs
             expected = b"A" + struct.pack("<I", 4 + len(vendor)) + vendor
@@ -155,13 +156,16 @@ def extract(elf, profile, available):
     require(arch and crc is not None, "missing attributes or SoundV NOTE")
     # Check the linked program's exact declaration before checking the CPU.
     # A missing or weakened note must fail even on a more capable target.
-    require(extra == (D2_EXTRA if profile == "d2" else None),
+    require(extra == (D2_EXTRA if generation in (2, 3) else None),
             "unexpected or missing LM ISA requirements")
     require((standard | (extra or set())) <= available, "missing target ISA")
     ram = bytearray(capacity)
     for dest, off, size, _, _ in loads:
         ram[dest:dest + size] = elf[off:off + size]
     require(zlib.crc32(ram) == crc, "RAM CRC mismatch")
+    if generation == 3:
+        from multi import validate_multi
+        validate_multi(ram[bank:bank + length])
     return bytes(ram)
 
 

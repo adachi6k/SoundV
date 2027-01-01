@@ -14,12 +14,14 @@ cmp build/checked.bin build/d2/audio.bin
 ```
 
 For a local D2 bank, pass `D2_BANK=/path/to/music.bank` to make. Otherwise
-the D2 image uses the diagnostic bank. Distribute only these three files
+both D2 images use the diagnostic bank. See [shared patterns](d2-multi.md)
+for score limits and `D2_PLAN`. Distribute only the selected files
 with their section tables and notes intact.
 
 - `build/images/game16.elf`
 - `build/images/game32.elf`
 - `build/images/d2.elf`
+- `build/images/d2multi.elf`
 
 Avoid recursive packaging. Older builds may still contain rejected test
 files in subdirectories of `build/images/`. Intermediate `engine.elf`
@@ -36,6 +38,7 @@ capacity. Reject unknown hardware and unsupported generations.
 | --- | ---: | --- | ---: | ---: | ---: | ---: |
 | game16 | 1 | small, d2-min or small-dsp | 16384 | 4096 | 4096 | 10048 |
 | game32 | 1 | small, d2-min or small-dsp | 32768 | 8192 | 4096 | 10048 |
+| d2multi | 3 | d2-min or small-dsp | 32768 | 8192 | 6144 | 25624 |
 | d2 | 2 | d2-min or small-dsp | 32768 | 8192 | 6144 | 25624 |
 
 Use `--cpu d2-min` for a target with RV32I, Zmmul, Zba and exactly
@@ -53,11 +56,11 @@ require RV32I and Zmmul for game firmware and additionally Zba for D2.
 D2 also has a mandatory LM instruction supplement. Match both against
 capabilities provisioned independently from the ELF.
 
-## LM ISA supplement (preview)
+## LM ISA supplement
 
-Refs adachi6k/LM#518. This is a provisional implementation for
-interoperability testing. The LM specification is still under review.
-Rebuild the development ELF files when that specification is finalized.
+Both D2 profiles follow the [Goma LM v0.2.1 ELF specification](https://github.com/adachi6k/goma-lm/blob/v0.2.1/ELF.md).
+The reference tool in that release can check the instruction requirements
+independently. SoundV also checks the audio generation, layout and CRC.
 Older D2 executables without this note are rejected. Game16 and game32
 use only standard attributes and carry no LM note.
 
@@ -87,7 +90,7 @@ p@0.61:pack
 Only two of the eight RV32 Zilx instructions are needed. The five P
 operations do not imply full P support. The PC rejects an absent,
 duplicate, malformed, unknown or conflicting declaration, including
-different draft versions. For this preview D2 must declare the exact
+different draft versions. Both D2 builds must declare the exact
 supplement above. A target may implement more instructions. The note
 cannot weaken the standard attributes. A future compiler that also
 advertises these extensions will need an explicit profile update.

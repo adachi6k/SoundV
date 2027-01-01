@@ -1,4 +1,7 @@
 #include "d2.h"
+#ifdef D2_MULTI
+#include "d2_sequence.h"
+#endif
 #include "d2_effects.h"
 #include "d2_mix.h"
 
@@ -8,8 +11,19 @@ static enum { STOPPED, PLAYING, PAUSED } playback;
 static int16_t delay[D2_DELAY];
 static unsigned cursor;
 
+#ifdef D2_MULTI
+void d2_command(uint32_t word, const D2Bank *b) {
+#else
 void d2_command(uint32_t word) {
+#endif
   switch (word >> 24) {
+#ifdef D2_MULTI
+  case D2_SONG:
+    if (!valid_song(b, word & 0xffffff))
+      break;
+    song = word & 255;
+    __attribute__((fallthrough));
+#endif
   case D2_PLAY:
     row = remaining = 0;
     kick = snare = hat = crash = 65536;
@@ -33,8 +47,18 @@ void d2_command(uint32_t word) {
 }
 
 static void advance(const D2Bank *b) {
+#ifdef D2_MULTI
+  const uint8_t *r = next_row(b, &row);
+  if (!r) {
+    playback = STOPPED;
+    return;
+  }
+  remaining = b->songs[song].period;
+#else
+  remaining = D2_PERIOD;
   const uint8_t *r = b->rows[row];
   row = (row + 1) & (D2_ROWS - 1);
+#endif
   for (int i = 0; i < 6; i++) {
     unsigned note = r[i];
     if (note == 255)
@@ -93,7 +117,8 @@ uint32_t d2_frame(const D2Bank *b) {
   if (playback == PLAYING) {
     if (!remaining) {
       advance(b);
-      remaining = D2_PERIOD;
+      if (!remaining)
+        return 0;
     }
     --remaining;
     Mix sum = fm(b);
@@ -138,7 +163,11 @@ __attribute__((externally_visible)) void start(void) {
     if (status) {
       if (status & 1)
         continue;
+#ifdef D2_MULTI
+      d2_command(io[1], &bank);
+#else
       d2_command(io[1]);
+#endif
     }
     io[2] = d2_frame(&bank);
   }

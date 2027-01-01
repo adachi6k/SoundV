@@ -143,7 +143,9 @@ make example-test
 再生制御とFIFO満杯時の扱いは[D2コマンドAPI](docs/d2-commands.md)を参照してください。
 FM 6声、PCMドラム4種、優先度付き効果音4系統、左右で戻り量が異なるディレイを備えます。
 標準の検査用バンクにはテスト信号を収録しています。手元のD2バンクは
-`make d2 D2_BANK=/path/to/input.bank` で組み込めます。以下の音源仕様は従来のゲームデモ用です。
+`make d2 D2_BANK=/path/to/input.bank` で組み込めます。
+`make d2-multi-test` で[複数曲の切り替えとパターン共有](docs/d2-multi.md)を検証できます。
+以下の音源仕様は従来のゲームデモ用です。
 
 ## 音源仕様
 

@@ -164,6 +164,7 @@ See the [D2 command API](docs/d2-commands.md) for playback and nonblocking FIFO 
 This optional engine mixes six FM voices, four PCM drums, four prioritized
 effect lanes and a stereo delay return. The test bank contains diagnostic
 patterns. Use `make d2 D2_BANK=/path/to/input.bank` to package a D2 bank.
+Run `make d2-multi-test` to verify [multi-song playback and shared patterns](docs/d2-multi.md).
 The following specifications refer to the original game demo.
 
 ## Audio specifications

@@ -155,16 +155,16 @@ def lm_cases(data, damaged):
 def cases(profile):
     data = (root / f"{profile}.elf").read_bytes()
     generation, capacity, bank, length = PROFILES[profile]
-    cpu = DSP if generation == 2 else SMALL
+    cpu = DSP if generation in (2, 3) else SMALL
     raw = extract(data, profile, cpu)
     assert len(raw) == capacity and not any(raw[bank + length:])
     assert raw == (root / f"{profile}.bin").read_bytes()
     assert raw == extract(data, profile, DSP)
     assert zlib.crc32(b"123456789") == 0xcbf43926
-    original = raw if generation == 2 else raw[:bank + length]
+    original = raw if generation in (2, 3) else raw[:bank + length]
     check_reference(raw, profile, original)
     invalid = [original[:-1], original + b"\0"]
-    if generation == 2:
+    if generation in (2, 3):
         invalid.append(original[:-1] + b"\x01")
     for bad in invalid:
         try:
@@ -215,6 +215,14 @@ def cases(profile):
         struct.pack_into("<I", bad, pos + field, 1)
         damaged[label] = bad
     attribute_cases(data, damaged)
+    if profile == "d2multi":
+        # Prove reference checks run even when the edited image has a valid CRC.
+        invalid = bytearray(raw)
+        bad = bytearray(data)
+        bad[sound + 708] = invalid[bank + 708] = 58
+        struct.pack_into("<I", bad, note + 8, zlib.crc32(invalid))
+        damaged["pattern-index"] = bad
+        assert extract(data, profile, CPUS["d2-min"]) == raw
     if profile == "d2":
         marker_collision(data, raw, sound, bank, length)
         lm_cases(data, damaged)
@@ -225,6 +233,7 @@ def cases(profile):
         "generation": "incompatible generation or capacity",
         "capacity": "incompatible generation or capacity",
         "crc": "RAM CRC mismatch",
+        "pattern-index": "invalid D2 song, pattern reference or score capacity",
         "note-address": "invalid NOTE",
         "note-alignment": "invalid NOTE",
         "arch": "unexpected compiler ISA",

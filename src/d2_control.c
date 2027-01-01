@@ -1,6 +1,9 @@
 // Row and command path for the RV32 streaming loop. Keep d2.c as the
 // independent PCM reference and compiler-only firmware baseline.
 #include "d2.h"
+#ifdef D2_MULTI
+#include "d2_sequence.h"
+#endif
 #include "d2_effects.h"
 #include <stddef.h>
 
@@ -44,6 +47,13 @@ static unsigned row;
 // Drum counters run from -2*length to zero, relative to the end pointer.
 int d2_control(int count, uint32_t word) {
   switch (word >> 24) {
+#ifdef D2_MULTI
+  case D2_SONG:
+    if (!valid_song(&bank, word & 0xffffff))
+      break;
+    song = word & 255;
+    __attribute__((fallthrough));
+#endif
   case D2_PLAY:
     row = 0;
     count = 0;
@@ -51,7 +61,11 @@ int d2_control(int count, uint32_t word) {
       state.drum[i] = 0;
     break;
   case D2_STOP:
-    count = -4096; // Same stopped sentinel as d2_stream at reset.
+#ifdef D2_MULTI
+    count = -65536;
+#else
+    count = -4096;
+#endif
     break;
   case D2_PAUSE:
     if (count >= 0)
@@ -61,14 +75,24 @@ int d2_control(int count, uint32_t word) {
     trigger(word & 255);
     break;
   case D2_RESUME:
+#ifdef D2_MULTI
+    if (count < 0 && count > -65536)
+#else
     if (count < 0 && count >= -D2_PERIOD)
+#endif
       count = ~count;
     break;
   }
   if (count)
     return count;
+#ifdef D2_MULTI
+  const uint8_t *r = next_row(&bank, &row);
+  if (!r)
+    return -65536;
+#else
   const uint8_t *r = bank.rows[row];
   row = (row + 1) & (D2_ROWS - 1);
+#endif
   for (unsigned i = 0; i < 6; i++) {
     unsigned note = r[i];
     if (note == 255)
@@ -90,7 +114,11 @@ int d2_control(int count, uint32_t word) {
     state.drum[2] = -2 * (int)sizeof bank.hat;
   if (r[6] & 8)
     state.drum[3] = -2 * (int)sizeof bank.crash;
+#ifdef D2_MULTI
+  return bank.songs[song].period;
+#else
   return D2_PERIOD;
+#endif
 }
 
 extern void d2_stream(State *, const D2Bank *, Lane *)
